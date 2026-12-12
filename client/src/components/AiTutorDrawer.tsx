@@ -87,6 +87,7 @@ export default function AiTutorDrawer() {
     { role: 'tutor', text: `Chào em! Mình là trợ lý Socratic cho bài "${plugin.shortTitle}". Em đang vướng ở đâu? Mình sẽ gợi ý bằng câu hỏi để em tự tìm ra lời giải.`, source: 'system', at: Date.now() }
   ]);
   const [text, setText] = useState('');
+  const serverStatus = useLabStore((s) => s.serverStatus);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [quota, setQuota] = useState(0);
@@ -171,7 +172,9 @@ export default function AiTutorDrawer() {
     const lastText = last ? Object.entries(last.values).map(([k, v]) => `${s.plugin.measurements.find((m) => m.key === k)?.label ?? k} = ${v}`).join('; ') : 'chưa có';
     const context = `Bài: ${plugin.title} (${SUBJECT_LABELS[plugin.subject]}). Đại lượng cần tìm: ${plugin.result.label}. Bước đang làm: ${step ? step.title : 'đã xong các bước'}. Thông số: ${paramText}. Đã ghi ${trials.length}/${plugin.minTrials} lần đo; lần gần nhất: ${lastText}. Kết quả học sinh nhập: ${s.studentValue || 'chưa nhập'}.`;
     const started = Date.now();
-    const remaining = (): number => Math.max(500, APP_CONFIG.aiTimeoutMs - (Date.now() - started));
+    // Máy chủ còn đang được đánh thức (gói miễn phí ngủ khi không dùng) → chờ lâu hơn thay vì bỏ cuộc sau 8 giây
+    const limit = useLabStore.getState().serverStatus === 'waking' ? APP_CONFIG.aiWakeTimeoutMs : APP_CONFIG.aiTimeoutMs;
+    const remaining = (): number => Math.max(500, limit - (Date.now() - started));
     // 1) Máy chủ lớp / cloud
     try {
       const res = await withTimeout(
@@ -333,7 +336,11 @@ export default function AiTutorDrawer() {
             )}
           </div>
         ))}
-        {busy && <div className="text-xs text-slate-400">Trợ lý đang suy nghĩ… (tối đa 8 giây)</div>}
+        {busy && (
+          <div className="text-xs text-slate-400" role="status">
+            {serverStatus === 'waking' ? 'Đang đánh thức máy chủ AI (lần đầu trong ngày có thể mất tới 40 giây)…' : 'Trợ lý đang suy nghĩ… (tối đa 8 giây)'}
+          </div>
+        )}
         {blocked && localHints.length === 0 && (
           <section className="space-y-1 rounded-xl border border-slate-700 p-3 text-sm" aria-label="Gợi ý có sẵn">
             <h3 className="font-semibold text-lab-400">Gợi ý chung môn {SUBJECT_LABELS[plugin.subject]}</h3>

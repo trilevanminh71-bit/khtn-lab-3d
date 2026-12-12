@@ -11,6 +11,7 @@ import { useIsLight } from './utils/theme';
 import { Lobby } from './components/Lobby';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { decodeScenario, scenarioCodeFrom } from './utils/sandboxScenario';
+import { warmUpServer } from './services/serverWarmup';
 
 const App = lazy(() => import('./App'));
 
@@ -53,6 +54,8 @@ export default function Root() {
   const lobby = useLabStore((s) => s.lobbyOpen);
   const light = useIsLight();
   useEffect(() => {
+    // Đánh thức máy chủ AI ngay từ Sảnh, trong lúc em đăng nhập
+    warmUpServer();
     openSharedScenario();
     window.addEventListener('hashchange', openSharedScenario);
     return () => window.removeEventListener('hashchange', openSharedScenario);

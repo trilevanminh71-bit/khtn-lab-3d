@@ -150,6 +150,8 @@ export interface LabState {
   qualityLevel: number;
   online: boolean;
   serverOnline: boolean;
+  /** Trạng thái máy chủ cloud: đang đánh thức (gói miễn phí ngủ khi không dùng) / sẵn sàng / không kết nối được */
+  serverStatus: 'unknown' | 'waking' | 'online' | 'offline';
   modal: ModalId | null;
   confirm: ConfirmRequest | null;
   toasts: Toast[];
@@ -264,6 +266,7 @@ export interface LabState {
   setQualityLevel(q: number): void;
   setOnline(on: boolean): void;
   setServerOnline(on: boolean): void;
+  setServerStatus(s: LabState['serverStatus']): void;
   openModal(m: ModalId): void;
   openLessons(s: SubjectId): void;
   closeModal(): void;
@@ -361,6 +364,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   qualityLevel: initialSettings.lowEndGraphics ? 0 : 2,
   online: typeof navigator === 'undefined' ? true : navigator.onLine,
   serverOnline: false,
+  serverStatus: 'unknown',
   modal: null,
   confirm: null,
   toasts: [],
@@ -921,7 +925,9 @@ export const useLabStore = create<LabState>((set, get) => ({
   setPerf: (p) => set({ perf: p }),
   setQualityLevel: (q) => set({ qualityLevel: Math.max(0, Math.min(2, q)) }),
   setOnline: (on) => set({ online: on }),
-  setServerOnline: (on) => set({ serverOnline: on }),
+  setServerOnline: (on) =>
+    set({ serverOnline: on, serverStatus: on ? 'online' : get().serverStatus === 'waking' ? 'waking' : 'offline' }),
+  setServerStatus: (s) => set({ serverStatus: s, serverOnline: s === 'online' }),
   openModal: (m) => set({ modal: m }),
   openLessons: (s) => set({ modal: 'lessons', pickerSubject: s }),
   closeModal: () => set({ modal: null }),

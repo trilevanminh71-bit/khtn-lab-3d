@@ -1,0 +1,25 @@
+# Giữ máy chủ AI (Render, gói miễn phí) luôn thức.
+# Render miễn phí tự "ngủ" sau ~15 phút không có ai gọi; lần gọi đầu sau đó mất khoảng 30 giây → Trợ lý AI của học sinh
+# hết giờ chờ và chỉ còn gợi ý có sẵn. Workflow này gọi /api/health mỗi 10 phút để máy chủ không kịp ngủ.
+# Lưu ý:
+#  - GitHub có thể chạy lịch trễ vài phút khi đông máy; app vẫn tự "đánh thức" máy chủ khi mở Sảnh (services/serverWarmup.ts).
+#  - GitHub tự TẮT lịch chạy nếu repo không có hoạt động trong 60 ngày — khi đó vào tab Actions bật lại.
+#  - Một dịch vụ chạy 24/7 ≈ 744 giờ/tháng, vẫn trong hạn mức 750 giờ miễn phí của Render.
+name: Giữ máy chủ thức
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Gọi /api/health
+        run: |
+          code=$(curl -s -o /dev/null -m 90 -w '%{http_code}' https://khtn-lab-3d-api.onrender.com/api/health || echo 000)
+          echo "Máy chủ trả mã $code"
+          # Không làm workflow đỏ khi máy chủ đang khởi động lại; chỉ ghi cảnh báo
+          if [ "$code" != "200" ]; then echo "::warning::Máy chủ chưa trả 200 (mã $code)"; fi

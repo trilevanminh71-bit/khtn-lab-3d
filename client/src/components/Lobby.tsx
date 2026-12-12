@@ -4,7 +4,7 @@
  *  - Cột phải: thẻ đăng nhập 2 tab Học sinh / Giáo viên (components/LoginForms.tsx).
  *  - Đã có phiên (bấm "Ra sảnh" từ trong Lab): hiện thẻ "Quay lại Phòng Lab" và "Đăng xuất".
  */
-import { BookOpenCheck, Bot, DoorOpen, FlaskConical, GraduationCap, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
+import { BookOpenCheck, Bot, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { profileBadge } from '../utils/userProfile';
@@ -32,6 +32,25 @@ const HIGHLIGHTS = [
     tone: 'text-blue-500 bg-[#3B82F6]/15'
   }
 ];
+
+/** Trạng thái máy chủ AI: đang đánh thức (gói miễn phí ngủ khi không dùng) / sẵn sàng / ngoại tuyến */
+function ServerPill() {
+  const status = useLabStore((s) => s.serverStatus);
+  if (status === 'unknown') return null;
+  const view =
+    status === 'waking'
+      ? { Icon: LoaderCircle, cls: 'border-amber-500/50 text-amber-200', spin: true, text: 'Đang kết nối Trợ lý AI… (lần đầu có thể mất khoảng 30 giây, em cứ đăng nhập trước)' }
+      : status === 'online'
+        ? { Icon: Bot, cls: 'border-emerald-500/50 text-emerald-200', spin: false, text: 'Trợ lý AI sẵn sàng' }
+        : { Icon: CloudOff, cls: 'border-slate-600 text-slate-300', spin: false, text: 'Chưa kết nối máy chủ — Trợ lý dùng gợi ý có sẵn, thí nghiệm vẫn chạy bình thường' };
+  const { Icon } = view;
+  return (
+    <p className={`mb-4 flex items-start gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] ${view.cls}`} role="status" aria-live="polite" data-testid="server-status" data-status={status}>
+      <Icon size={14} className={`mt-px shrink-0 ${view.spin ? 'animate-spin' : ''}`} aria-hidden="true" />
+      {view.text}
+    </p>
+  );
+}
 
 export function Lobby() {
   const tab = useLabStore((s) => s.lobbyTab);
@@ -132,7 +151,8 @@ export function Lobby() {
           <div className="h-1.5 bg-gradient-to-r from-[#10B981] to-[#3B82F6]" aria-hidden="true" />
           <div className="p-4 sm:p-6">
             <h2 className="text-lg font-bold">Bước vào Phòng Lab</h2>
-            <p className="mb-4 text-xs text-slate-400">Chọn vai trò của em để bắt đầu.</p>
+            <p className="mb-2 text-xs text-slate-400">Chọn vai trò của em để bắt đầu.</p>
+            <ServerPill />
 
             {profile && (
               <div className="mb-4 rounded-xl border border-slate-700 p-3">

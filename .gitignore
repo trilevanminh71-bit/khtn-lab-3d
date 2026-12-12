@@ -23,3 +23,7 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/settings.local.json
+# Kiểm thử giao diện Playwright
+client/test-results/
+client/playwright-report/
+client/blob-report/

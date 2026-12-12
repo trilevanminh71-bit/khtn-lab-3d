@@ -1,0 +1,64 @@
+# CI — KHTN-Lab 3D: chạy cổng kiểm thử bắt buộc (CLAUDE.md) + kiểm thử giao diện Playwright mỗi lần push / PR.
+# Lỗi ở bước nào thì Vercel vẫn tự triển khai, nhưng dấu ✗ trên GitHub báo ngay để sửa trước khi học sinh gặp.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  client:
+    name: Giao diện (tsc, Vitest, build, Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - name: Kiểm tra kiểu (tsc --noEmit)
+        run: npx tsc --noEmit
+      - name: Kiểm thử đơn vị (Vitest)
+        run: npm run test
+      - name: Build
+        run: npm run build
+      - name: Cài Chromium cho Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Kiểm thử giao diện (Playwright)
+        run: npm run test:e2e
+      - name: Lưu báo cáo Playwright khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            client/playwright-report
+            client/test-results
+          retention-days: 7
+
+  server:
+    name: Máy chủ (py_compile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Biên dịch thử mã máy chủ
+        run: >
+          python -m py_compile server/app/main.py server/app/database.py server/app/models.py
+          server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py
+          server/app/api/submissions.py server/app/api/tutor.py

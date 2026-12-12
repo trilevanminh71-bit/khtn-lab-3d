@@ -245,6 +245,13 @@ export class ThreeEngineCore {
     this.flyTo(h.cameraTarget.clone().addScaledVector(offset.normalize(), dist), h.cameraTarget);
   }
 
+  /** Khóa góc nhìn: tắt xoay / phóng / kéo camera; chạm, kéo dụng cụ và thanh trượt 3D vẫn hoạt động */
+  setCameraLocked(on: boolean): void {
+    this.controls.enableRotate = !on;
+    this.controls.enableZoom = !on;
+    this.controls.enablePan = !on;
+  }
+
   /** Tạm dừng / chạy tiếp hoạt cảnh (camera và thao tác vẫn hoạt động) */
   setPaused(on: boolean): void {
     this.paused = on;
@@ -328,7 +335,12 @@ export class ThreeEngineCore {
     this.renderer.setSize(w, h, false);
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
-    this.camera.aspect = (this.compare ? w / 2 : w) / h;
+    const aspect = (this.compare ? w / 2 : w) / h;
+    this.camera.aspect = aspect;
+    // Màn hình dọc / máy tính bảng: giữ nguyên bề ngang khung nhìn (nới góc nhìn dọc) để nhãn trên đỉnh dụng cụ không bị cắt mép
+    const base = 45;
+    const ref = 1.35;
+    this.camera.fov = aspect >= ref ? base : Math.min(75, (2 * Math.atan(Math.tan((base * Math.PI) / 360) * (ref / aspect)) * 180) / Math.PI);
     this.camera.updateProjectionMatrix();
   }
 

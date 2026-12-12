@@ -7,7 +7,7 @@
  *  - Mc964Console, OxidationTool: công cụ riêng của bài.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { History, Lightbulb, RotateCcw, Sigma } from 'lucide-react';
+import { Check, History, Lightbulb, Lock, RotateCcw, Sigma, TriangleAlert } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { clearDraft, db } from '../offline/db';
 import { fmtVi } from '../services/appServices';
@@ -158,7 +158,7 @@ export function ParamControls() {
               <label className="flex justify-between text-xs" htmlFor={`param-${p.key}`} title={p.description}>
                 <span>
                   {p.label}
-                  {locked && <span className="ml-1 text-slate-400">🔒 giữ nguyên</span>}
+                  {locked && <span className="ml-1 text-slate-400"><Lock size={11} className="mr-0.5 inline align-[-1px]" aria-hidden="true" />giữ nguyên</span>}
                 </span>
                 <b className="font-mono text-amber-200">
                   {fmtVi(value, 3)} {p.unit}
@@ -220,7 +220,7 @@ export function SummaryPanel() {
           <div key={l.label}>
             <dt className="inline text-slate-400">{l.label}: </dt>
             <dd className={`inline font-semibold ${l.status === 'warn' ? 'text-warn' : l.status === 'ok' ? 'text-ok' : ''}`}>
-              {l.status === 'ok' ? '✓ ' : l.status === 'warn' ? '⚠ ' : ''}
+              {l.status === 'ok' ? <Check size={14} className="mr-0.5 inline align-[-2px]" aria-hidden="true" /> : l.status === 'warn' ? <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" /> : null}
               {l.value}
             </dd>
             {l.note && <div className="text-slate-400">{l.note}</div>}

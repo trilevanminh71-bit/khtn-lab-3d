@@ -8,14 +8,20 @@ import { useLabStore } from '../store/useLabStore';
 const STEPS = [
   { target: 'subjects', title: '1. Chọn môn học', text: 'Bấm Vật lí, Hóa học hoặc Sinh học để xem danh sách bài và chọn bài.' },
   { target: 'canvas', title: '2. Không gian 3D', text: 'Kéo để xoay, chụm 2 ngón để phóng to. Dụng cụ phát sáng là dụng cụ cần chạm.' },
-  { target: 'hud', title: '3. Bảng thí nghiệm', text: 'Nhập tên và lớp trước. Mỗi bước có một nút chính màu xanh; bài có hóa chất cần bật bảo hộ ở thanh phía trên. Bài tự lưu.' },
+  { target: 'hud', title: '3. Bảng thí nghiệm', text: 'Mỗi bước có một nút chính màu xanh; bài có hóa chất cần bật bảo hộ ở thanh phía trên. Bài tự lưu.' },
   { target: 'teacher', title: '4. Menu', text: 'Cài đặt, so sánh thí nghiệm và Cổng giáo viên nằm trong Menu. Làm xong, mở phần Kết quả để nộp bài.' }
 ];
 
 export function OnboardingTour() {
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const finish = (): void => useLabStore.getState().updateSettings({ showOnboarding: false });
+  // Mặc định tick "Không hiển thị lại"; bỏ tick → chỉ đóng lần này, lần mở web sau tour hiện lại
+  const [never, setNever] = useState(true);
+  const [closed, setClosed] = useState(false);
+  const finish = (): void => {
+    if (never) useLabStore.getState().updateSettings({ showOnboarding: false });
+    else setClosed(true);
+  };
 
   useEffect(() => {
     const update = (): void => {
@@ -27,6 +33,7 @@ export function OnboardingTour() {
     return () => window.removeEventListener('resize', update);
   }, [i]);
 
+  if (closed) return null;
   const step = STEPS[i];
   const boxTop = rect ? Math.min(window.innerHeight - 200, rect.bottom + 8) : window.innerHeight / 2 - 100;
   return (
@@ -41,7 +48,11 @@ export function OnboardingTour() {
       <div className="card absolute left-1/2 w-[min(92vw,380px)] -translate-x-1/2 p-4" style={{ top: Math.max(12, boxTop) }}>
         <h3 className="mb-1 font-bold text-lab-400">{step.title}</h3>
         <p className="text-sm text-slate-200">{step.text}</p>
-        <div className="mt-3 flex items-center gap-2">
+        <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+          <input type="checkbox" className="h-4 w-4 accent-emerald-500" checked={never} onChange={(e) => setNever(e.target.checked)} />
+          Không hiển thị lại hướng dẫn này (xem lại trong Trợ giúp)
+        </label>
+        <div className="mt-2 flex items-center gap-2">
           <span className="text-xs text-slate-400">
             {i + 1}/{STEPS.length}
           </span>

@@ -3,7 +3,7 @@
  * Menu phụ chứa: So sánh 3D, Cổng giáo viên (PIN), Chế độ KHKT (PIN), Cài đặt, trạng thái mạng / máy chủ / đồ họa.
  */
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Columns2, HelpCircle, LayoutGrid, Menu, Moon, Settings, Sun, Trophy, WifiOff } from 'lucide-react';
+import { BookOpen, Columns2, FlaskConical, HelpCircle, LayoutGrid, Menu, Moon, Settings, Sun, Trophy, WifiOff } from 'lucide-react';
 import { useIsLight } from '../utils/theme';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { useLabStore } from '../store/useLabStore';
@@ -42,7 +42,10 @@ export function Navbar() {
     };
   }, [open]);
 
-  const items: Array<{ label: string; Icon: typeof Settings; on?: boolean; run: () => void }> = [
+  // narrow: mục chỉ hiện trong Menu khi màn hình < 1280 px (nút riêng trên thanh đã ẩn để header gọn trên laptop 13–14")
+  const items: Array<{ label: string; Icon: typeof Settings; on?: boolean; narrow?: boolean; run: () => void }> = [
+    { label: light ? 'Giao diện tối' : 'Giao diện sáng', Icon: light ? Moon : Sun, narrow: true, run: () => st().updateSettings({ theme: light ? 'dark' : 'light' }) },
+    { label: 'Trợ giúp & hướng dẫn', Icon: HelpCircle, narrow: true, run: () => st().openModal('guide') },
     { label: 'Cổng giáo viên', Icon: BookOpen, run: () => st().requestPin('teacher') },
     { label: split ? 'Tắt xem song song 2 bài' : 'Xem song song 2 bài (chỉ quan sát)', Icon: Columns2, on: split, run: () => st().setSplitScreen(!split) },
     { label: khkt ? 'Tắt chế độ KHKT' : 'Chế độ KHKT', Icon: Trophy, on: khkt, run: () => (khkt ? st().setKhktMode(false) : st().requestPin('khkt')) },
@@ -51,7 +54,7 @@ export function Navbar() {
 
   return (
     <header className="no-print flex items-center gap-1.5 border-b border-slate-800 bg-slate-950 px-2 py-1.5 sm:gap-2 sm:px-3" data-tour="navbar">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-lab-700 text-lg" aria-hidden="true">🧪</span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#10B981] to-[#3B82F6] text-white" aria-hidden="true"><FlaskConical size={20} /></span>
       <span className="hidden text-sm font-bold md:block">{APP_CONFIG.appName}</span>
       <button className="btn min-h-[44px] px-2.5" onClick={() => st().setModeChooser(true)} aria-label="Chọn chế độ" title="Quay lại chọn chế độ: Thí nghiệm tự do / Làm bài tập / Giáo viên">
         <LayoutGrid size={18} /> <span className="hidden text-xs lg:inline">Chế độ</span>
@@ -71,12 +74,12 @@ export function Navbar() {
           <WifiOff size={13} /> <span className="hidden sm:inline">Không có mạng</span>
         </span>
       )}
-      <button className="btn min-h-[44px] px-2.5" onClick={() => st().updateSettings({ theme: light ? 'dark' : 'light' })} aria-label={light ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng'} title={light ? 'Giao diện tối' : 'Giao diện sáng'}>
+      <button className="btn hidden min-h-[44px] px-2.5 xl:inline-flex" onClick={() => st().updateSettings({ theme: light ? 'dark' : 'light' })} aria-label={light ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng'} title={light ? 'Giao diện tối' : 'Giao diện sáng'}>
         {light ? <Moon size={18} /> : <Sun size={18} />}
       </button>
       <UserBadge />
-      <button className="btn min-h-[44px] px-2.5" onClick={() => st().openModal('guide')} aria-label="Trợ giúp" title="Trợ giúp và hướng dẫn">
-        <HelpCircle size={18} /> <span className="hidden sm:inline">Trợ giúp</span>
+      <button className="btn hidden min-h-[44px] px-2.5 xl:inline-flex" onClick={() => st().openModal('guide')} aria-label="Trợ giúp" title="Trợ giúp và hướng dẫn">
+        <HelpCircle size={18} /> <span>Trợ giúp</span>
       </button>
       <div className="relative" ref={menuRef}>
         <button className="btn min-h-[44px] px-2.5" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Menu" title="Menu: Cổng giáo viên, Cài đặt…" data-tour="teacher">
@@ -84,11 +87,11 @@ export function Navbar() {
         </button>
         {open && (
           <div className="card absolute right-0 top-full z-40 mt-1 w-60 p-1.5" role="menu">
-            {items.map(({ label, Icon, on, run }) => (
+            {items.map(({ label, Icon, on, narrow, run }) => (
               <button
                 key={label}
                 role="menuitem"
-                className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800 ${on ? 'text-lab-400' : ''}`}
+                className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800 ${on ? 'text-lab-400' : ''} ${narrow ? 'xl:hidden' : ''}`}
                 onClick={() => {
                   setOpen(false);
                   run();

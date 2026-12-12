@@ -67,7 +67,7 @@ export default function QrScannerModal() {
     void audit('qr-scan', rec.uid);
     soundEngine.play(isNew ? 'success' : 'tick');
     vibrate('success');
-    setLog((l) => [{ ok: true, text: `${isNew ? '✔ Đã thu' : '↺ Trùng, bỏ qua'}: ${rec.classCode}/${rec.studentCode} — ${plugin?.shortTitle ?? 'Bài #' + d.payload.pluginIndex} — ${rec.score} điểm` }, ...l]);
+    setLog((l) => [{ ok: true, text: `${isNew ? 'Đã thu' : 'Trùng, bỏ qua'}: ${rec.classCode}/${rec.studentCode} — ${plugin?.shortTitle ?? 'Bài #' + d.payload.pluginIndex} — ${rec.score} điểm` }, ...l]);
   };
 
   useEffect(() => {

@@ -153,6 +153,10 @@ export interface LabState {
   confirm: ConfirmRequest | null;
   toasts: Toast[];
   cameraResetNonce: number;
+  /** Khóa góc nhìn 3D: không xoay/phóng/kéo camera (vẫn chạm, kéo dụng cụ được) */
+  cameraLocked: boolean;
+  /** Thu gọn bảng điều khiển bên phải để cảnh 3D rộng hơn */
+  hudCollapsed: boolean;
   /** Tăng mỗi khi cần dựng lại cảnh 3D (đổi bài, làm lại, đổi phiên) */
   sceneNonce: number;
   tutorOpen: boolean;
@@ -261,6 +265,8 @@ export interface LabState {
   toast(kind: Toast['kind'], text: string): void;
   dismissToast(id: number): void;
   resetCamera(): void;
+  setCameraLocked(on: boolean): void;
+  setHudCollapsed(on: boolean): void;
   setTutorOpen(on: boolean): void;
   setToolsOpen(on: boolean): void;
   currentStepIndex(): number;
@@ -352,6 +358,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   confirm: null,
   toasts: [],
   cameraResetNonce: 0,
+  cameraLocked: false,
+  hudCollapsed: false,
   sceneNonce: 0,
   tutorOpen: false,
   toolsOpen: false,
@@ -684,6 +692,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     st.toast('success', `✓ Đã thêm hàng ${trial.index} (nhập tay).`);
   },
   autoMeasure(n) {
+    if (get().settings.requireManualMeasure) return { ok: false, message: 'Giáo viên yêu cầu tự đo từng lần — hãy bấm Đo cho mỗi lần.' };
     let done = 0;
     for (let i = 0; i < n; i++) {
       const r = get().takeMeasurement();
@@ -695,7 +704,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       }
       done++;
     }
-    return { ok: true, message: `✓ Đã đo và ghi ${done} lần.` };
+    return { ok: true, message: `Đã đo và ghi ${done} lần.` };
   },
   toggleTrialFlag(index) {
     logAction('flag-trial', String(index));
@@ -877,10 +886,14 @@ export const useLabStore = create<LabState>((set, get) => ({
   toast(kind, text) {
     const id = toastId++;
     set({ toasts: [...get().toasts.slice(-1), { id, kind, text }] });
-    setTimeout(() => get().dismissToast(id), 4500);
+    // Điện thoại: tự ẩn nhanh hơn để không đè bảng điều khiển
+    const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
+    setTimeout(() => get().dismissToast(id), narrow ? 3000 : 4500);
   },
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   // Về góc nhìn ban đầu: nhãn góc nhìn cũng trở về "Toàn cảnh"
+  setCameraLocked: (on) => set({ cameraLocked: on }),
+  setHudCollapsed: (on) => set({ hudCollapsed: on }),
   resetCamera: () => set({ cameraResetNonce: get().cameraResetNonce + 1, cameraView: { kind: 'overview', tag: null, nonce: get().cameraView.nonce } }),
   setTutorOpen: (on) => set({ tutorOpen: on }),
   setToolsOpen: (on) => set({ toolsOpen: on })

@@ -3,7 +3,7 @@
  *  1) Thí nghiệm tự do (tủ dụng cụ, không chấm điểm) 2) Làm bài tập (23 bài chuẩn) 3) Phần dành cho giáo viên (vẫn qua mã PIN).
  * Mở lại bất cứ lúc nào bằng nút "Chế độ" trên thanh trên cùng.
  */
-import { Boxes, ClipboardList, GraduationCap, X } from 'lucide-react';
+import { Boxes, ClipboardList, FlaskConical, GraduationCap, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 
 const st = useLabStore.getState;
@@ -60,7 +60,8 @@ export function ModeChooser() {
           <X size={18} />
         </button>
         <h1 id="mode-title" className="text-center text-xl font-bold">
-          🧪 Em muốn làm gì hôm nay?
+          <FlaskConical size={22} className="mr-1.5 inline align-[-3px] text-emerald-500" aria-hidden="true" />
+          Em muốn làm gì hôm nay?
         </h1>
         <p className="mb-4 text-center text-sm text-slate-400">
           Có thể đổi chế độ bất cứ lúc nào bằng nút "Chế độ" ở góc trên.

@@ -3,8 +3,8 @@
  * Kéo thanh trượt tới đâu, dụng cụ trong cảnh di chuyển / đổi trạng thái tới đó (store.setParam → solver.preview → cảnh 3D).
  * Chỉ hiện các thông số dạng thanh trượt đang áp dụng; thông số đang bị khóa ở bước hiện tại thì mờ đi.
  */
-import { useState } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Lock, SlidersHorizontal, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { fmtVi } from '../services/appServices';
 import { matchShowIf } from '../utils/trialTable';
@@ -15,15 +15,23 @@ export function SceneDock() {
   const completed = useLabStore((s) => s.completedSteps);
   const submitted = useLabStore((s) => s.submitted);
   const sandboxOn = useLabStore((s) => s.sandboxOn);
-  // Màn hình hẹp (điện thoại): mặc định thu gọn để không che cảnh 3D
-  const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 900);
+  // Màn hình hẹp (< 640 px, điện thoại): thu gọn thành nút "Chỉnh thông số" để không che cảnh 3D.
+  // Theo dõi cả khi xoay máy / đổi cỡ cửa sổ (không chỉ lúc tải trang).
+  const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 640);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 640px)');
+    const on = (e: MediaQueryListEvent): void => setOpen(e.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
   const sliders = plugin.params.filter((p) => !p.options && matchShowIf(p.showIf, params));
   if (!sliders.length || submitted || sandboxOn) return null;
   const locked = plugin.steps.find((s) => !completed.includes(s.id))?.lockParams ?? [];
   if (!open) {
     return (
       <button className="btn no-print absolute right-2 top-2 z-10 min-h-[40px] px-2.5 text-xs shadow-lg" onClick={() => setOpen(true)} title="Mở thanh chỉnh nhanh">
-        <SlidersHorizontal size={15} /> Chỉnh nhanh
+        <SlidersHorizontal size={15} /> Chỉnh thông số
       </button>
     );
   }
@@ -45,7 +53,7 @@ export function SceneDock() {
             <span className="flex justify-between gap-2">
               <span className="truncate">
                 {p.label}
-                {lock && <span className="text-slate-400"> 🔒</span>}
+                {lock && <Lock size={11} className="ml-1 inline text-slate-400" aria-label="đang khóa ở bước này" />}
               </span>
               <b className="shrink-0 font-mono text-amber-200">
                 {fmtVi(value, 3)} {p.unit}

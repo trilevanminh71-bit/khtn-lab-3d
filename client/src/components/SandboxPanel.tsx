@@ -7,21 +7,7 @@
  *  - Không tạo số liệu đo, không tính vào bài nộp; "Làm bài tập" quay về bài chính thức (số liệu giữ nguyên).
  */
 import { useState } from 'react';
-import {
-  ArrowLeft,
-  Atom,
-  Boxes,
-  Dna,
-  FlaskConical,
-  Glasses,
-  GripVertical,
-  Hand,
-  Plus,
-  Search,
-  ShieldCheck,
-  Tag,
-  Undo2
-} from 'lucide-react';
+import { ArrowLeft, Atom, Boxes, Dna, FlaskConical, Glasses, GripVertical, Hand, Plus, Search, ShieldCheck, Tag, TriangleAlert, Undo2 } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import {
   EQUIPMENT,
@@ -199,12 +185,12 @@ export function SandboxPanel() {
           >
             {conflicts.map((c) => (
               <p key={`${c.a}|${c.b}`}>
-                ⚠ <b>{equipmentById(c.a)?.name}</b> và <b>{equipmentById(c.b)?.name}</b>: {c.reason}
+                <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" /><b>{equipmentById(c.a)?.name}</b> và <b>{equipmentById(c.b)?.name}</b>: {c.reason}
               </p>
             ))}
             {missing.length > 0 && (
               <div className="flex flex-wrap items-center gap-1">
-                <span>🧤 Nên có thêm:</span>
+                <span><Hand size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" />Nên có thêm:</span>
                 {missing.map((k) => {
                   const Icon = PPE_ICON[k];
                   return (

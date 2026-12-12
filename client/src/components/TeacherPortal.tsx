@@ -7,8 +7,9 @@
  *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON, quản lý nội dung.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Database, Download, FileJson, FilePlus2, ImagePlus, PencilRuler, QrCode, RefreshCw, Trash2, Upload, Users } from 'lucide-react';
+import { BarChart3, Check, Database, KeyRound, Download, FileJson, FilePlus2, ImagePlus, PencilRuler, QrCode, RefreshCw, Trash2, TriangleAlert, Upload, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
+import { APP_CONFIG } from '../config/appConfig';
 import { audit, db } from '../offline/db';
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception, MISCONCEPTIONS } from '../data/misconceptionKB';
@@ -72,6 +73,8 @@ export default function TeacherPortal() {
   const [rejected, setRejected] = useState<RejectedRow[]>([]);
   const [eventsUid, setEventsUid] = useState<string | null>(null);
   const st = useLabStore.getState;
+  const defaultPin = useLabStore((s) => s.settings.pinHash === APP_CONFIG.defaultPinHash);
+  const manualOnly = useLabStore((s) => s.settings.requireManualMeasure === true);
 
   const refresh = async (): Promise<void> => {
     try {
@@ -316,6 +319,17 @@ export default function TeacherPortal() {
 
   return (
     <ModalShell title="Cổng giáo viên" onClose={() => st().closeModal()} wide icon={<Users size={18} />}>
+      {defaultPin && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-amber-500 bg-amber-900/40 p-2 text-sm text-amber-100" role="alert">
+          <KeyRound size={18} className="shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <b>Máy này vẫn dùng mã PIN mặc định khi cài đặt.</b> Học sinh có thể đoán được — hãy đổi sang mã riêng của thầy/cô trước khi dùng trên lớp.
+          </span>
+          <button className="btn-primary text-xs" onClick={() => st().openModal('settings')}>
+            Đổi mã PIN ngay
+          </button>
+        </div>
+      )}
       <div className="mb-3 flex flex-wrap gap-1">
         {TABS.map(([k, label, Icon]) => (
           <button key={k} className={`btn text-xs ${tab === k ? 'border-lab-400 bg-lab-700' : ''}`} onClick={() => setTab(k)}>
@@ -352,15 +366,15 @@ export default function TeacherPortal() {
         <div className="overflow-x-auto">
           <p className="mb-1 text-xs text-slate-400">
             {real.length} bài thật · điểm TB {real.length ? fmtVi(mean(real.map((r) => r.score)), 1) : '—'} · sai số TB {real.length ? `${fmtVi(mean(real.map((r) => r.relErrorPercent).filter((x) => x < 999)), 1)}%` : '—'}
-            {flaggedCount > 0 && <span className="text-warn"> · ⚠ {flaggedCount} bài nghi vấn (vẫn tính, cần xem lại)</span>}
+            {flaggedCount > 0 && <span className="text-warn"> · <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{flaggedCount} bài nghi vấn (vẫn tính, cần xem lại)</span>}
             {(seedCount > 0 || localRejectedCount > 0) && (
               <span className="text-slate-500">
                 {' '}· không tính {[seedCount ? `${seedCount} bài mẫu` : '', localRejectedCount ? `${localRejectedCount} bài bị từ chối` : ''].filter(Boolean).join(', ')}
               </span>
             )}
-            {serverChecks === false && <span className="block text-amber-200">⚠ Máy chủ lớp đang chạy bản cũ: chưa có cờ nghi vấn / bài bị từ chối. Cập nhật mã và khởi động lại máy chủ.</span>}
+            {serverChecks === false && <span className="block text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Máy chủ lớp đang chạy bản cũ: chưa có cờ nghi vấn / bài bị từ chối. Cập nhật mã và khởi động lại máy chủ.</span>}
           </p>
-          {showSeed && seedCount > 0 && <p className="mb-1 rounded border border-amber-500 bg-amber-900/30 p-1.5 text-xs text-amber-200">⚠ Đang hiện DỮ LIỆU MẪU (nhãn “Mẫu”) chỉ để xem — không tính vào điểm trung bình, ngộ nhận và tăng trưởng của lớp.</p>}
+          {showSeed && seedCount > 0 && <p className="mb-1 rounded border border-amber-500 bg-amber-900/30 p-1.5 text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Đang hiện DỮ LIỆU MẪU (nhãn “Mẫu”) chỉ để xem — không tính vào điểm trung bình, ngộ nhận và tăng trưởng của lớp.</p>}
           <IntegrityPanel rejected={rejected.filter((x) => (cls === 'Tất cả' || x.classCode === cls) && (pluginFilter === 'Tất cả' || x.pluginId === pluginFilter))} pName={pName} eventsUid={eventsUid} onCloseEvents={() => setEventsUid(null)} />
           <table className="w-full text-xs">
             <thead>
@@ -386,7 +400,7 @@ export default function TeacherPortal() {
                       {(r.flags ?? []).map((f) => (
                         <span key={f} className="chip bg-amber-900/60 text-amber-200" title={FLAG_LABELS[f]?.hint ?? f}>{flagLabel(f)}</span>
                       ))}
-                      {!isFlagged(r) && r.synced && r.flags !== undefined && <span className="text-ok" title="Máy chủ đã kiểm tra, không có nghi vấn">✓</span>}
+                      {!isFlagged(r) && r.synced && r.flags !== undefined && <span className="text-ok" title="Máy chủ đã kiểm tra, không có nghi vấn"><Check size={15} aria-label="đã kiểm tra" /></span>}
                       {r.source !== 'seed' && r.synced && r.flags === undefined && !r.serverRejected?.length && <span className="text-slate-500" title="Bài nhận từ máy chủ bản cũ, chưa được kiểm tra">chưa kiểm tra</span>}
                       {r.source !== 'seed' && !r.synced && !r.serverRejected?.length && <span className="text-slate-500" title="Chưa gửi lên máy chủ lớp">chưa gửi</span>}
                       {r.synced && r.source !== 'seed' && (
@@ -463,7 +477,7 @@ export default function TeacherPortal() {
             <p className="text-slate-400">Cần ít nhất 3 bài nộp của mỗi lớp 10T1 (thực nghiệm) và 10T2 (đối chứng).</p>
           ) : (
             <>
-              {khkt.seeded && <p className="rounded border border-amber-500 bg-amber-900/30 p-2 text-xs text-amber-200">⚠ Đang hiển thị có DỮ LIỆU MẪU mô phỏng. Khi dự thi phải dùng số liệu thực nghiệm thật thu từ học sinh.</p>}
+              {khkt.seeded && <p className="rounded border border-amber-500 bg-amber-900/30 p-2 text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Đang hiển thị có DỮ LIỆU MẪU mô phỏng. Khi dự thi phải dùng số liệu thực nghiệm thật thu từ học sinh.</p>}
               <div className="grid gap-3 md:grid-cols-2">
                 <div>
                   <h4 className="font-bold">Hệ số tăng trưởng Hake g trung bình</h4>
@@ -493,9 +507,16 @@ export default function TeacherPortal() {
 
       {tab === 'manage' && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <button className="btn justify-start" onClick={() => st().openModal('cms')}><PencilRuler size={16} /> Sửa đề, câu hỏi, thông số (CMS)</button>
-          <button className="btn justify-start" onClick={() => st().openModal('wizard')}><FilePlus2 size={16} /> Tạo bài mới không cần code</button>
-          <button className="btn justify-start" onClick={() => st().openModal('assets')}><ImagePlus size={16} /> Ảnh tiêu bản / mô hình .glb</button>
+          <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-700 p-2 text-sm sm:col-span-2" title="Khi bật, học sinh trên máy này không dùng được nút Đo lặp ×3/×5 mà phải bấm đo từng lần">
+            <input type="checkbox" className="mt-0.5 h-4 w-4" checked={manualOnly} onChange={(e) => { st().updateSettings({ requireManualMeasure: e.target.checked }); void audit('setting', `requireManualMeasure=${e.target.checked}`); }} />
+            <span>
+              <b>Bắt buộc tự đo từng lần</b>
+              <span className="block text-xs text-slate-400">Ẩn nút "Đo lặp ×3/×5" để học sinh tự quan sát mỗi lần đo, không bấm cho nhanh đủ số lần. Áp dụng trên máy này.</span>
+            </span>
+          </label>
+          <button className="btn justify-start" onClick={() => st().openModal('cms')} title="Sửa lời dẫn, câu hỏi trắc nghiệm, khoảng thông số của 23 bài có sẵn — học sinh thấy ngay sau khi lưu"><PencilRuler size={16} /> Sửa đề, câu hỏi, thông số (CMS)</button>
+          <button className="btn justify-start" onClick={() => st().openModal('wizard')} title="Tạo bài thí nghiệm mới theo 5 bước: chọn mẫu cảnh 3D, thông số, công thức, câu hỏi"><FilePlus2 size={16} /> Tạo bài mới không cần code</button>
+          <button className="btn justify-start" onClick={() => st().openModal('assets')} title="Thay ảnh tiêu bản kính hiển vi hoặc mô hình 3D (.glb) bằng file của trường"><ImagePlus size={16} /> Ảnh tiêu bản / mô hình .glb</button>
           <button className="btn justify-start" onClick={() => void backup()}><Download size={16} /> Sao lưu JSON toàn bộ</button>
           <label className="btn cursor-pointer justify-start">
             <Upload size={16} /> Khôi phục từ file sao lưu

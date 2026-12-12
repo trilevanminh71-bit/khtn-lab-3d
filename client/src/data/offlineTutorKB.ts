@@ -8,7 +8,7 @@ import type { TutorKbEntry } from '../types/lab';
 import { normalizeVi } from '../engines/gradingEngine';
 
 export const OFFLINE_TUTOR_KB: TutorKbEntry[] = [
-  { id: 'gate-1', pluginIds: ['vl10-toc-do-cong-quang-dien'], keywords: ['cong quang dien', 'thoi gian', 'dt', 'toc do'], questions: ['Cổng quang điện "nhìn thấy" điều gì khi viên bi đi qua?', 'Trong khoảng thời gian Δt, viên bi đi được quãng đường bằng bao nhiêu?', 'Nếu Δt rất nhỏ, tốc độ trung bình trên đoạn đó gần với đại lượng nào?'], hint: 'Liên hệ quãng đường bằng đường kính bi d với thời gian chắn sáng Δt. Nhớ đổi cm sang m.' },
+  { id: 'gate-1', pluginIds: ['vl10-toc-do-cong-quang-dien'], keywords: ['cong quang dien', 'thoi gian', 'dt', 'toc do'], questions: ['Cổng quang điện "nhìn thấy" điều gì khi viên bi đi qua?', 'Trong khoảng thời gian Δt, viên bi đi được quãng đường bằng bao nhiêu?', 'Nếu Δt rất nhỏ, tốc độ trung bình trên đoạn đó gần với đại lượng nào?'], hint: 'v = s/t: s là quãng đường viên bi đi được (khoảng cách hai cổng E–F, hoặc đường kính bi d khi đo qua một cổng), t là thời gian đồng hồ đo. Nhớ đổi cm sang m.' },
   { id: 'gate-2', pluginIds: ['vl10-toc-do-cong-quang-dien', 'vl10-gia-toc-roi-tu-do'], keywords: ['sai so', 'trung binh', 'lan do'], questions: ['Các lần đo của em có giống hệt nhau không? Vì sao?', 'Làm thế nào để có một giá trị đại diện cho nhiều lần đo?', 'Độ lệch của từng lần đo so với trung bình cho em biết điều gì?'], hint: 'Sai số tuyệt đối trung bình = trung bình của |x̄ − xᵢ|.' },
   { id: 'fall-1', pluginIds: ['vl10-gia-toc-roi-tu-do'], keywords: ['roi tu do', 'gia toc', 'g', 'khoi luong'], questions: ['Vật rơi tự do không vận tốc đầu thì quãng đường liên hệ với thời gian theo công thức nào?', 'Từ s = ½·g·t², em biến đổi để tìm g thế nào?', 'Nếu thay trụ thép nặng hơn, em dự đoán t thay đổi ra sao? Hãy thử!'], hint: 'g = 2s/t², s tính bằng mét.' },
   { id: 'newton-1', pluginIds: ['vl10-dinh-luat-2-newton'], keywords: ['newton', 'luc', 'khoi luong', 'gia toc', 'xe'], questions: ['Xe xuất phát từ nghỉ, chuyển động nhanh dần đều: quãng đường s và thời gian t liên hệ ra sao?', 'Khi đã có a và F, định luật II Newton cho em tính được gì?', 'Gia trọng m em thêm vào có phải là khối lượng xe không? Cần trừ đi thế nào?'], hint: 'a = 2s/t², rồi M = F/a − m (m đổi g → kg).' },
@@ -78,19 +78,29 @@ export function genericHints(subject: string): string[] {
   return GENERIC[subject] ?? GENERIC.physics;
 }
 
-/** Trả lời gợi mở offline cho câu hỏi của học sinh trong bài pluginId — chỉ chọn trong gợi ý CÙNG MÔN */
+/** So khớp NGUYÊN TỪ/CỤM TỪ (không khớp một chữ cái lẻ nằm trong từ khác, vd "g" trong "dung") */
+function hasKeyword(q: string, kw: string): boolean {
+  if (kw.length < 2) return false;
+  return ` ${q.replace(/[^a-z0-9/]+/g, ' ')} `.includes(` ${kw} `);
+}
+
+/**
+ * Trả lời gợi mở offline cho câu hỏi của học sinh trong bài pluginId.
+ * Ưu tiên TUYỆT ĐỐI gợi ý gắn đúng mã bài (không bao giờ lấy công thức của bài khác khi bài có gợi ý riêng);
+ * trong các gợi ý của bài, chọn mục khớp nhiều từ khóa nhất. Bài chưa có gợi ý riêng → gợi ý cùng môn theo từ khóa → câu hỏi chung.
+ */
 export function offlineTutorReply(pluginId: string, subject: string, question: string): string {
   const q = normalizeVi(question);
-  const scored = kbForSubject(subject).map((e) => {
-    let s = e.pluginIds.includes(pluginId) ? 2 : 0;
-    for (const k of e.keywords) if (q.includes(k)) s += 3;
-    return { e, s };
-  }).sort((a, b) => b.s - a.s);
-  const best = scored[0];
-  if (best && best.s >= 2) {
+  const own = OFFLINE_TUTOR_KB.filter((e) => e.pluginIds.includes(pluginId));
+  const pool = own.length ? own : kbForSubject(subject);
+  const scored = pool
+    .map((e, i) => ({ e, i, s: e.keywords.reduce((n, k) => n + (hasKeyword(q, k) ? 1 : 0), 0) + (e.pluginIds[0] === pluginId ? 0.5 : 0) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i);
+  const best = own.length ? scored[0] : scored.find((x) => x.s >= 1);
+  if (best) {
     const idx = Math.abs(q.length) % best.e.questions.length;
-    return `🤔 ${best.e.questions[idx]}\n\n💡 Gợi ý: ${best.e.hint}\n\n(Trợ lý offline — gợi mở theo phương pháp Socratic)`;
+    return `${best.e.questions[idx]}\n\nGợi ý: ${best.e.hint}\n\n(Trợ lý offline — gợi mở theo phương pháp Socratic)`;
   }
   const g = GENERIC[subject] ?? GENERIC.physics;
-  return `🤔 ${g[q.length % g.length]}\n\n(Trợ lý offline — gợi mở theo phương pháp Socratic)`;
+  return `${g[q.length % g.length]}\n\n(Trợ lý offline — gợi mở theo phương pháp Socratic)`;
 }

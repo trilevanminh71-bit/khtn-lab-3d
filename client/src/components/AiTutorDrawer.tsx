@@ -8,7 +8,7 @@
  * Mọi API trình duyệt tùy chọn đều kiểm tra typeof === 'function' và bọc try/catch.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Send, Volume2, WifiOff, X } from 'lucide-react';
+import { Bot, Lightbulb, Mic, MicOff, Send, TriangleAlert, Volume2, WifiOff, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { genericHints, guardrailCheck, kbForSubject, offlineTutorReply } from '../data/offlineTutorKB';
@@ -286,7 +286,7 @@ export default function AiTutorDrawer() {
       const synth = window.speechSynthesis;
       if (!synth || typeof synth.speak !== 'function' || typeof window.SpeechSynthesisUtterance !== 'function') return;
       if (typeof synth.cancel === 'function') synth.cancel();
-      const u = new SpeechSynthesisUtterance(t.replace(/[🤔💡]/gu, ''));
+      const u = new SpeechSynthesisUtterance(t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
       u.lang = 'vi-VN';
       const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
       const vi = voices.find((v) => v.lang.startsWith('vi'));
@@ -300,7 +300,7 @@ export default function AiTutorDrawer() {
   return (
     <div className="no-print fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl" role="dialog" aria-label="Trợ lý AI Socratic">
       <header className="flex items-center gap-2 border-b border-slate-800 p-3">
-        <span className="text-xl" aria-hidden="true">🤖</span>
+        <Bot size={22} className="text-blue-500" aria-hidden="true" />
         <div className="flex-1">
           <h2 className="text-sm font-bold">Trợ lý AI Socratic</h2>
           <p className={`text-xs ${blocked ? 'text-warn' : 'text-slate-400'}`}>
@@ -354,7 +354,7 @@ export default function AiTutorDrawer() {
                     <li key={x}>{x}</li>
                   ))}
                 </ul>
-                <p className="mt-1 text-xs text-slate-400">💡 {e.hint}</p>
+                <p className="mt-1 text-xs text-slate-400"><Lightbulb size={13} className="mr-1 inline align-[-2px] text-amber-400" aria-hidden="true" />{e.hint}</p>
               </div>
             ))}
           </section>
@@ -363,7 +363,7 @@ export default function AiTutorDrawer() {
       </div>
       {!blocked && left > 0 && left <= 5 && (
         <p className="mx-3 rounded-lg border border-amber-500/60 bg-amber-900/30 p-2 text-xs text-amber-200" role="status">
-          ⚠ Hôm nay chỉ còn {left} lượt hỏi AI. Hãy hỏi những điều quan trọng nhất.
+          <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Hôm nay chỉ còn {left} lượt hỏi AI. Hãy hỏi những điều quan trọng nhất.
         </p>
       )}
       {blocked ? (

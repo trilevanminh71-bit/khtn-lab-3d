@@ -89,7 +89,7 @@ export function PinGuardModal() {
         }}
         className="space-y-3"
       >
-        <p className="text-sm text-slate-300">Khu vực dành cho giáo viên. Mã PIN mặc định khi cài đặt là <b>2026</b> — hãy đổi trong Cài đặt.</p>
+        <p className="text-sm text-slate-300">Khu vực dành cho giáo viên. Nhập mã PIN của giáo viên (mã khi mới cài có trong tài liệu hướng dẫn giáo viên).</p>
         <input
           ref={inputRef}
           className="input text-center text-2xl tracking-[0.5em]"

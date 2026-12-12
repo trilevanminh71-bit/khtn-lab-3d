@@ -3,11 +3,11 @@
  *  - Cột tham số, số đo, cột tự tính; tiêu đề tiếng Việt; ô không áp dụng hiện "—".
  *  - Tách nhiều bảng theo `plugin.tables` (ví dụ Bảng 6.1 / 6.2 của Bài 6).
  *  - Chưa có số liệu: một dòng VÍ DỤ màu xám để học sinh biết cách đọc bảng.
- *  - Hàng nhập tay (từ thiết bị thật) có dấu ✎.
+ *  - Hàng nhập tay (từ thiết bị thật) có biểu tượng bút chì.
  *  - ManualRowForm: nút "+ Thêm hàng" để tự nhập số đo.
  */
 import { useMemo, useState } from 'react';
-import { Flag, Plus, Trash2 } from 'lucide-react';
+import { Flag, PencilLine, Plus, Trash2 } from 'lucide-react';
 import type { LabPluginDef, TrialRecord } from '../types/lab';
 import { buildColumns, cellText, columnTitle, derivedValues, exampleTrial, matchShowIf, trialIssue } from '../utils/trialTable';
 import { parseViNumber } from '../services/appServices';
@@ -57,7 +57,8 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
               const issue = isSample ? null : trialIssue(plugin, t, print ? trials : all);
               return (
                 <tr key={isSample ? 'vd' : t.index} className={`${print ? '' : 'border-b border-slate-800'} ${isSample ? 'italic text-slate-500' : ''} ${issue ? 'text-slate-500 line-through decoration-slate-500/60' : ''}`} title={isSample ? 'Dòng ví dụ — không phải số liệu của em' : t.manual ? 'Hàng nhập tay' : undefined}>
-                  <td className={`${cell} whitespace-nowrap`}>{isSample ? 'Ví dụ' : `${t.index}${t.manual ? ' ✎' : ''}`}</td>
+                  <td className={`${cell} whitespace-nowrap`}>{isSample ? 'Ví dụ' : t.index}
+                {!isSample && t.manual && <PencilLine size={12} className="ml-1 inline align-[-1px]" aria-label="nhập tay" />}</td>
                   {cols.map((c) => (
                     <td key={`${c.kind}-${c.key}`} className={`${cell} whitespace-nowrap ${print || isSample ? '' : 'font-mono'} ${c.kind === 'derived' && !isSample ? tone.derived : ''}`}>
                       {cellText(c, t, d)}
@@ -136,7 +137,7 @@ export function ManualRowForm() {
         setOpen(false);
       }}
     >
-      <p className="text-xs text-slate-400">Nhập số em đọc được với thông số đang chọn. Hàng nhập tay được đánh dấu ✎.</p>
+      <p className="text-xs text-slate-400">Nhập số em đọc được với thông số đang chọn. Hàng nhập tay được đánh dấu biểu tượng bút chì.</p>
       {fields.map((m) => (
         <label key={m.key} className="block text-sm">
           {m.label}

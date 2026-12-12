@@ -438,6 +438,8 @@ export interface AppSettings {
   schoolName?: string;
   /** Giao diện sáng / tối / theo hệ thống */
   theme: 'dark' | 'light' | 'system';
+  /** GV bật: học sinh phải tự bấm đo từng lần (ẩn "Đo lặp ×3/×5") — chống làm nhanh cho đủ số lần */
+  requireManualMeasure?: boolean;
 }
 
 /** Ngộ nhận khoa học */

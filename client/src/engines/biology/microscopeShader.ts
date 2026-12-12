@@ -79,78 +79,83 @@ float sdCapsule(vec2 p, vec2 a, vec2 b, float r) {
   return length(pa - ba * h) - r;
 }
 
-vec3 specimen(vec2 c, float soft) {
+vec3 specLactic(vec2 c, float soft) {
   vec3 bg = vec3(0.93, 0.94, 0.9);
-  if (uSpec < 0.5) {
-    // Vi khuẩn lactic: que dài ~2 µm, nhuộm xanh methylene, KHÔNG có nhân
-    vec2 p = c * uFov / 4.0;
-    vec2 n = floor(p);
-    vec3 col = bg * vec3(0.98, 0.97, 0.92);
-    for (int j = -1; j <= 1; j++) {
-      for (int i = -1; i <= 1; i++) {
-        vec2 g = n + vec2(float(i), float(j));
-        vec2 o = hash2(g);
-        float a = hash1(g) * 6.2831;
-        vec2 dir = vec2(cos(a), sin(a)) * 0.25;
-        vec2 ctr = g + o;
-        float d = sdCapsule(p, ctr - dir, ctr + dir, 0.09);
-        col = mix(col, vec3(0.25, 0.35, 0.75) * (0.7 + 0.3 * uStain), 1.0 - smoothstep(-soft, soft, d));
-      }
+  // Vi khuẩn lactic: que dài ~2 µm, nhuộm xanh methylene, KHÔNG có nhân
+  vec2 p = c * uFov / 4.0;
+  vec2 n = floor(p);
+  vec3 col = bg * vec3(0.98, 0.97, 0.92);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 g = n + vec2(float(i), float(j));
+      vec2 o = hash2(g);
+      float a = hash1(g) * 6.2831;
+      vec2 dir = vec2(cos(a), sin(a)) * 0.25;
+      vec2 ctr = g + o;
+      float d = sdCapsule(p, ctr - dir, ctr + dir, 0.09);
+      col = mix(col, vec3(0.25, 0.35, 0.75) * (0.7 + 0.3 * uStain), 1.0 - smoothstep(-soft, soft, d));
     }
-    return col;
   }
-  if (uSpec < 1.5 || (uSpec > 2.5 && uSpec < 3.5)) {
-    // Biểu bì vảy hành: tế bào dài ~220 µm (tỉ lệ 3:1), thành cellulose rõ, nhân hình tròn
-    vec2 p = c * uFov / vec2(220.0, 75.0);
-    vec4 v = voronoi(p, 0.35);
-    float wall = 1.0 - smoothstep(0.02, 0.02 + soft * 4.0, v.y);
-    bool plasmo = uSpec > 2.5;
-    vec3 cyto = plasmo ? vec3(0.97, 0.95, 0.96) : vec3(0.95, 0.88, 0.82);
-    vec3 col = cyto;
-    if (plasmo) {
-      // Co nguyên sinh: khối nguyên sinh chất màu tím (anthocyanin) tách khỏi thành tế bào
-      float shrink = (v.z < uProto) ? 0.13 + 0.12 * fract(v.z * 13.0) : 0.03;
-      float inside = smoothstep(shrink, shrink + soft * 3.0, v.y);
-      col = mix(cyto, vec3(0.55, 0.2, 0.55), inside);
-    } else {
-      // Nhân tế bào: hình tròn gần tâm ô Voronoi, bắt màu nâu khi nhuộm
-      float nucleus = 1.0 - smoothstep(0.08, 0.08 + soft * 3.0, v.x);
-      col = mix(col, vec3(0.55, 0.38, 0.3) * (0.8 + 0.4 * uStain), nucleus * 0.8);
-    }
-    return mix(col, vec3(0.45, 0.3, 0.22), wall);
+  return col;
+}
+
+vec3 specOnion(vec2 c, float soft) {
+  // Biểu bì vảy hành: tế bào dài ~220 µm (tỉ lệ 3:1), thành cellulose rõ, nhân hình tròn
+  vec2 p = c * uFov / vec2(220.0, 75.0);
+  vec4 v = voronoi(p, 0.35);
+  float wall = 1.0 - smoothstep(0.02, 0.02 + soft * 4.0, v.y);
+  bool plasmo = uSpec > 2.5;
+  vec3 cyto = plasmo ? vec3(0.97, 0.95, 0.96) : vec3(0.95, 0.88, 0.82);
+  vec3 col = cyto;
+  if (plasmo) {
+    // Co nguyên sinh: khối nguyên sinh chất màu tím (anthocyanin) tách khỏi thành tế bào
+    float shrink = (v.z < uProto) ? 0.13 + 0.12 * fract(v.z * 13.0) : 0.03;
+    float inside = smoothstep(shrink, shrink + soft * 3.0, v.y);
+    col = mix(cyto, vec3(0.55, 0.2, 0.55), inside);
+  } else {
+    // Nhân tế bào: hình tròn gần tâm ô Voronoi, bắt màu nâu khi nhuộm
+    float nucleus = 1.0 - smoothstep(0.08, 0.08 + soft * 3.0, v.x);
+    col = mix(col, vec3(0.55, 0.38, 0.3) * (0.8 + 0.4 * uStain), nucleus * 0.8);
   }
-  if (uSpec < 2.5) {
-    // Niêm mạc miệng: tế bào dẹt, hình đa giác không đều (~60 µm), nhân nhỏ bắt màu xanh
-    vec2 p = c * uFov / 70.0;
-    vec4 v = voronoi(p, 0.9);
-    float body = 1.0 - smoothstep(0.03, 0.03 + soft * 3.0, 0.08 - v.y + 0.04 * sin(v.w * 3.0 + p.x * 4.0));
-    float present = step(0.25, v.z);
-    vec3 col = mix(bg, vec3(0.8, 0.86, 0.95), body * present);
-    float nucleus = 1.0 - smoothstep(0.09, 0.09 + soft * 3.0, v.x);
-    return mix(col, vec3(0.2, 0.3, 0.7) * (0.7 + 0.3 * uStain), nucleus * present);
-  }
-  if (uSpec > 4.5) {
-    // Ống sinh tinh châu chấu: tế bào tròn (~30 µm), một phần đang giảm phân
-    vec2 pm = c * uFov / 30.0;
-    vec4 vm = voronoi(pm, 0.25);
-    vec2 lm = fract(pm) - 0.5;
-    float body = 1.0 - smoothstep(0.36, 0.38 + soft * 3.0, vm.x);
-    vec3 cm = mix(vec3(0.95, 0.91, 0.88), vec3(0.97, 0.83, 0.8), body);
-    vec3 red = vec3(0.6, 0.05, 0.12) * (0.5 + 0.6 * uStain);
-    vec2 ax = vec2(cos(vm.w), sin(vm.w));
-    float al = dot(lm, ax);
-    float ac = dot(lm, vec2(-ax.y, ax.x));
-    float ph = fract(vm.z * 41.0);
-    float mk = 0.0;
-    if (vm.z < uMI) {
-      if (ph < 0.4) mk = (1.0 - smoothstep(0.2, 0.22, vm.x)) * step(0.35, fract(sin(dot(floor(lm * 26.0), vec2(5.3, 9.1))) * 733.0)); // kì đầu I
-      else if (ph < 0.55) mk = (1.0 - smoothstep(0.02, 0.035, abs(abs(al) - 0.05))) * (1.0 - smoothstep(0.18, 0.2, abs(ac))); // kì giữa I: hai hàng
-      else if (ph < 0.65) mk = (1.0 - smoothstep(0.035, 0.05, abs(abs(al) - 0.18))) * (1.0 - smoothstep(0.14, 0.16, abs(ac))); // kì sau I
-      else if (ph < 0.75) mk = 1.0 - smoothstep(0.08, 0.1, min(length(lm - ax * 0.18), length(lm + ax * 0.18))); // kì cuối I
-      else mk = 1.0 - smoothstep(0.05, 0.065, min(min(length(lm - vec2(0.14, 0.14)), length(lm - vec2(-0.14, 0.14))), min(length(lm - vec2(0.14, -0.14)), length(lm + vec2(0.14, 0.14))))); // giảm phân II
-    } else mk = (1.0 - smoothstep(0.15, 0.17, vm.x)) * 0.5;
-    return mix(cm, red, clamp(mk, 0.0, 1.0) * (0.6 + 0.4 * uStain));
-  }
+  return mix(col, vec3(0.45, 0.3, 0.22), wall);
+}
+
+vec3 specCheek(vec2 c, float soft) {
+  vec3 bg = vec3(0.93, 0.94, 0.9);
+  // Niêm mạc miệng: tế bào dẹt, hình đa giác không đều (~60 µm), nhân nhỏ bắt màu xanh
+  vec2 p = c * uFov / 70.0;
+  vec4 v = voronoi(p, 0.9);
+  float body = 1.0 - smoothstep(0.03, 0.03 + soft * 3.0, 0.08 - v.y + 0.04 * sin(v.w * 3.0 + p.x * 4.0));
+  float present = step(0.25, v.z);
+  vec3 col = mix(bg, vec3(0.8, 0.86, 0.95), body * present);
+  float nucleus = 1.0 - smoothstep(0.09, 0.09 + soft * 3.0, v.x);
+  return mix(col, vec3(0.2, 0.3, 0.7) * (0.7 + 0.3 * uStain), nucleus * present);
+}
+
+vec3 specTestis(vec2 c, float soft) {
+  // Ống sinh tinh châu chấu: tế bào tròn (~30 µm), một phần đang giảm phân
+  vec2 pm = c * uFov / 30.0;
+  vec4 vm = voronoi(pm, 0.25);
+  vec2 lm = fract(pm) - 0.5;
+  float body = 1.0 - smoothstep(0.36, 0.38 + soft * 3.0, vm.x);
+  vec3 cm = mix(vec3(0.95, 0.91, 0.88), vec3(0.97, 0.83, 0.8), body);
+  vec3 red = vec3(0.6, 0.05, 0.12) * (0.5 + 0.6 * uStain);
+  vec2 ax = vec2(cos(vm.w), sin(vm.w));
+  float al = dot(lm, ax);
+  float ac = dot(lm, vec2(-ax.y, ax.x));
+  float ph = fract(vm.z * 41.0);
+  float mk = 0.0;
+  if (vm.z < uMI) {
+    if (ph < 0.4) mk = (1.0 - smoothstep(0.2, 0.22, vm.x)) * step(0.35, fract(sin(dot(floor(lm * 26.0), vec2(5.3, 9.1))) * 733.0)); // kì đầu I
+    else if (ph < 0.55) mk = (1.0 - smoothstep(0.02, 0.035, abs(abs(al) - 0.05))) * (1.0 - smoothstep(0.18, 0.2, abs(ac))); // kì giữa I: hai hàng
+    else if (ph < 0.65) mk = (1.0 - smoothstep(0.035, 0.05, abs(abs(al) - 0.18))) * (1.0 - smoothstep(0.14, 0.16, abs(ac))); // kì sau I
+    else if (ph < 0.75) mk = 1.0 - smoothstep(0.08, 0.1, min(length(lm - ax * 0.18), length(lm + ax * 0.18))); // kì cuối I
+    else mk = 1.0 - smoothstep(0.05, 0.065, min(min(length(lm - vec2(0.14, 0.14)), length(lm - vec2(-0.14, 0.14))), min(length(lm - vec2(0.14, -0.14)), length(lm + vec2(0.14, 0.14))))); // giảm phân II
+  } else mk = (1.0 - smoothstep(0.15, 0.17, vm.x)) * 0.5;
+  return mix(cm, red, clamp(mk, 0.0, 1.0) * (0.6 + 0.4 * uStain));
+}
+
+vec3 specRoot(vec2 c, float soft) {
   // Đỉnh rễ hành: tế bào vuông nhỏ (~25 µm) xếp sít; một phần đang nguyên phân
   vec2 p = c * uFov / 25.0;
   vec4 v = voronoi(p, 0.2);
@@ -194,12 +199,23 @@ vec3 specimen(vec2 c, float soft) {
   return col;
 }
 
+// Một biến kết quả khởi tạo sẵn + một return duy nhất: tránh cảnh báo HLSL X4000 (biến trả về có thể chưa khởi tạo)
+vec3 specimen(vec2 c, float soft) {
+  vec3 res = vec3(0.93, 0.94, 0.9);
+  if (uSpec < 0.5) res = specLactic(c, soft);
+  else if (uSpec < 1.5 || (uSpec > 2.5 && uSpec < 3.5)) res = specOnion(c, soft);
+  else if (uSpec < 2.5) res = specCheek(c, soft);
+  else if (uSpec > 4.5) res = specTestis(c, soft);
+  else res = specRoot(c, soft);
+  return res;
+}
+
 void main() {
   vec2 c = vUv - 0.5;
   float r = length(c);
   if (r > 0.5) { gl_FragColor = vec4(0.02, 0.02, 0.03, 1.0); return; }
   float soft = 0.004 + uBlur * 0.12;
-  vec3 col;
+  vec3 col = vec3(0.0);
   if (uUseTex > 0.5) {
     float zoom = clamp(uFov / 1800.0, 0.02, 1.0);
     col = texture2D(uTex, c * zoom + 0.5).rgb;

@@ -34,6 +34,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   const split = useLabStore((s) => s.splitScreen);
   const compareId = useLabStore((s) => s.comparePluginId);
   const camNonce = useLabStore((s) => s.cameraResetNonce);
+  const camLocked = useLabStore((s) => s.cameraLocked);
   const completed = useLabStore((s) => s.completedSteps);
   const settings = useLabStore((s) => s.settings);
   const plugins = useLabStore((s) => s.plugins);
@@ -204,6 +205,10 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   useEffect(() => {
     if (camNonce > 0) engineRef.current?.resetCamera();
   }, [camNonce]);
+
+  useEffect(() => {
+    engineRef.current?.setCameraLocked(camLocked);
+  }, [camLocked, sceneNonce]);
 
   useEffect(() => {
     engineRef.current?.setPaused(paused);

@@ -41,10 +41,10 @@ export default function SettingsModal() {
     setApiMsg('Đang kiểm tra…');
     try {
       const r = await apiFetch<{ status: string; database: string }>('/api/health', {}, 5000);
-      setApiMsg(`✓ Kết nối được máy chủ (CSDL: ${r.database}).`);
+      setApiMsg(`Đã kết nối được máy chủ (CSDL: ${r.database}).`);
       useLabStore.getState().setServerOnline(true);
     } catch (e) {
-      setApiMsg(`✗ ${e instanceof Error ? e.message : String(e)}`);
+      setApiMsg(`Lỗi: ${e instanceof Error ? e.message : String(e)}`);
       useLabStore.getState().setServerOnline(false);
     }
   };
@@ -56,7 +56,7 @@ export default function SettingsModal() {
     await audit('pin-change', 'Đổi mã PIN');
     setOldPin('');
     setNewPin('');
-    setPinMsg('✓ Đã đổi mã PIN (chỉ lưu dạng băm SHA-256).');
+    setPinMsg('Đã đổi mã PIN (chỉ lưu dạng băm SHA-256).');
   };
 
   return (

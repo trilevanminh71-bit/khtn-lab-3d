@@ -3,10 +3,13 @@
  * "Kiểm tra nhãn" mở bảng nhãn hóa chất của bài (tên IUPAC, nồng độ, cảnh báo nguy hiểm) — phải đọc rồi xác nhận.
  */
 import { useState } from 'react';
-import { Glasses, Hand, ShieldAlert, Tag } from 'lucide-react';
+import { Check, Glasses, Hand, ShieldAlert, Tag, TriangleAlert } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { ModalShell } from './ModalShell';
 import type { PpeItem } from '../types/lab';
+
+/** Tên ngắn của từng mục bảo hộ (dùng cả ở thông báo "còn thiếu …") */
+export const PPE_LABEL: Record<PpeItem, string> = { goggles: 'Đeo kính', gloves: 'Đeo găng', labelCheck: 'Đọc nhãn' };
 
 const ITEMS: Array<{ key: PpeItem; label: string; Icon: typeof Glasses }> = [
   { key: 'goggles', label: 'Đeo kính', Icon: Glasses },
@@ -31,7 +34,7 @@ export function SafetyPpeBar() {
   return (
     <div className="no-print flex items-center gap-1.5 border-b border-slate-800 bg-slate-900 px-2 py-1" data-tour="ppe">
       <span className={`flex items-center gap-1 text-xs font-semibold ${missing.length ? 'text-warn' : 'text-ok'}`}>
-        <ShieldAlert size={15} /> <span className="hidden sm:inline">{missing.length ? 'Bảo hộ trước khi làm:' : 'Đã đủ bảo hộ'}</span>
+        <ShieldAlert size={15} /> <span className="hidden sm:inline">{missing.length ? `Bảo hộ trước khi làm (${required.length - missing.length}/${required.length}):` : `Đã đủ bảo hộ (${required.length}/${required.length})`}</span>
       </span>
       {ITEMS.filter((x) => required.includes(x.key)).map(({ key, label, Icon }) => {
         const on = ppe[key];
@@ -44,7 +47,7 @@ export function SafetyPpeBar() {
             aria-pressed={on}
             title={need ? `${label} (bắt buộc cho bài này)` : label}
           >
-            <Icon size={14} /> {label} {on ? '✓' : ''}
+            <Icon size={14} /> {label} {on && <Check size={14} aria-label="đã xong" />}
           </button>
         );
       })}
@@ -84,7 +87,7 @@ export function SafetyPpeBar() {
                   <div className="mt-1 flex flex-wrap gap-1">
                     {c.hazards.map((h) => (
                       <span key={h} className="chip bg-red-600 text-white">
-                        ⚠ {h}
+                        <TriangleAlert size={12} aria-hidden="true" /> {h}
                       </span>
                     ))}
                   </div>

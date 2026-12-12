@@ -280,7 +280,7 @@ export default function NoCodeLessonWizard() {
           ) : preview ? (
             <p className={`rounded p-2 text-xs ${preview.ok ? 'bg-emerald-900/40 text-ok' : 'bg-amber-900/40 text-warn'}`}>
               Chạy thử ({param.key} = {param.def}, {hidden.key} = {fmtVi((hidden.min + hidden.max) / 2)}): m = {fmtVi(preview.m, 4)} {measure.unit}; đáp án = {fmtVi(preview.truth, 4)}; tính lại từ m = {fmtVi(preview.est, 4)}
-              {preview.ok ? ' ✓ Công thức nhất quán.' : ' ✗ Cách tính từ số liệu không khôi phục được đáp án — hãy kiểm tra lại.'}
+              {preview.ok ? ' — Công thức nhất quán.' : ' — Cách tính từ số liệu không khôi phục được đáp án — hãy kiểm tra lại.'}
             </p>
           ) : null}
         </div>

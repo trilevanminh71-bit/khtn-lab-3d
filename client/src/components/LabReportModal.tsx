@@ -8,7 +8,7 @@ import { checkSubmission } from '../utils/submitCheck';
 import { getActionLog } from '../utils/bugSnapshot';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Printer, Send, Star } from 'lucide-react';
+import { Printer, Send, Star, TrendingUp } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { getSolver } from '../engines/solverRegistry';
 import { gradeQuiz, gradeSubmission } from '../engines/gradingEngine';
@@ -87,6 +87,8 @@ export default function LabReportModal() {
   const session = s.session;
   const check = checkSubmission({ plugin: s.plugin, trials: s.trials, studentValue: s.studentValue, conclusion: s.conclusion, startedAt: s.startedAt, preAnswers: s.preAnswers, ctx: s.solveContext(), sandbox: s.sandboxOn });
   const preSkipped = s.plugin.preQuiz.length > 0 && s.preAnswers.every((a) => a < 0);
+  // Câu trắc nghiệm sau thí nghiệm làm sai: in kèm đáp án đúng và lời giải thích để học sinh tự sửa
+  const wrongPost = s.plugin.postQuiz.map((q, i) => ({ q, chosen: s.postAnswers[i] ?? -1 })).filter((x) => x.chosen !== x.q.correctIndex);
 
   const submit = (): void => {
     if (check.blockers.length) {
@@ -235,9 +237,30 @@ export default function LabReportModal() {
           </table>
           <p className="mt-1 text-sm">
             Trắc nghiệm trước: <b>{preSkipped ? 'Chưa làm (bỏ qua)' : `${pre.score}/${pre.max}`}</b> → sau: <b>{post.score}/{post.max}</b>
-            {!preSkipped && post.score > pre.score ? ' 📈 Tiến bộ!' : ''}
+            {!preSkipped && post.score > pre.score && (
+              <span className="ml-1 font-semibold">
+                <TrendingUp size={14} className="mr-0.5 inline align-[-2px]" aria-hidden="true" />
+                Tiến bộ!
+              </span>
+            )}
             {preSkipped && <span className="block text-xs">Không so sánh tiến bộ vì chưa làm câu hỏi trước thí nghiệm.</span>}
           </p>
+          {wrongPost.length > 0 && (
+            <div className="mt-1 rounded border border-slate-400 p-2 text-xs">
+              <b>Câu trắc nghiệm sau thí nghiệm làm sai ({wrongPost.length}):</b>
+              <ol className="list-decimal pl-4">
+                {wrongPost.map(({ q, chosen }) => (
+                  <li key={q.id} className="mt-0.5">
+                    {q.prompt}
+                    <span className="block">
+                      Em chọn: <i>{chosen >= 0 ? q.options[chosen] : 'chưa trả lời'}</i> · Đáp án đúng: <b>{q.options[q.correctIndex]}</b>
+                    </span>
+                    <span className="block text-slate-600">Vì sao: {q.explanation}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           {post.misconceptions.length > 0 && (
             <div className="mt-1 rounded border border-amber-400 bg-amber-50 p-2 text-xs">
               <b>Ngộ nhận cần lưu ý:</b>

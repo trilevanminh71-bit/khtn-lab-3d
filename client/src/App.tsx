@@ -5,6 +5,7 @@
  *  - Áp trợ năng: cỡ chữ, mù màu (bảng màu + bộ lọc hiệu chỉnh cho cảnh 3D), tương phản cao, giảm chuyển động.
  *  - Modal lớn nạp lười bằng React.lazy để giảm dung lượng tải lần đầu.
  */
+import { TriangleAlert } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { LessonPicker } from './components/LessonPicker';
@@ -161,7 +162,7 @@ export default function App() {
                 const msg = def?.message ?? (id === 'ppe-missing' ? `Còn thiếu: ${(missingPpe.length ? missingPpe : plugin.ppeRequired).map((k) => PPE_TEXT[k]).join(', ') || 'trang bị bảo hộ'}.` : 'Giám khảo vừa kích hoạt sự cố giả lập để kiểm tra phản ứng an toàn.');
                 return (
                   <div key={id} className="flex items-start gap-2 rounded-lg border-2 border-danger bg-red-950/90 p-2 text-sm text-red-100 shadow-lg">
-                    <span className="text-lg" aria-hidden="true">⚠️</span>
+                    <TriangleAlert size={20} className="shrink-0" aria-hidden="true" />
                     <div className="flex-1">
                       <b>{title}</b>
                       <p>{msg}</p>
@@ -211,7 +212,7 @@ export default function App() {
         </TutorErrorBoundary>
       )}
 
-      <div className="pointer-events-none fixed top-16 left-1/2 z-[90] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed top-14 left-1/2 z-[90] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2 sm:top-16" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`pointer-events-auto rounded-lg border-l-4 bg-slate-900/95 px-3 py-2 text-sm text-slate-100 shadow-lg ${TOAST_STYLE[t.kind]}`} onClick={() => useLabStore.getState().dismissToast(t.id)}>
             {t.text}

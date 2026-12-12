@@ -7,7 +7,8 @@
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Boxes, Bot, Calculator, Camera, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, Play, Printer, Repeat, RotateCcw, Ruler, TableProperties, UserRound } from 'lucide-react';
+import { Bot, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
+import { PPE_LABEL } from './SafetyPpeBar';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
 import { clearDraft, saveDraft } from '../offline/db';
@@ -52,13 +53,13 @@ export function QuizPanel({ phase, questions, onDone }: { phase: 'pre' | 'post';
                 <label key={oi} className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm ${chosen ? 'bg-slate-700' : 'hover:bg-slate-800'} ${correct ? 'ring-1 ring-[var(--ok)]' : ''} ${wrong ? 'ring-1 ring-[var(--danger)]' : ''}`}>
                   <input type="radio" name={`${phase}-${q.id}`} checked={chosen} disabled={submitted} onChange={() => useLabStore.getState().answerQuiz(phase, qi, oi)} />
                   <span>{o}</span>
-                  {correct && <span className="ml-auto text-ok">✓</span>}
-                  {wrong && <span className="ml-auto text-danger">✗</span>}
+                  {correct && <Check size={16} className="ml-auto text-ok" aria-label="đúng" />}
+                  {wrong && <X size={16} className="ml-auto text-danger" aria-label="sai" />}
                 </label>
               );
             })}
           </div>
-          {submitted && <p className="mt-1 text-xs text-slate-400">💡 {q.explanation}</p>}
+          {submitted && <p className="mt-1 text-xs text-slate-400"><Lightbulb size={13} className="mr-1 inline align-[-2px] text-amber-400" aria-hidden="true" />{q.explanation}</p>}
         </fieldset>
       ))}
       <div className="flex justify-end gap-2">
@@ -186,6 +187,8 @@ export function LabHUD() {
   const submitted = useLabStore((s) => s.submitted);
   const pending = useLabStore((s) => s.pendingTrial);
   const sandboxOn = useLabStore((s) => s.sandboxOn);
+  const hudCollapsed = useLabStore((s) => s.hudCollapsed);
+  const manualOnly = useLabStore((s) => s.settings.requireManualMeasure === true);
   const readyAt = useLabStore((s) => s.pendingReadyAt);
   const paused = useLabStore((s) => s.simPaused);
   const [now, setNow] = useState(() => Date.now());
@@ -284,6 +287,19 @@ export function LabHUD() {
   );
 
   const missingPpe = currentStep?.requiresPpe ? plugin.ppeRequired.filter((k) => !ppe[k]) : [];
+  const ppeBlocked = missingPpe.length > 0 && !submitted && !!session;
+  /** Bấm nút đang khóa vì thiếu bảo hộ → làm nhấp nháy thanh PPE phía trên và nói rõ còn thiếu gì */
+  const pointToPpe = (): void => {
+    const bar = document.querySelector<HTMLElement>('[data-tour="ppe"]');
+    if (bar) {
+      bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      bar.classList.remove('ppe-flash');
+      void bar.offsetWidth;
+      bar.classList.add('ppe-flash');
+      window.setTimeout(() => bar.classList.remove('ppe-flash'), 2200);
+    }
+    st().toast('warning', `Bấm các nút bảo hộ trên thanh phía trên: còn thiếu ${missingPpe.map((k) => PPE_LABEL[k]).join(', ')}.`);
+  };
   const need = Math.max(0, plugin.minTrials - (plugin.validity ? valid.length : trials.length));
   const pendingIssue = pending ? valueIssue(plugin, pending.values) : null;
   const check = useMemo(() => {
@@ -315,6 +331,18 @@ export function LabHUD() {
   const measured = plugin.steps.some((x) => x.action === 'measure' && completed.includes(x.id));
   const conceptual = ['molecule', 'cell', 'membrane', 'signal'].includes(plugin.sceneTemplate);
 
+  // Bảng thu gọn: chỉ còn một dải hẹp với nút mở lại và nút chính của bước → cảnh 3D chiếm gần hết màn hình
+  if (hudCollapsed && !sandboxOn) {
+    return (
+      <aside className="panel no-print m-1 flex items-center gap-1.5 p-1.5 landscape:w-auto landscape:flex-col lg:w-auto lg:flex-col" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm (đang thu gọn)">
+        <button className="btn min-h-[44px] px-2.5" onClick={() => st().setHudCollapsed(false)} aria-label="Mở bảng điều khiển" title="Mở bảng điều khiển">
+          <PanelRightOpen size={18} />
+        </button>
+        <span className="truncate text-xs text-slate-300 landscape:hidden lg:hidden">{currentStep ? currentStep.title : 'Tính và ghi kết quả'}</span>
+      </aside>
+    );
+  }
+
   return (
     <aside className="panel no-print m-1 flex min-h-0 flex-col landscape:w-[380px] lg:w-[400px] lg:max-w-[40vw] portrait:max-h-[54vh]" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
       {sandboxOn ? (
@@ -329,6 +357,9 @@ export function LabHUD() {
           </button>
           <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Tủ dụng cụ – Tự do thí nghiệm" title="Tủ dụng cụ: tự chọn dụng cụ để khám phá (không tính vào bài nộp)">
             <Boxes size={17} /> <span className="hidden text-xs sm:inline">Tủ dụng cụ</span>
+          </button>
+          <button className="btn min-h-[44px] px-2" onClick={() => st().setHudCollapsed(true)} aria-label="Thu gọn bảng điều khiển" title="Thu gọn bảng để xem cảnh 3D rộng hơn">
+            <PanelRightClose size={17} />
           </button>
           <button className="btn min-h-[44px] px-2.5" onClick={() => st().openLobby('student')} aria-label="Thông tin học sinh" title={session ? `${session.studentName} · ${session.classCode}/${session.studentCode}` : 'Nhập tên và lớp'}>
             <UserRound size={17} /> {!session && <span className="text-xs">Nhập tên</span>}
@@ -391,7 +422,15 @@ export function LabHUD() {
               </div>
               <h2 className="mt-1 text-base font-bold leading-snug">{currentStep ? currentStep.title : 'Tính và ghi kết quả'}</h2>
               <p className="mt-0.5 text-sm text-slate-200">{currentStep ? currentStep.instruction : 'Mở thẻ Kết quả, ghi con số em tính được và vài câu nhận xét.'}</p>
-              {missingPpe.length > 0 && <p className="mt-1.5 rounded bg-amber-900/50 p-1.5 text-sm text-amber-100" role="status">⚠ Đeo đủ đồ bảo hộ (thanh phía trên) rồi mới làm nhé.</p>}
+              {missingPpe.length > 0 && (
+                <button type="button" className="mt-1.5 flex w-full items-center gap-1.5 rounded bg-amber-900/50 p-1.5 text-left text-sm text-amber-100 hover:bg-amber-900/70" role="status" onClick={pointToPpe}>
+                  <ShieldAlert size={16} className="shrink-0" aria-hidden="true" />
+                  <span className="flex-1">
+                    Bảo hộ {plugin.ppeRequired.length - missingPpe.length}/{plugin.ppeRequired.length} — đeo đủ đồ bảo hộ ở thanh phía trên rồi mới làm nhé.
+                  </span>
+                  <span className="shrink-0 text-xs underline">Chỉ cho em</span>
+                </button>
+              )}
               {tuning && currentStep?.action === 'adjust' && (
                 <div className="mt-2 space-y-2">
                   {plugin.tools?.includes('mc964') && <Mc964Console />}
@@ -399,18 +438,24 @@ export function LabHUD() {
                 </div>
               )}
               {!session && <p className="mt-1.5 rounded bg-sky-900/40 p-1.5 text-sm text-sky-100">Ghi tên, mã học sinh và lớp của em trước đã nhé.</p>}
-              {pending && session && !pendingReady && <p className="mt-1.5 animate-pulse rounded bg-slate-800 p-1.5 text-sm text-slate-200" role="status">⏱ Đang đo – nhìn vật chuyển động và đồng hồ trong khung 3D…</p>}
+              {pending && session && !pendingReady && <p className="mt-1.5 animate-pulse rounded bg-slate-800 p-1.5 text-sm text-slate-200" role="status"><Timer size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" />Đang đo – nhìn vật chuyển động và đồng hồ trong khung 3D…</p>}
               {pending && session && pendingReady && (
                 <p className="mt-1.5 rounded bg-slate-800 p-1.5 font-mono text-sm text-amber-200" role="status">
                   Số đo vừa có: {Object.entries(pending.values).map(([k, v]) => { const m = plugin.measurements.find((x) => x.key === k); return `${m?.label ?? k} = ${m?.valueLabels?.[String(v)] ?? fmtVi(v, m?.decimals ?? 3)}${m?.unit ? ` ${m.unit}` : ''}`; }).join('; ')}
                 </p>
               )}
-              <button className="btn-primary mt-2.5 min-h-[50px] w-full text-base" onClick={primary.run} disabled={(missingPpe.length > 0 && !submitted && !!session) || (!!pending && !!session && (!pendingReady || !!pendingIssue))}>
+              <button
+                className={`btn-primary mt-2.5 min-h-[50px] w-full text-base ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''}`}
+                onClick={ppeBlocked ? pointToPpe : primary.run}
+                aria-disabled={ppeBlocked}
+                title={ppeBlocked ? 'Cần đeo đủ đồ bảo hộ trước' : undefined}
+                disabled={!!pending && !!session && (!pendingReady || !!pendingIssue)}
+              >
                 <PrimaryIcon size={19} /> {primary.label}
               </button>
               {pending && session && pendingReady && pendingIssue && (
                 <p className="mt-1.5 rounded border border-amber-500/70 bg-amber-900/40 p-1.5 text-sm text-amber-100" role="alert">
-                  ⚠ {plugin.validity?.notReadyMessage ?? `Lần đo chưa đạt: ${pendingIssue}.`}
+                  <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{plugin.validity?.notReadyMessage ?? `Lần đo chưa đạt: ${pendingIssue}.`}
                 </p>
               )}
               {pending && session && pendingReady && !pendingIssue && <LiveChart pending={pending} />}
@@ -424,7 +469,7 @@ export function LabHUD() {
                   <Ruler size={16} /> Đo thêm lần nữa
                 </button>
               )}
-              {!pending && session && !submitted && currentStep && ['measure', 'record'].includes(currentStep.action) && missingPpe.length === 0 && (
+              {!pending && session && !submitted && !manualOnly && currentStep && ['measure', 'record'].includes(currentStep.action) && missingPpe.length === 0 && (
                 <div className="mt-1.5 grid grid-cols-2 gap-1">
                   {[3, 5].map((n) => (
                     <button key={n} className="btn text-xs" onClick={() => doAuto(n)} title={`Đo và ghi tự động ${n} lần liên tiếp với thông số đang chọn`}>
@@ -514,7 +559,7 @@ export function LabHUD() {
             </div>
           ) : (
             <>
-              <p className={`text-sm font-semibold ${need > 0 ? 'text-warn' : 'text-ok'}`}>{plugin.validity ? `${valid.length}/${plugin.minTrials} lần đo hợp lệ${trials.length > valid.length ? ` (loại ${trials.length - valid.length} lần)` : ''}${need > 0 ? ` – cần thêm ${need} lần.` : ' ✓'}` : need > 0 ? `Đã có ${trials.length} lần đo, cần thêm ${need} lần nữa.` : `✓ Đủ rồi: ${trials.length} lần đo.`}</p>
+              <p className={`text-sm font-semibold ${need > 0 ? 'text-warn' : 'text-ok'}`}>{plugin.validity ? `${valid.length}/${plugin.minTrials} lần đo hợp lệ${trials.length > valid.length ? ` (loại ${trials.length - valid.length} lần)` : ''}${need > 0 ? ` – cần thêm ${need} lần.` : ' – đủ.'}` : need > 0 ? `Đã có ${trials.length} lần đo, cần thêm ${need} lần nữa.` : `Đủ rồi: ${trials.length} lần đo.`}</p>
               <TrialTable plugin={plugin} trials={trials} onDelete={(i) => st().deleteTrial(i)} onFlag={(i) => st().toggleTrialFlag(i)} />
               <ManualRowForm />
               <ChartGrid plugin={plugin} trials={trials} limit={1} />
@@ -550,12 +595,12 @@ export function LabHUD() {
               </label>
               <input id="student-value" className="input min-h-[46px] font-mono text-base" inputMode="decimal" value={studentValue} onChange={(e) => st().setStudentValue(e.target.value)} placeholder="Nhập số em tính được" disabled={submitted} />
               {submitted ? (
-                <p className="mt-1 text-sm text-slate-400">💡 Cách tính: {plugin.result.hint}</p>
+                <p className="mt-1 text-sm text-slate-400"><Lightbulb size={13} className="mr-1 inline align-[-2px] text-amber-400" aria-hidden="true" />Cách tính: {plugin.result.hint}</p>
               ) : (
                 !plugin.validity?.hideHintUntilSubmit && (
                   <details className="mt-1 text-sm text-slate-400">
                     <summary className="cursor-pointer">Bí quá? Xem gợi ý cách tính</summary>
-                    <p className="mt-0.5">💡 {plugin.result.hint}</p>
+                    <p className="mt-0.5"><Lightbulb size={13} className="mr-1 inline align-[-2px] text-amber-400" aria-hidden="true" />{plugin.result.hint}</p>
                   </details>
                 )
               )}
@@ -569,7 +614,7 @@ export function LabHUD() {
             {!submitted && (
               <div className="space-y-1 text-sm" role="status">
                 <p className={`font-semibold ${valid.length < plugin.minTrials ? 'text-warn' : 'text-ok'}`}>
-                  {valid.length}/{plugin.minTrials} lần đo hợp lệ{valid.length >= plugin.minTrials ? ' ✓' : ''}
+                  {valid.length}/{plugin.minTrials} lần đo hợp lệ{valid.length >= plugin.minTrials && <Check size={15} className="ml-1 inline align-[-2px]" aria-label="đủ" />}
                 </p>
                 {check.blockers.length > 0 && (
                   <ul className="list-disc rounded border border-amber-500/60 bg-amber-900/30 py-1 pl-6 pr-2 text-amber-100">
@@ -579,7 +624,7 @@ export function LabHUD() {
                   </ul>
                 )}
                 {check.blockers.length === 0 && check.warnings.map((w) => (
-                  <p key={w} className="text-xs text-amber-200">⚠ {w}</p>
+                  <p key={w} className="text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{w}</p>
                 ))}
               </div>
             )}

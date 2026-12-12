@@ -64,7 +64,7 @@ export default function MeniscusReaderModal() {
         <div className="space-y-3 text-sm">
           <p>Kéo thanh để đặt mắt <b>ngang đáy mặt khum</b>, sau đó đọc số trên vạch chia (ĐCNN 0,1 mL, ước lượng tới 0,05 mL).</p>
           <label className="block">
-            Độ cao mắt so với đáy mặt khum: <b>{eye > 0 ? `cao hơn ${eye} mm` : eye < 0 ? `thấp hơn ${-eye} mm` : 'ngang bằng ✓'}</b>
+            Độ cao mắt so với đáy mặt khum: <b>{eye > 0 ? `cao hơn ${eye} mm` : eye < 0 ? `thấp hơn ${-eye} mm` : 'ngang bằng (đúng cách)'}</b>
             <input type="range" min={-40} max={40} value={eye} onChange={(e) => setEye(Number(e.target.value))} className="w-full" />
           </label>
           <p className="rounded bg-slate-800 p-2 text-xs">Theo đường ngắm hiện tại, mắt em thấy vạch: <b className="font-mono text-amber-200">{apparent.toFixed(2)} mL</b></p>

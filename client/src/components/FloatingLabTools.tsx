@@ -165,12 +165,12 @@ export function FloatingLabTools() {
           <textarea className="input min-h-[180px] text-sm" value={notes} onChange={(e) => st().setNotes(e.target.value)} placeholder="Ghi chép hiện tượng quan sát, nhận xét, nháp tính toán…" aria-label="Sổ tay thí nghiệm" />
           <p className={`text-xs ${saved === 'fail' ? 'text-warn' : 'text-slate-400'}`} role="status">
             {saved === 'fail'
-              ? '⚠ Không lưu được (trình duyệt chặn bộ nhớ, ví dụ chế độ ẩn danh) — tải lại trang sẽ mất ghi chép.'
+              ? 'Không lưu được (trình duyệt chặn bộ nhớ, ví dụ chế độ ẩn danh) — tải lại trang sẽ mất ghi chép.'
               : saved === 'restored'
-                ? '✓ Đã khôi phục ghi chép lần trước của bài này.'
+                ? 'Đã khôi phục ghi chép lần trước của bài này.'
                 : saved === 'saving'
                   ? 'Đang lưu…'
-                  : '✓ Đã lưu trên máy này — tải lại trang vẫn còn.'}
+                  : 'Đã lưu trên máy này — tải lại trang vẫn còn.'}
           </p>
         </div>
       )}

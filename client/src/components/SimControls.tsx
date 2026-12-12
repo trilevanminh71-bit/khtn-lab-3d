@@ -3,7 +3,7 @@
  * Luôn hiện: Tạm dừng/Tiếp tục, Xem lại, Đặt lại, Về góc nhìn ban đầu. Mục "Thêm": Từng bước và góc nhìn chuẩn (toàn cảnh, chính diện, từ trên, bên cạnh, theo bước).
  */
 import { useState } from 'react';
-import { Focus, MoreHorizontal, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
+import { Focus, Lock, LockOpen, MoreHorizontal, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
 import { useLabStore, type CameraViewKind } from '../store/useLabStore';
 
 const VIEWS: Array<[CameraViewKind, string]> = [
@@ -23,6 +23,7 @@ export function SimControls() {
   const [more, setMore] = useState(false);
   const showTrail = useLabStore((s) => s.settings.showTrail !== false);
   const view = useLabStore((s) => s.cameraView);
+  const locked = useLabStore((s) => s.cameraLocked);
   const st = useLabStore.getState;
   const current = plugin.steps.findIndex((s) => !completed.includes(s.id));
   const steps = plugin.steps.map((s, i) => ({ s, i })).filter((x) => x.s.trigger);
@@ -99,6 +100,15 @@ export function SimControls() {
         </button>
         <button className={BTN} onClick={() => st().resetCamera()} aria-label="Về góc nhìn ban đầu (toàn cảnh)" title="Về góc nhìn ban đầu: đưa camera về toàn cảnh bàn thí nghiệm">
           <Focus size={15} />
+        </button>
+        <button
+          className={`${BTN} ${locked ? 'border-amber-400 text-amber-300' : ''}`}
+          onClick={() => st().setCameraLocked(!locked)}
+          aria-pressed={locked}
+          aria-label={locked ? 'Mở khóa góc nhìn 3D' : 'Khóa góc nhìn 3D'}
+          title={locked ? 'Đang khóa góc nhìn — bấm để xoay/phóng to lại được' : 'Khóa góc nhìn: kéo thanh trượt hay chạm dụng cụ không làm xoay camera'}
+        >
+          {locked ? <Lock size={15} /> : <LockOpen size={15} />}
         </button>
         <button className={`${BTN} ${more ? 'border-lab-400' : ''}`} title={`Từng bước, chọn góc nhìn (đang xem: ${viewText})`} onClick={() => setMore(!more)} aria-expanded={more} aria-label="Thêm điều khiển">
           <MoreHorizontal size={16} />

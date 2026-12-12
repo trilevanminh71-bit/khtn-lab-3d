@@ -4,7 +4,7 @@
  *  - Cột phải: thẻ đăng nhập 2 tab Học sinh / Giáo viên (components/LoginForms.tsx).
  *  - Đã có phiên (bấm "Ra sảnh" từ trong Lab): hiện thẻ "Quay lại Phòng Lab" và "Đăng xuất".
  */
-import { BookOpenCheck, Bot, DoorOpen, GraduationCap, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
+import { BookOpenCheck, Bot, DoorOpen, FlaskConical, GraduationCap, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { profileBadge } from '../utils/userProfile';
@@ -85,7 +85,7 @@ export function Lobby() {
                 className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#10B981] to-[#3B82F6] text-2xl shadow-lg"
                 aria-hidden="true"
               >
-                🧪
+                <FlaskConical size={24} className="text-white" />
               </span>
               <span className="text-lg font-extrabold tracking-tight">Atomix 3D</span>
             </div>

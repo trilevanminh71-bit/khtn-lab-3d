@@ -65,6 +65,12 @@ body {
   .btn-danger {
     @apply btn border-red-500 bg-red-600 text-white hover:bg-red-500;
   }
+  .btn-emerald {
+    @apply btn border-[#10B981] bg-[#10B981] font-semibold text-white hover:bg-emerald-600;
+  }
+  .btn-blue {
+    @apply btn border-[#3B82F6] bg-[#3B82F6] font-semibold text-white hover:bg-blue-600;
+  }
   .btn-ghost {
     @apply btn border-transparent bg-transparent hover:bg-slate-800;
   }
@@ -140,6 +146,12 @@ html.theme-light .btn { background-color: #ffffff; color: #0f172a; border-color:
 html.theme-light .btn:hover { background-color: #e2e8f0; }
 html.theme-light .btn-primary,
 html.theme-light .btn-primary:hover { background-color: #0d9488; color: #ffffff; border-color: #0f766e; }
+html.theme-light .btn-emerald { background-color: #10B981; border-color: #059669; color: #ffffff !important; }
+html.theme-light .btn-emerald:hover { background-color: #059669; }
+html.theme-light .btn-blue { background-color: #3B82F6; border-color: #2563EB; color: #ffffff !important; }
+html.theme-light .btn-blue:hover { background-color: #2563EB; }
+html.theme-light .btn-emerald:disabled,
+html.theme-light .btn-blue:disabled { opacity: 0.45; }
 html.theme-light .btn-ghost { background-color: transparent; border-color: transparent; }
 html.theme-light .btn.bg-lab-700 { background-color: #0f766e !important; color: #ffffff !important; }
 html.theme-light .card,

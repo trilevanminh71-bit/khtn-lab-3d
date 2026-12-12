@@ -16,6 +16,7 @@ import { SimControls } from './components/SimControls';
 import { SceneDock } from './components/SceneDock';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { PinGuardModal } from './components/PinGuardModal';
+import { LoginModal } from './components/LoginModal';
 import { OnboardingTour } from './components/OnboardingTour';
 import { ModeChooser } from './components/ModeChooser';
 import { KhktDemoOverlay } from './components/KhktDemoOverlay';
@@ -51,6 +52,7 @@ const closeTutor = (): void => useLabStore.getState().setTutorOpen(false);
 export default function App() {
   const modal = useLabStore((s) => s.modal);
   const modeChooser = useLabStore((s) => s.modeChooser);
+  const loginOpen = useLabStore((s) => s.loginOpen);
   const settings = useLabStore((s) => s.settings);
   const toasts = useLabStore((s) => s.toasts);
   const khkt = useLabStore((s) => s.khktMode);
@@ -193,7 +195,8 @@ export default function App() {
       <ConfirmDialogModal />
       <PinGuardModal />
       {modeChooser && <ModeChooser />}
-      {settings.showOnboarding && !modeChooser && <OnboardingTour />}
+      {loginOpen && <LoginModal />}
+      {settings.showOnboarding && !modeChooser && !loginOpen && <OnboardingTour />}
 
       <Suspense fallback={<div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 text-white backdrop-blur-sm">Đang tải…</div>}>
         {modal === 'guide' && <UserGuideModal />}

@@ -1,5 +1,5 @@
 /**
- * components/Navbar.tsx — Thanh trên cùng gọn: 3 môn học (mở danh sách bài), Trợ giúp và menu phụ.
+ * components/Navbar.tsx — Thanh trên cùng gọn: 3 môn học (mở danh sách bài), huy hiệu tài khoản, Trợ giúp và menu phụ.
  * Menu phụ chứa: So sánh 3D, Cổng giáo viên (PIN), Chế độ KHKT (PIN), Cài đặt, trạng thái mạng / máy chủ / đồ họa.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import { useIsLight } from '../utils/theme';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { useLabStore } from '../store/useLabStore';
 import { SUBJECT_ICONS } from './LessonPicker';
+import { UserBadge } from './UserBadge';
 import type { SubjectId } from '../types/lab';
 
 const QUALITY_LABEL = ['Máy yếu', 'Trung bình', 'Cao'];
@@ -73,6 +74,7 @@ export function Navbar() {
       <button className="btn min-h-[44px] px-2.5" onClick={() => st().updateSettings({ theme: light ? 'dark' : 'light' })} aria-label={light ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng'} title={light ? 'Giao diện tối' : 'Giao diện sáng'}>
         {light ? <Moon size={18} /> : <Sun size={18} />}
       </button>
+      <UserBadge />
       <button className="btn min-h-[44px] px-2.5" onClick={() => st().openModal('guide')} aria-label="Trợ giúp" title="Trợ giúp và hướng dẫn">
         <HelpCircle size={18} /> <span className="hidden sm:inline">Trợ giúp</span>
       </button>

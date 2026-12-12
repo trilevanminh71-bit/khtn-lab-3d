@@ -24,7 +24,11 @@ export function ModeChooser() {
       Icon: ClipboardList,
       title: 'Làm bài tập',
       text: '23 bài thí nghiệm chuẩn SGK: làm theo bước, đo số liệu, viết kết luận và nộp bài.',
-      run: () => st().setSandbox(false),
+      run: () => {
+        st().setSandbox(false);
+        // Làm bài tập bắt buộc có họ tên + lớp (để tự điền Phiếu báo cáo A4)
+        if (!st().session) st().openLogin('student');
+      },
       cls: 'border-sky-500/70 hover:bg-sky-900/30'
     },
     {

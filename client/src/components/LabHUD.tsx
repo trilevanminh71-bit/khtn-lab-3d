@@ -8,15 +8,12 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Boxes, Bot, Calculator, Camera, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, Play, Printer, Repeat, RotateCcw, Ruler, TableProperties, UserRound } from 'lucide-react';
-import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
+import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
 import { clearDraft, saveDraft } from '../offline/db';
 import { createGuard } from '../utils/debounceGuard';
 import { absError, mean } from '../engines/statistics';
 import { fmtVi } from '../services/appServices';
-import { sanitizeCode } from '../utils/qrSyncCodec';
-import { hashString } from '../utils/randomizer';
-import { ModalShell } from './ModalShell';
 import { InsightPanel, Mc964Console, OxidationTool, ParamControls, PrincipleBox, ResumeCard, SummaryPanel } from './LessonPanels';
 import { ManualRowForm, TrialTable } from './TrialTable';
 import { SandboxPanel } from './SandboxPanel';
@@ -30,67 +27,6 @@ import type { QuizQuestion } from '../types/lab';
 
 const measureGuard = createGuard(700);
 type Tab = 'steps' | 'data' | 'result';
-
-/* ----------------------------- Phiên học sinh ----------------------------- */
-function SessionForm({ onClose }: { onClose: () => void }) {
-  const session = useLabStore((s) => s.session);
-  const [name, setName] = useState(session?.studentName ?? '');
-  const [code, setCode] = useState(session?.studentCode ?? '');
-  const [cls, setCls] = useState(session?.classCode ?? '');
-  const valid = name.trim().length >= 2 && sanitizeCode(code).length >= 1 && sanitizeCode(cls).length >= 2;
-  const save = (): void => {
-    if (!valid) return;
-    const run = (): void => {
-      useLabStore.getState().setSession({ studentName: name.trim(), studentCode: sanitizeCode(code), classCode: sanitizeCode(cls), seed: hashString(`${cls}|${code}`) });
-      useLabStore.getState().toast('success', `Xin chào ${name.trim()}! Thông số thí nghiệm đã được sinh riêng cho em.`);
-      onClose();
-    };
-    if (hasUnsavedWork()) {
-      useLabStore.getState().askConfirm({ title: 'Đổi thông tin học sinh?', message: 'Đổi mã học sinh sẽ sinh bộ thông số mới và làm lại bài hiện tại.', confirmLabel: 'Đồng ý', onConfirm: run });
-    } else run();
-  };
-  return (
-    <ModalShell
-      title="Thông tin học sinh"
-      onClose={onClose}
-      icon={<UserRound size={18} />}
-      footer={
-        <>
-          <button className="btn" onClick={onClose}>
-            Để sau
-          </button>
-          <button className="btn-primary" disabled={!valid} onClick={save}>
-            Bắt đầu
-          </button>
-        </>
-      }
-    >
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        <div>
-          <label className="label" htmlFor="sv-name">Họ và tên</label>
-          <input id="sv-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nguyễn Văn An" autoFocus />
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="label" htmlFor="sv-code">Mã học sinh / STT</label>
-            <input id="sv-code" className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="HS23" />
-          </div>
-          <div>
-            <label className="label" htmlFor="sv-cls">Mã lớp</label>
-            <input id="sv-cls" className="input" value={cls} onChange={(e) => setCls(e.target.value)} placeholder="10T1" />
-          </div>
-        </div>
-        <p className="text-xs text-slate-400">Mỗi học sinh nhận bộ thông số ẩn khác nhau (g, E, r, nồng độ…) để tự đo — không chép được số liệu của bạn.</p>
-      </form>
-    </ModalShell>
-  );
-}
 
 /* ------------------------------ Trắc nghiệm ------------------------------ */
 export function QuizPanel({ phase, questions, onDone }: { phase: 'pre' | 'post'; questions: QuizQuestion[]; onDone: () => void }) {
@@ -247,7 +183,6 @@ export function LabHUD() {
   const completed = useLabStore((s) => s.completedSteps);
   const studentValue = useLabStore((s) => s.studentValue);
   const conclusion = useLabStore((s) => s.conclusion);
-  const modal = useLabStore((s) => s.modal);
   const submitted = useLabStore((s) => s.submitted);
   const pending = useLabStore((s) => s.pendingTrial);
   const sandboxOn = useLabStore((s) => s.sandboxOn);
@@ -303,7 +238,8 @@ export function LabHUD() {
 
   // Không có phiên học sinh → mời nhập thông tin
   useEffect(() => {
-    if (!useLabStore.getState().session && !useLabStore.getState().settings.showOnboarding) st().openModal('session');
+    const s0 = useLabStore.getState();
+    if (!s0.session && !s0.settings.showOnboarding && !s0.modeChooser && !s0.loginOpen && !s0.sandboxOn) st().openLogin('student');
   }, [st]);
 
   const doStep = (): void => {
@@ -360,7 +296,7 @@ export function LabHUD() {
   const primary: { label: string; run: () => void; icon: typeof Play } = submitted
     ? { label: 'Xem phiếu báo cáo', run: () => st().openModal('report'), icon: FileText }
     : !session
-      ? { label: 'Nhập tên và lớp để bắt đầu', run: () => st().openModal('session'), icon: UserRound }
+      ? { label: 'Nhập tên và lớp để bắt đầu', run: () => st().openLogin('student'), icon: UserRound }
     : pending
       ? { label: !pendingReady ? (paused ? 'Đang tạm dừng…' : 'Đang đo…') : pendingIssue ? 'Chưa ghi được – đo lại' : 'Ghi vào bảng', run: doCommit, icon: TableProperties }
     : !currentStep
@@ -394,7 +330,7 @@ export function LabHUD() {
           <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Tủ dụng cụ – Tự do thí nghiệm" title="Tủ dụng cụ: tự chọn dụng cụ để khám phá (không tính vào bài nộp)">
             <Boxes size={17} /> <span className="hidden text-xs sm:inline">Tủ dụng cụ</span>
           </button>
-          <button className="btn min-h-[44px] px-2.5" onClick={() => st().openModal('session')} aria-label="Thông tin học sinh" title={session ? `${session.studentName} · ${session.classCode}/${session.studentCode}` : 'Nhập tên và lớp'}>
+          <button className="btn min-h-[44px] px-2.5" onClick={() => st().openLogin('student')} aria-label="Thông tin học sinh" title={session ? `${session.studentName} · ${session.classCode}/${session.studentCode}` : 'Nhập tên và lớp'}>
             <UserRound size={17} /> {!session && <span className="text-xs">Nhập tên</span>}
           </button>
         </div>
@@ -669,7 +605,6 @@ export function LabHUD() {
       </div>
       </>
       )}
-      {modal === 'session' && <SessionForm onClose={() => st().closeModal()} />}
     </aside>
   );
 }

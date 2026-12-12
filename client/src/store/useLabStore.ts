@@ -28,6 +28,7 @@ import { generateHiddenParams, hashString, mulberry32, sessionSeed } from '../ut
 import { soundEngine } from '../audio/soundEngine';
 import { setHapticsEnabled, vibrate } from '../utils/haptics';
 import { logAction } from '../utils/bugSnapshot';
+import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
 
 export type ModalId =
   | 'guide'
@@ -104,6 +105,11 @@ export interface LabState {
   subject: SubjectId;
   plugin: LabPluginDef;
   session: StudentSession | null;
+  /** Hồ sơ đăng nhập (atomix_user_profile): học sinh hoặc giáo viên */
+  profile: UserProfile | null;
+  /** Hộp Đăng nhập & chọn vai trò đang mở + tab đang chọn */
+  loginOpen: boolean;
+  loginTab: 'student' | 'teacher';
   seed: number;
   hidden: Record<string, number>;
   params: Record<string, number>;
@@ -184,6 +190,13 @@ export interface LabState {
   resetSandboxPos(slot: number): void;
   selectSandbox(i: number | null): void;
   setModeChooser(on: boolean): void;
+  openLogin(tab?: 'student' | 'teacher'): void;
+  closeLogin(): void;
+  /** Lưu hồ sơ học sinh + đồng bộ phiên (tự điền Phiếu báo cáo A4) */
+  loginStudent(p: StudentProfile): void;
+  /** Gọi SAU khi mã PIN đã được kiểm tra đúng: lưu hồ sơ GV và mở thẳng Cổng giáo viên */
+  loginTeacher(p: TeacherProfile): void;
+  logout(): void;
   sandboxControl(slot: number, key: string, value: number): ActionResult;
   sandboxAction(slot: number, key: string): ActionResult;
   /** Tiến thời gian mô phỏng (giây thực); force = bỏ qua trạng thái Dừng (nút Từng bước) */
@@ -305,13 +318,23 @@ function freshLabState(plugin: LabPluginDef, session: StudentSession | null) {
 }
 
 const initialSettings = loadSettings();
-const initialSession = loadSession();
+const storedProfile = loadProfile();
+const initialSession: StudentSession | null =
+  storedProfile?.role === 'student'
+    ? { studentName: storedProfile.name, studentCode: storedProfile.studentCode, classCode: storedProfile.classCode, seed: hashString(`${storedProfile.classCode}|${storedProfile.studentCode}`) }
+    : loadSession();
+// Máy đã có phiên học sinh từ bản cũ → chuyển thành hồ sơ, không bắt nhập lại
+const initialProfile: UserProfile | null =
+  storedProfile ?? (initialSession ? { role: 'student', name: initialSession.studentName, classCode: initialSession.classCode, studentCode: initialSession.studentCode, autoCode: false, savedAt: Date.now() } : null);
 soundEngine.setEnabled(initialSettings.soundEnabled);
 setHapticsEnabled(initialSettings.hapticsEnabled);
 
 export const useLabStore = create<LabState>((set, get) => ({
   plugins: BUILTIN_PLUGINS,
   session: initialSession,
+  profile: initialProfile,
+  loginOpen: !initialProfile,
+  loginTab: 'student',
   ...freshLabState(BUILTIN_PLUGINS[0], initialSession),
 
   settings: initialSettings,
@@ -400,6 +423,44 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
   selectSandbox: (i) => set({ sandboxSel: i }),
   setModeChooser: (on) => set({ modeChooser: on }),
+  openLogin: (tab) => set({ loginOpen: true, loginTab: tab ?? (get().profile?.role === 'teacher' ? 'teacher' : 'student') }),
+  closeLogin: () => set({ loginOpen: false }),
+  loginStudent(p) {
+    saveProfile(p);
+    logAction('login-student', `${p.classCode}/${p.studentCode}`);
+    const s = get().session;
+    set({ profile: p, loginOpen: false });
+    if (!s || s.studentName !== p.name || s.classCode !== p.classCode || s.studentCode !== p.studentCode) {
+      get().setSession({ studentName: p.name, studentCode: p.studentCode, classCode: p.classCode, seed: hashString(`${p.classCode}|${p.studentCode}`) });
+    }
+  },
+  loginTeacher(p) {
+    saveProfile(p);
+    logAction('login-teacher');
+    set({ profile: p, loginOpen: false, modeChooser: false, pinTarget: 'teacher' });
+    get().setSandbox(false);
+    get().pinVerified();
+  },
+  logout() {
+    clearProfile();
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* bỏ qua */
+    }
+    logAction('logout');
+    const m = get().modal;
+    set({
+      profile: null,
+      session: null,
+      ...freshLabState(get().plugin, null),
+      sceneNonce: get().sceneNonce + 1,
+      pinUntil: 0,
+      modal: m === 'teacher' || m === 'cms' || m === 'wizard' || m === 'assets' || m === 'session' ? null : m,
+      loginOpen: true,
+      loginTab: 'student'
+    });
+  },
   sandboxControl(slot, key, value) {
     const st = get();
     const r = setControl(st.sandboxWorld, st.sandboxItems, slot, key, value, st.ppe);

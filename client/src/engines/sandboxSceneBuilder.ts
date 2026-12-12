@@ -39,6 +39,7 @@ import {
   type SceneHandle,
   type SlideSpec
 } from './sceneKit';
+import { buildProEquipment, PRO_BOTTLES } from './sandboxProScene';
 
 /** Vị trí chỗ đặt trên bàn: 2 hàng × 4 cột */
 export function slotPosition(i: number): THREE.Vector3 {
@@ -111,9 +112,10 @@ function bubbles(
   };
 }
 
-function bottle(color: string, label: string): Built {
+function bottle(color: string, label: string, dark = false): Built {
   const g = new THREE.Group();
-  const body = cyl(0.09, 0.09, 0.24, glassMat(), 24);
+  // Chai tối màu (AgNO₃) chống ánh sáng phân hủy thuốc thử
+  const body = cyl(0.09, 0.09, 0.24, dark ? mat('#78350f', { transparent: true, opacity: 0.82, roughness: 0.15 }) : glassMat(), 24);
   body.position.y = 0.12;
   const liq = liquid(color, 0.082, 0.17);
   liq.position.y = 0.01;
@@ -759,6 +761,10 @@ function buildEquipment(id: string, ctx: Ctx): Built {
       };
     }
     default: {
+      const pb = PRO_BOTTLES[id];
+      if (pb) return bottle(pb.color, pb.label, pb.dark);
+      const pro = buildProEquipment(id, ctx.slot);
+      if (pro) return pro;
       const crate = box(0.15, 0.15, 0.15, plasticMat('#64748b'));
       crate.position.y = 0.075;
       g.add(crate);

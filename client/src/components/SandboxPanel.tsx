@@ -90,7 +90,9 @@ export function SandboxPanel() {
   const list = EQUIPMENT.filter((e) =>
     query
       ? e.name.toLowerCase().includes(query) || e.id.includes(query)
-      : drawer !== 'ppe' && e.subjects.includes(drawer)
+      : drawer === 'ppe'
+        ? e.category === 'safety'
+        : e.category !== 'safety' && e.subjects.includes(drawer)
   );
   const ppeList = (Object.keys(PPE_NAME) as PpeItem[]).filter((k) =>
     query ? PPE_NAME[k].toLowerCase().includes(query) : drawer === 'ppe'

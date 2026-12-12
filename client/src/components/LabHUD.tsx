@@ -239,7 +239,7 @@ export function LabHUD() {
   // Không có phiên học sinh → mời nhập thông tin
   useEffect(() => {
     const s0 = useLabStore.getState();
-    if (!s0.session && !s0.settings.showOnboarding && !s0.modeChooser && !s0.loginOpen && !s0.sandboxOn) st().openLogin('student');
+    if (!s0.session && !s0.settings.showOnboarding && !s0.modeChooser && !s0.lobbyOpen && !s0.sandboxOn) st().openLobby('student');
   }, [st]);
 
   const doStep = (): void => {
@@ -296,7 +296,7 @@ export function LabHUD() {
   const primary: { label: string; run: () => void; icon: typeof Play } = submitted
     ? { label: 'Xem phiếu báo cáo', run: () => st().openModal('report'), icon: FileText }
     : !session
-      ? { label: 'Nhập tên và lớp để bắt đầu', run: () => st().openLogin('student'), icon: UserRound }
+      ? { label: 'Nhập tên và lớp để bắt đầu', run: () => st().openLobby('student'), icon: UserRound }
     : pending
       ? { label: !pendingReady ? (paused ? 'Đang tạm dừng…' : 'Đang đo…') : pendingIssue ? 'Chưa ghi được – đo lại' : 'Ghi vào bảng', run: doCommit, icon: TableProperties }
     : !currentStep
@@ -330,7 +330,7 @@ export function LabHUD() {
           <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Tủ dụng cụ – Tự do thí nghiệm" title="Tủ dụng cụ: tự chọn dụng cụ để khám phá (không tính vào bài nộp)">
             <Boxes size={17} /> <span className="hidden text-xs sm:inline">Tủ dụng cụ</span>
           </button>
-          <button className="btn min-h-[44px] px-2.5" onClick={() => st().openLogin('student')} aria-label="Thông tin học sinh" title={session ? `${session.studentName} · ${session.classCode}/${session.studentCode}` : 'Nhập tên và lớp'}>
+          <button className="btn min-h-[44px] px-2.5" onClick={() => st().openLobby('student')} aria-label="Thông tin học sinh" title={session ? `${session.studentName} · ${session.classCode}/${session.studentCode}` : 'Nhập tên và lớp'}>
             <UserRound size={17} /> {!session && <span className="text-xs">Nhập tên</span>}
           </button>
         </div>

@@ -27,7 +27,7 @@ export function ModeChooser() {
       run: () => {
         st().setSandbox(false);
         // Làm bài tập bắt buộc có họ tên + lớp (để tự điền Phiếu báo cáo A4)
-        if (!st().session) st().openLogin('student');
+        if (!st().session) st().openLobby('student');
       },
       cls: 'border-sky-500/70 hover:bg-sky-900/30'
     },

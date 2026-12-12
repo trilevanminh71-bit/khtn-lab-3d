@@ -1,10 +1,10 @@
 /**
- * main.tsx — Điểm vào ứng dụng: đăng ký Service Worker (PWA offline), bắt lỗi toàn cục, gắn React.
+ * main.tsx — Điểm vào ứng dụng (Root: Sảnh đăng nhập → Phòng Lab tải lười): đăng ký Service Worker (PWA offline), bắt lỗi toàn cục, gắn React.
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
-import App from './App';
+import Root from './Root';
 import './index.css';
 import { installGlobalErrorCapture } from './utils/bugSnapshot';
 import { useLabStore } from './store/useLabStore';
@@ -31,6 +31,6 @@ if ('serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
-    <App />
+    <Root />
   </StrictMode>
 );

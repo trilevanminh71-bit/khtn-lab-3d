@@ -108,8 +108,8 @@ export interface LabState {
   /** Hồ sơ đăng nhập (atomix_user_profile): học sinh hoặc giáo viên */
   profile: UserProfile | null;
   /** Hộp Đăng nhập & chọn vai trò đang mở + tab đang chọn */
-  loginOpen: boolean;
-  loginTab: 'student' | 'teacher';
+  lobbyOpen: boolean;
+  lobbyTab: 'student' | 'teacher';
   seed: number;
   hidden: Record<string, number>;
   params: Record<string, number>;
@@ -190,8 +190,8 @@ export interface LabState {
   resetSandboxPos(slot: number): void;
   selectSandbox(i: number | null): void;
   setModeChooser(on: boolean): void;
-  openLogin(tab?: 'student' | 'teacher'): void;
-  closeLogin(): void;
+  openLobby(tab?: 'student' | 'teacher'): void;
+  closeLobby(): void;
   /** Lưu hồ sơ học sinh + đồng bộ phiên (tự điền Phiếu báo cáo A4) */
   loginStudent(p: StudentProfile): void;
   /** Gọi SAU khi mã PIN đã được kiểm tra đúng: lưu hồ sơ GV và mở thẳng Cổng giáo viên */
@@ -333,8 +333,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   plugins: BUILTIN_PLUGINS,
   session: initialSession,
   profile: initialProfile,
-  loginOpen: !initialProfile,
-  loginTab: 'student',
+  lobbyOpen: !initialProfile,
+  lobbyTab: 'student',
   ...freshLabState(BUILTIN_PLUGINS[0], initialSession),
 
   settings: initialSettings,
@@ -423,13 +423,13 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
   selectSandbox: (i) => set({ sandboxSel: i }),
   setModeChooser: (on) => set({ modeChooser: on }),
-  openLogin: (tab) => set({ loginOpen: true, loginTab: tab ?? (get().profile?.role === 'teacher' ? 'teacher' : 'student') }),
-  closeLogin: () => set({ loginOpen: false }),
+  openLobby: (tab) => set({ lobbyOpen: true, lobbyTab: tab ?? (get().profile?.role === 'teacher' ? 'teacher' : 'student') }),
+  closeLobby: () => set({ lobbyOpen: false }),
   loginStudent(p) {
     saveProfile(p);
     logAction('login-student', `${p.classCode}/${p.studentCode}`);
     const s = get().session;
-    set({ profile: p, loginOpen: false });
+    set({ profile: p, lobbyOpen: false });
     if (!s || s.studentName !== p.name || s.classCode !== p.classCode || s.studentCode !== p.studentCode) {
       get().setSession({ studentName: p.name, studentCode: p.studentCode, classCode: p.classCode, seed: hashString(`${p.classCode}|${p.studentCode}`) });
     }
@@ -437,7 +437,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   loginTeacher(p) {
     saveProfile(p);
     logAction('login-teacher');
-    set({ profile: p, loginOpen: false, modeChooser: false, pinTarget: 'teacher' });
+    set({ profile: p, lobbyOpen: false, modeChooser: false, pinTarget: 'teacher' });
     get().setSandbox(false);
     get().pinVerified();
   },
@@ -457,8 +457,8 @@ export const useLabStore = create<LabState>((set, get) => ({
       sceneNonce: get().sceneNonce + 1,
       pinUntil: 0,
       modal: m === 'teacher' || m === 'cms' || m === 'wizard' || m === 'assets' || m === 'session' ? null : m,
-      loginOpen: true,
-      loginTab: 'student'
+      lobbyOpen: true,
+      lobbyTab: 'student'
     });
   },
   sandboxControl(slot, key, value) {

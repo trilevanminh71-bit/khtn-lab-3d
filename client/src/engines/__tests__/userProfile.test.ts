@@ -72,7 +72,7 @@ describe('Lớp và mã học sinh', () => {
     expect(buildStudentProfile('An Bình', '10A1', 'hs-07').studentCode).toBe('HS-07');
   });
   it('huy hiệu trên thanh trên cùng', () => {
-    expect(profileBadge(buildStudentProfile('Lê Minh', '10T2', 'HS9'))).toBe('Lê Minh · 10T2');
+    expect(profileBadge(buildStudentProfile('Lê Minh', '10T2', 'HS9'))).toBe('Lê Minh • 10T2');
     expect(profileBadge(buildTeacherProfile('cô lan'))).toBe('GV: Cô Lan');
     expect(profileBadge(buildTeacherProfile(''))).toBe('GV: Giáo viên');
     expect(profileBadge(null)).toBe('Đăng nhập');
@@ -83,7 +83,7 @@ describe('Đăng nhập → phiên học sinh (Phiếu báo cáo A4)', () => {
   it('lưu atomix_user_profile và đồng bộ Học sinh / Lớp / Mã HS', async () => {
     const { useLabStore } = await import('../../store/useLabStore');
     const st = useLabStore.getState;
-    expect(st().loginOpen).toBe(true); // chưa có hồ sơ → hiện hộp đăng nhập
+    expect(st().lobbyOpen).toBe(true); // chưa có hồ sơ → hiện hộp đăng nhập
     st().loginStudent(buildStudentProfile('Nguyễn Minh An', '10A1', 'HS07'));
     expect(JSON.parse(mem.get(PROFILE_KEY) ?? '{}')).toMatchObject({
       role: 'student',
@@ -92,7 +92,7 @@ describe('Đăng nhập → phiên học sinh (Phiếu báo cáo A4)', () => {
       studentCode: 'HS07'
     });
     expect(st().session).toMatchObject({ studentName: 'Nguyễn Minh An', classCode: '10A1', studentCode: 'HS07' });
-    expect(st().loginOpen).toBe(false);
+    expect(st().lobbyOpen).toBe(false);
     // Giáo viên: không lưu PIN, mở thẳng Cổng giáo viên
     st().loginTeacher(buildTeacherProfile('Cô Lan'));
     expect(st().modal).toBe('teacher');
@@ -104,6 +104,6 @@ describe('Đăng nhập → phiên học sinh (Phiếu báo cáo A4)', () => {
     expect(st().session).toBeNull();
     expect(st().isPinSessionValid()).toBe(false);
     expect(st().modal).toBeNull();
-    expect(st().loginOpen).toBe(true);
+    expect(st().lobbyOpen).toBe(true);
   });
 });

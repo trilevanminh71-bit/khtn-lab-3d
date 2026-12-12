@@ -1,16 +1,14 @@
 /**
- * components/LoginModal.tsx — Đăng nhập & chọn vai trò (hiện ngay khi vào ứng dụng nếu chưa có hồ sơ,
- * hoặc bấm huy hiệu tài khoản trên thanh trên cùng).
- *  - Tab "Học sinh": Họ tên (kiểm tra chống ký tự rác), Lớp (gợi ý nhanh), Mã HS (tùy chọn – tự sinh nếu trống)
- *    → lưu `atomix_user_profile`, đồng bộ phiên học sinh → Phiếu báo cáo A4 tự điền Học sinh / Lớp / Mã HS.
- *    Nút phụ "Dùng thử nhanh" vào thẳng Thí nghiệm tự do, không cần thông tin.
- *  - Tab "Giáo viên": Tên (tùy chọn) + Mã PIN (ẩn/hiện) kiểm tra bằng băm SHA-256 hiện hành của Cổng giáo viên
- *    (cùng quy tắc: sai 5 lần → khóa 30 giây). Đúng → mở thẳng Cổng giáo viên.
+ * components/LoginForms.tsx — Hai thẻ đăng nhập dùng ở Sảnh (Lobby) ngoài Phòng Lab.
+ *  - StudentForm: Họ tên (chống ký tự rác), Lớp (gợi ý nhanh), Mã HS (tùy chọn – tự sinh nếu trống)
+ *    → lưu `atomix_user_profile`, đồng bộ phiên học sinh (Phiếu báo cáo A4 + dữ liệu nộp bài) → vào Lab, màn chọn 3 chế độ.
+ *    Nút phụ: Trải nghiệm nhanh không cần đăng nhập (Thí nghiệm tự do).
+ *  - TeacherForm: Tên (tùy chọn) + Mã PIN (ẩn/hiện) kiểm tra bằng băm SHA-256 hiện hành của Cổng giáo viên
+ *    (cùng quy tắc: sai 5 lần → khóa 30 giây). Đúng → vào Lab và mở thẳng Cổng giáo viên.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, FlaskConical, GraduationCap, KeyRound, LogIn, Sparkles, UserRound, X } from 'lucide-react';
+import { Eye, EyeOff, FlaskConical, KeyRound, LogIn } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
-import { APP_CONFIG } from '../config/appConfig';
 import { verifyPin } from '../utils/cryptoPin';
 import { audit } from '../offline/db';
 import { soundEngine } from '../audio/soundEngine';
@@ -30,7 +28,7 @@ const st = useLabStore.getState;
 let pinFailures = 0;
 let pinLockedUntil = 0;
 
-function StudentForm() {
+export function StudentForm() {
   const profile = useLabStore((s) => s.profile);
   const session = useLabStore((s) => s.session);
   const seedName = profile?.role === 'student' ? profile.name : (session?.studentName ?? '');
@@ -43,7 +41,8 @@ function StudentForm() {
   const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setTimeout(() => nameRef.current?.focus(), 60);
+    // Chỉ tự đặt con trỏ trên máy tính (điện thoại sẽ bật bàn phím che phần giới thiệu)
+    if (window.matchMedia('(min-width: 1024px)').matches) setTimeout(() => nameRef.current?.focus(), 60);
   }, []);
 
   const nameErr = validateStudentName(name);
@@ -63,8 +62,8 @@ function StudentForm() {
     const p = buildStudentProfile(name, cls, code);
     const run = (): void => {
       st().loginStudent(p);
-      st().setModeChooser(false);
       st().setSandbox(false);
+      st().setModeChooser(true); // vào Lab: màn hình chọn 3 chế độ
       soundEngine.play('success');
       st().toast(
         'success',
@@ -75,7 +74,6 @@ function StudentForm() {
     const identityChanged =
       !!s && (s.classCode !== p.classCode || s.studentCode !== p.studentCode || s.studentName !== p.name);
     if (identityChanged && hasUnsavedWork()) {
-      st().closeLogin();
       st().askConfirm({
         title: 'Đổi thông tin học sinh?',
         message: 'Đổi tên / lớp / mã học sinh sẽ sinh bộ thông số mới và làm lại bài đang làm dở.',
@@ -86,7 +84,7 @@ function StudentForm() {
   };
 
   const tryFree = (): void => {
-    st().closeLogin();
+    st().closeLobby();
     st().setModeChooser(false);
     st().setSandbox(true);
     st().toast('info', 'Đang dùng thử Thí nghiệm tự do — không cần đăng nhập, không chấm điểm.');
@@ -186,16 +184,16 @@ function StudentForm() {
         để tự đo.
       </p>
       <button type="submit" className="btn-emerald min-h-[48px] w-full text-base">
-        <LogIn size={18} /> Bắt đầu học &amp; Thực hành
+        <LogIn size={18} /> Bước vào Phòng Lab
       </button>
       <button type="button" className="btn min-h-[44px] w-full" onClick={tryFree}>
-        <FlaskConical size={17} /> Dùng thử nhanh (Thí nghiệm tự do)
+        <FlaskConical size={17} /> Trải nghiệm nhanh không cần đăng nhập (Thí nghiệm tự do)
       </button>
     </form>
   );
 }
 
-function TeacherForm() {
+export function TeacherForm() {
   const profile = useLabStore((s) => s.profile);
   const pinHash = useLabStore((s) => s.settings.pinHash);
   const [name, setName] = useState(profile?.role === 'teacher' ? profile.name : '');
@@ -206,7 +204,8 @@ function TeacherForm() {
   const pinRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setTimeout(() => pinRef.current?.focus(), 60);
+    // Chỉ tự đặt con trỏ trên máy tính (điện thoại sẽ bật bàn phím che phần giới thiệu)
+    if (window.matchMedia('(min-width: 1024px)').matches) setTimeout(() => pinRef.current?.focus(), 60);
   }, []);
 
   const submit = async (e: FormEvent): Promise<void> => {
@@ -301,112 +300,8 @@ function TeacherForm() {
         trên máy.
       </p>
       <button type="submit" className="btn-blue min-h-[48px] w-full text-base" disabled={busy || pin.length < 4}>
-        <KeyRound size={18} /> Đăng nhập Cổng giáo viên
+        <KeyRound size={18} /> Vào Cổng giáo viên
       </button>
     </form>
-  );
-}
-
-export function LoginModal() {
-  const tab = useLabStore((s) => s.loginTab);
-  const profile = useLabStore((s) => s.profile);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') st().closeLogin();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  const tabs = [
-    {
-      key: 'student' as const,
-      label: 'Học sinh',
-      Icon: UserRound,
-      on: 'border-[#10B981] bg-[#10B981]/15 text-emerald-500'
-    },
-    {
-      key: 'teacher' as const,
-      label: 'Giáo viên',
-      Icon: GraduationCap,
-      on: 'border-[#3B82F6] bg-[#3B82F6]/15 text-blue-500'
-    }
-  ];
-
-  return (
-    <div
-      className="modal-backdrop fixed inset-0 z-[85] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="login-title"
-      onClick={() => st().closeLogin()}
-    >
-      <div
-        className="modal-card card relative flex max-h-[94vh] w-full max-w-lg flex-col overflow-hidden rounded-b-none sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="h-1.5 w-full shrink-0 bg-gradient-to-r from-[#10B981] to-[#3B82F6]" aria-hidden="true" />
-        <button
-          className="absolute right-2 top-3 rounded-lg p-2 text-slate-400 hover:bg-slate-800"
-          onClick={() => st().closeLogin()}
-          aria-label="Đóng"
-          title="Đóng (Esc)"
-        >
-          <X size={18} />
-        </button>
-        <div className="overflow-y-auto px-4 pb-4 pt-4 sm:px-6 sm:pb-6">
-          <div className="mb-4 flex items-center gap-3 pr-8">
-            <span
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#10B981] to-[#3B82F6] text-xl"
-              aria-hidden="true"
-            >
-              🧪
-            </span>
-            <div className="min-w-0">
-              <h1 id="login-title" className="text-lg font-bold leading-tight">
-                Đăng nhập {APP_CONFIG.appName}
-              </h1>
-              <p className="text-xs text-slate-400">
-                <Sparkles size={12} className="mr-1 inline" />
-                Chọn vai trò để bắt đầu
-              </p>
-            </div>
-          </div>
-          <div
-            className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 p-1"
-            role="tablist"
-            aria-label="Vai trò"
-          >
-            {tabs.map(({ key, label, Icon, on }) => (
-              <button
-                key={key}
-                role="tab"
-                id={`login-tab-${key}`}
-                aria-selected={tab === key}
-                aria-controls={`login-panel-${key}`}
-                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition ${tab === key ? on : 'border-transparent text-slate-400 hover:bg-slate-800'}`}
-                onClick={() => useLabStore.setState({ loginTab: key })}
-              >
-                <Icon size={17} /> {label}
-              </button>
-            ))}
-          </div>
-          {profile && (
-            <p className="mb-3 text-xs text-slate-400">
-              Đang đăng nhập:{' '}
-              <b className="text-slate-200">
-                {profile.role === 'teacher'
-                  ? `GV: ${profile.name}`
-                  : `${profile.name} · ${profile.classCode} · ${profile.studentCode}`}
-              </b>
-            </p>
-          )}
-          <div role="tabpanel" id={`login-panel-${tab}`} aria-labelledby={`login-tab-${tab}`}>
-            {tab === 'student' ? <StudentForm key="s" /> : <TeacherForm key="t" />}
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }

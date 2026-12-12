@@ -16,7 +16,6 @@ import { SimControls } from './components/SimControls';
 import { SceneDock } from './components/SceneDock';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { PinGuardModal } from './components/PinGuardModal';
-import { LoginModal } from './components/LoginModal';
 import { OnboardingTour } from './components/OnboardingTour';
 import { ModeChooser } from './components/ModeChooser';
 import { KhktDemoOverlay } from './components/KhktDemoOverlay';
@@ -29,7 +28,6 @@ import { flushSyncQueue } from './offline/db';
 import { currentApiUrl, reloadPlugins } from './services/appServices';
 import { RemoteSyncManager } from './offline/RemoteSyncManager';
 import { SOLVER_IDS } from './engines/solverRegistry';
-import { useIsLight } from './utils/theme';
 
 const UserGuideModal = lazy(() => import('./components/UserGuideModal'));
 const LabReportModal = lazy(() => import('./components/LabReportModal'));
@@ -52,7 +50,6 @@ const closeTutor = (): void => useLabStore.getState().setTutorOpen(false);
 export default function App() {
   const modal = useLabStore((s) => s.modal);
   const modeChooser = useLabStore((s) => s.modeChooser);
-  const loginOpen = useLabStore((s) => s.loginOpen);
   const settings = useLabStore((s) => s.settings);
   const toasts = useLabStore((s) => s.toasts);
   const khkt = useLabStore((s) => s.khktMode);
@@ -62,11 +59,6 @@ export default function App() {
   const ppe = useLabStore((s) => s.ppe);
   const plugin = useLabStore((s) => s.plugin);
   const [glKey, setGlKey] = useState(0);
-  const light = useIsLight();
-  useEffect(() => {
-    document.documentElement.classList.toggle('theme-light', light);
-    document.documentElement.style.colorScheme = light ? 'light' : 'dark';
-  }, [light]);
   const missingPpe = plugin.ppeRequired.filter((k) => !ppe[k]);
   // Cảnh báo bảo hộ chỉ hiện khi thật sự còn thiếu (trừ khi giám khảo giả lập trong chế độ KHKT)
   const incidents = activeIncidents.filter((id) => id !== 'ppe-missing' || missingPpe.length > 0 || khkt);
@@ -195,8 +187,7 @@ export default function App() {
       <ConfirmDialogModal />
       <PinGuardModal />
       {modeChooser && <ModeChooser />}
-      {loginOpen && <LoginModal />}
-      {settings.showOnboarding && !modeChooser && !loginOpen && <OnboardingTour />}
+      {settings.showOnboarding && !modeChooser && <OnboardingTour />}
 
       <Suspense fallback={<div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 text-white backdrop-blur-sm">Đang tải…</div>}>
         {modal === 'guide' && <UserGuideModal />}

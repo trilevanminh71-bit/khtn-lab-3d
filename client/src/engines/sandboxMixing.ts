@@ -14,15 +14,22 @@
  *  - Phenolphthalein: không màu trong acid/trung tính, HỒNG khi pH > 8,3 (dư NaOH).
  *  - AgNO₃ + NaCl (hoặc HCl) → AgCl↓ TRẮNG; lọc qua giấy lọc thì kết tủa ở lại trên giấy, nước lọc trong.
  *  - Khuấy bằng đũa thủy tinh: phản ứng chậm (KMnO₄ + cồn) nhanh hơn khoảng 3 lần.
+ *  - CuSO₄ 0,1 M màu xanh lam; + NaOH → Cu(OH)₂↓ XANH LAM (sau khi đã trung hòa hết acid).
+ *  - BaCl₂ 0,1 M + ion sulfate (H₂SO₄, CuSO₄) → BaSO₄↓ TRẮNG, không tan trong acid. Ion SO₄²⁻ theo dõi riêng (`so4`, mmol)
+ *    vì trung hòa hay tạo kết tủa Cu(OH)₂ không làm mất sulfate.
+ *  - Na₂S₂O₃ 0,1 M + acid: S₂O₃²⁻ + 2H⁺ → S↓ + SO₂ + H₂O — CHẬM, dung dịch đục vàng dần (bài tốc độ phản ứng):
+ *    nồng độ thiosulfate / acid lớn hơn hoặc nhiệt độ cao hơn → đục nhanh hơn (≈ gấp đôi mỗi 10 °C).
  *  - Quy tắc an toàn: rót acid vào nước, KHÔNG rót nước vào acid; không đun dung dịch chứa cồn trên lửa trần.
  * Chế độ tự do chỉ để khám phá: không tạo số liệu đo, không ảnh hưởng bài nộp chính thức.
  */
 import type { SbState } from './sandboxSim';
 
 /** Các dung dịch cho được vào cốc */
-export const MIX_SPECIES = ['kmno4', 'h2so4', 'h2o2', 'ethanol', 'iodine', 'starch', 'naoh', 'hcl', 'phenol', 'nacl', 'agno3'] as const;
+export const MIX_SPECIES = ['kmno4', 'h2so4', 'h2o2', 'ethanol', 'iodine', 'starch', 'naoh', 'hcl', 'phenol', 'nacl', 'agno3', 'cuso4', 'bacl2', 'thio'] as const;
 /** Kết tủa (mmol) — bị giữ lại khi lọc */
-export const PRECIPITATES = ['mno2', 'agcl'] as const;
+export const PRECIPITATES = ['mno2', 'agcl', 'cuoh2', 'baso4', 'sulfur'] as const;
+/** Ion tan theo dõi riêng (mmol) — chia theo tỉ lệ khi rót, không bị giữ lại khi lọc */
+const IONS = ['so4'] as const;
 export type MixSpecies = (typeof MIX_SPECIES)[number];
 
 /** Chai trong tủ dụng cụ → dung dịch trong cốc */
@@ -37,7 +44,10 @@ export const BOTTLE_SPECIES: Record<string, MixSpecies> = {
   'chai-hcl': 'hcl',
   'chai-phenol': 'phenol',
   'chai-nacl': 'nacl',
-  'chai-agno3': 'agno3'
+  'chai-agno3': 'agno3',
+  'chai-cuso4': 'cuso4',
+  'chai-bacl2': 'bacl2',
+  'chai-thio': 'thio'
 };
 
 export const SPECIES_NAME: Record<MixSpecies, string> = {
@@ -51,7 +61,10 @@ export const SPECIES_NAME: Record<MixSpecies, string> = {
   hcl: 'hydrochloric acid 0,1 M',
   phenol: 'phenolphthalein',
   nacl: 'sodium chloride 0,1 M',
-  agno3: 'silver nitrate 0,1 M'
+  agno3: 'silver nitrate 0,1 M',
+  cuso4: 'copper(II) sulfate 0,1 M',
+  bacl2: 'barium chloride 0,1 M',
+  thio: 'sodium thiosulfate 0,1 M'
 };
 
 /** Phản ứng / hiện tượng quan sát được (bit trong `rx`) */
@@ -70,7 +83,10 @@ export const MIX_REACTIONS: MixReaction[] = [
   { bit: 32, title: 'Pha loãng acid đúng cách', equation: 'H₂SO₄ + H₂O → dung dịch loãng hơn (tỏa nhiệt nhẹ)', observe: 'Rót acid vào nước: nóng lên rất ít, an toàn.' },
   { bit: 64, title: 'Phản ứng trung hòa acid – base', equation: 'HCl + NaOH → NaCl + H₂O  (H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O)', observe: 'Dung dịch ấm lên nhẹ; pH tiến về 7 khi đủ lượng.' },
   { bit: 128, title: 'Phenolphthalein trong môi trường base', equation: 'pH > 8,3: phenolphthalein chuyển màu hồng', observe: 'Dư NaOH → hồng; thêm acid tới trung hòa → mất màu.' },
-  { bit: 256, title: 'Nhận biết ion chloride bằng silver nitrate', equation: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃', observe: 'Kết tủa trắng AgCl; lọc thì kết tủa ở lại trên giấy lọc.' }
+  { bit: 256, title: 'Nhận biết ion chloride bằng silver nitrate', equation: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃', observe: 'Kết tủa trắng AgCl; lọc thì kết tủa ở lại trên giấy lọc.' },
+  { bit: 512, title: 'Copper(II) sulfate gặp base', equation: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', observe: 'Kết tủa xanh lam Cu(OH)₂ (chỉ xuất hiện khi acid đã bị trung hòa hết).' },
+  { bit: 1024, title: 'Nhận biết ion sulfate bằng barium chloride', equation: 'BaCl₂ + H₂SO₄ → BaSO₄↓ + 2HCl  (BaCl₂ + CuSO₄ → BaSO₄↓ + CuCl₂)', observe: 'Kết tủa trắng BaSO₄, không tan trong acid.' },
+  { bit: 2048, title: 'Sodium thiosulfate trong môi trường acid (chậm)', equation: 'Na₂S₂O₃ + 2HCl → 2NaCl + S↓ + SO₂↑ + H₂O', observe: 'Dung dịch đục vàng dần do lưu huỳnh; đậm đặc hơn hoặc nóng hơn thì đục nhanh hơn.' }
 ];
 
 const KMNO4_M = 0.02;
@@ -89,7 +105,7 @@ const setAmt = (s: SbState, sp: MixSpecies, v: number): void => {
 
 /** Trạng thái hóa chất ban đầu của cốc (chỉ có nước) */
 export function initMix(): SbState {
-  const s: SbState = { mno2: 0, agcl: 0, o2: 0, fizz: 0, rx: 0, stir: 0 };
+  const s: SbState = { mno2: 0, agcl: 0, cuoh2: 0, baso4: 0, sulfur: 0, so4: 0, o2: 0, fizz: 0, rx: 0, stir: 0 };
   for (const sp of MIX_SPECIES) s[key(sp)] = 0;
   return s;
 }
@@ -160,6 +176,25 @@ export function reactNow(s: SbState): number {
     s.agcl = (s.agcl ?? 0) + m * 1e3;
     fired |= 256;
   }
+  // Cu²⁺ + 2OH⁻ → Cu(OH)₂↓ (OH⁻ còn lại sau trung hòa)
+  const cu = amount(s, 'cuso4') * DILUTE_M * 1e-3;
+  const ohLeft = amount(s, 'naoh') * DILUTE_M * 1e-3;
+  const c = Math.min(cu, ohLeft / 2);
+  if (c > 1e-9) {
+    setAmt(s, 'cuso4', amount(s, 'cuso4') - (c / DILUTE_M) * 1e3);
+    setAmt(s, 'naoh', amount(s, 'naoh') - ((2 * c) / DILUTE_M) * 1e3);
+    s.cuoh2 = (s.cuoh2 ?? 0) + c * 1e3;
+    fired |= 512;
+  }
+  // Ba²⁺ + SO₄²⁻ → BaSO₄↓
+  const ba = amount(s, 'bacl2') * DILUTE_M; // mmol
+  const b = Math.min(ba, s.so4 ?? 0);
+  if (b > 1e-6) {
+    setAmt(s, 'bacl2', amount(s, 'bacl2') - b / DILUTE_M);
+    s.so4 = Math.max(0, (s.so4 ?? 0) - b);
+    s.baso4 = (s.baso4 ?? 0) + b;
+    fired |= 1024;
+  }
   if (amount(s, 'iodine') > 0.05 && amount(s, 'starch') > 0.5) fired |= 8;
   s.rx = (s.rx ?? 0) | fired;
   return fired;
@@ -189,6 +224,24 @@ export function reactOverTime(s: SbState, dt: number): void {
     if (acidMol(s) < 1e-6) s.mno2 += d * KMNO4_M; // mmol
     s.rx = (s.rx ?? 0) | 4;
   }
+  const th = amount(s, 'thio');
+  const hFree = acidMol(s) + amount(s, 'hcl') * DILUTE_M * 1e-3 - amount(s, 'naoh') * DILUTE_M * 1e-3;
+  if (th > 1e-4 && hFree > 1e-7) {
+    // Tốc độ ∝ [S₂O₃²⁻]·[H⁺] (bậc 1 theo mỗi chất, [H⁺] bão hòa ở 0,1 M); gấp đôi mỗi 10 °C
+    const L = Math.max(1e-3, s.vol / 1000);
+    const hM = Math.min(0.1, hFree / L);
+    const rate = 0.08 * (hM / 0.1) * Math.pow(2, (s.T - 25) / 10) * (stirring ? 1.5 : 1);
+    const d = Math.min(th, th * (1 - Math.exp(-rate * dt)), (hFree / 2 / (DILUTE_M * 1e-3)));
+    setAmt(s, 'thio', th - d);
+    // Acid bị tiêu thụ 2 mol H⁺ cho 1 mol S₂O₃²⁻: dùng HCl trước rồi tới H₂SO₄
+    let hNeed = 2 * d * DILUTE_M * 1e-3;
+    const fromHcl = Math.min(hNeed, amount(s, 'hcl') * DILUTE_M * 1e-3);
+    setAmt(s, 'hcl', amount(s, 'hcl') - (fromHcl / DILUTE_M) * 1e3);
+    hNeed -= fromHcl;
+    if (hNeed > 0) setAmt(s, 'h2so4', amount(s, 'h2so4') - (hNeed / (2 * ACID_M)) * 1e3);
+    s.sulfur = (s.sulfur ?? 0) + d * DILUTE_M; // mmol
+    s.rx = (s.rx ?? 0) | 2048;
+  }
 }
 
 export interface MixResult {
@@ -205,6 +258,8 @@ export function addToBeaker(beaker: SbState, sp: MixSpecies, ml: number, capacit
   const before = amount(s, 'kmno4');
   s.vol += ml;
   setAmt(s, sp, amount(s, sp) + ml);
+  if (sp === 'h2so4') s.so4 = (s.so4 ?? 0) + ml * ACID_M;
+  if (sp === 'cuso4') s.so4 = (s.so4 ?? 0) + ml * DILUTE_M;
   if (sp === 'h2so4' && waterMl(s) > ml) {
     s.rx = (s.rx ?? 0) | 32;
     s.T += 0.4 * (ml / s.vol) * 10;
@@ -218,6 +273,10 @@ export function addToBeaker(beaker: SbState, sp: MixSpecies, ml: number, capacit
   if (fired & 64) parts.push(`Trung hòa acid – base: dung dịch ấm lên nhẹ, pH ≈ ${mixPh(s).toFixed(1).replace('.', ',')}.`);
   if (fired & 128) parts.push('Phenolphthalein chuyển HỒNG: dung dịch có tính base (dư NaOH).');
   if (fired & 256) parts.push('Xuất hiện kết tủa TRẮNG AgCl: có ion chloride trong cốc.');
+  if (fired & 512) parts.push('Xuất hiện kết tủa XANH LAM Cu(OH)₂.');
+  if (fired & 1024) parts.push('Xuất hiện kết tủa TRẮNG BaSO₄: có ion sulfate trong cốc.');
+  if (['thio', 'hcl', 'h2so4'].includes(sp) && amount(s, 'thio') > 0.05 && mixPh(s) < 7)
+    parts.push('Thiosulfate gặp acid: dung dịch sẽ đục vàng dần do lưu huỳnh — bật chạy thời gian và bấm giờ.');
   if (sp === 'ethanol' && before > 0) parts.push('KMnO₄ sẽ oxi hóa cồn chậm — quan sát màu trong vài phút (bật chạy thời gian).');
   return { state: s, ok: true, message: parts.join(' ') };
 }
@@ -244,7 +303,7 @@ export function takeFrom(beaker: SbState, ml: number): { left: SbState; part: Sb
     part[key(sp)] = amount(s, sp) * f;
     setAmt(s, sp, amount(s, sp) * (1 - f));
   }
-  for (const k of PRECIPITATES) {
+  for (const k of [...PRECIPITATES, ...IONS]) {
     part[k] = (s[k] ?? 0) * f;
     s[k] = (s[k] ?? 0) * (1 - f);
   }
@@ -275,7 +334,7 @@ export function pourBetween(
   t.T = total > 0 ? (t.T * t.vol + part.T * part.vol) / total : t.T;
   t.vol = total;
   for (const sp of MIX_SPECIES) setAmt(t, sp, amount(t, sp) + amount(part, sp));
-  for (const k of PRECIPITATES) t[k] = (t[k] ?? 0) + (part[k] ?? 0);
+  for (const k of [...PRECIPITATES, ...IONS]) t[k] = (t[k] ?? 0) + (part[k] ?? 0);
   const fired = reactNow(t);
   let overflow = 0;
   if (t.vol > capacity) {
@@ -292,6 +351,8 @@ export function pourBetween(
   if (fired & 64) parts.push(`Trung hòa acid – base, pH ≈ ${mixPh(t).toFixed(1).replace('.', ',')}.`);
   if (fired & 128) parts.push('Phenolphthalein hóa hồng.');
   if (fired & 256) parts.push('Có kết tủa trắng AgCl.');
+  if (fired & 512) parts.push('Có kết tủa xanh lam Cu(OH)₂.');
+  if (fired & 1024) parts.push('Có kết tủa trắng BaSO₄.');
   return { a: left, b: t, ok: true, message: parts.join(' '), overflow, residue };
 }
 
@@ -321,10 +382,18 @@ export function mixLook(s: SbState): MixLook {
   const complex = amount(s, 'iodine') > 0.05 && amount(s, 'starch') > 0.5 ? Math.max(0, Math.min(1, (75 - s.T) / 10)) : 0;
   const turbid = Math.min(1, ((s.mno2 ?? 0) / vol) * 400);
   const white = Math.min(1, ((s.agcl ?? 0) / vol) * 300);
+  const blue = Math.min(1, (amount(s, 'cuso4') / vol) * 4);
+  const cuP = Math.min(1, ((s.cuoh2 ?? 0) / vol) * 300);
+  const baP = Math.min(1, ((s.baso4 ?? 0) / vol) * 300);
+  const sP = Math.min(1, ((s.sulfur ?? 0) / vol) * 250);
   const pink = amount(s, 'phenol') > 0.05 && mixPh(s) > 8.3 ? Math.min(1, (mixPh(s) - 8.3) / 2.5 + 0.35) : 0;
   if (purple > 0.02) {
     c = mixHex(c, [126, 34, 206], 0.35 + 0.65 * purple);
     words.push(purple > 0.4 ? 'tím đậm' : purple > 0.1 ? 'tím' : 'tím hồng nhạt');
+  }
+  if (blue > 0.02) {
+    c = mixHex(c, [37, 99, 235], 0.3 + 0.5 * blue);
+    words.push('xanh lam (ion Cu²⁺)');
   }
   if (complex > 0.05) {
     c = mixHex(c, [30, 27, 120], complex);
@@ -341,11 +410,23 @@ export function mixLook(s: SbState): MixLook {
     c = mixHex(c, [241, 245, 249], 0.5 + 0.5 * white);
     words.push('đục trắng, có kết tủa AgCl');
   }
+  if (cuP > 0.02) {
+    c = mixHex(c, [56, 120, 220], 0.5 + 0.5 * cuP);
+    words.push('kết tủa xanh lam Cu(OH)₂');
+  }
+  if (baP > 0.02) {
+    c = mixHex(c, [248, 250, 252], 0.5 + 0.5 * baP);
+    words.push('đục trắng, có kết tủa BaSO₄');
+  }
+  if (sP > 0.02) {
+    c = mixHex(c, [250, 230, 140], 0.3 + 0.7 * sP);
+    words.push(sP > 0.6 ? 'đục vàng đặc (lưu huỳnh) — không nhìn thấy dấu X' : 'vẩn đục vàng nhạt (lưu huỳnh)');
+  }
   if (turbid > 0.02) {
     c = mixHex(c, [87, 54, 27], 0.3 + 0.7 * turbid);
     words.push('đục, có kết tủa nâu đen');
   }
-  return { color: toHex(c), turbid: Math.max(turbid, white), text: words.length ? words.join(', ') : 'trong suốt, không màu' };
+  return { color: toHex(c), turbid: Math.max(turbid, white, cuP, baP, sP), text: words.length ? words.join(', ') : 'trong suốt, không màu' };
 }
 
 /** Có chất dễ cháy trong cốc (không được đun trên lửa trần) */

@@ -19,6 +19,7 @@
 import type { PpeItem } from '../types/lab';
 import { equipmentById } from '../data/equipmentCatalog';
 import { hostHeatW, hostStirs, proAction, proAdvance, proAlerts, proControlMessage, proControls, proInit, proReadouts, tubeEnzymeFactor } from './sandboxPro';
+import { inSterileHood, plusAction, plusAdvance, plusAlerts, plusControlMessage, plusControls, plusInit, plusReadouts } from './sandboxPlus';
 import { addToBeaker, addWater, BOTTLE_SPECIES, hasFlammable, initMix, mixLook, pourBetween, reactOverTime, takeFrom, amount, SPECIES_NAME, MIX_SPECIES } from './sandboxMixing';
 
 /** Trạng thái một dụng cụ (giá trị số; công tắc = 0/1) */
@@ -199,7 +200,7 @@ const FLASK_ML = 250;
 const KMNO4_PER_H2O2 = 17.6;
 /** mL O₂ (25 °C) tạo ra từ 1 mL H₂O₂ 3% */
 const O2_PER_ML = 10.9;
-const BOTTLES = ['chai-kmno4', 'chai-h2so4', 'chai-h2o2', 'chai-ethanol', 'chai-iodine', 'chai-tinh-bot', 'chai-naoh', 'chai-hcl', 'chai-phenol', 'chai-nacl', 'chai-agno3'];
+const BOTTLES = ['chai-kmno4', 'chai-h2so4', 'chai-h2o2', 'chai-ethanol', 'chai-iodine', 'chai-tinh-bot', 'chai-naoh', 'chai-hcl', 'chai-phenol', 'chai-nacl', 'chai-agno3', 'chai-cuso4', 'chai-bacl2', 'chai-thio'];
 /** Mỗi lần rót từ chai vào cốc (mL) */
 export const BOTTLE_POUR_ML = 10;
 /** Mỗi lần rót từ cốc sang cốc (mL) */
@@ -259,7 +260,7 @@ export function initState(id: string): SbState {
     case 'ong-nho-giot':
       return { drops: 0, src: 0 };
     default:
-      return proInit(id) ?? (BOTTLES.includes(id) ? { open: 0, openFor: 0 } : {});
+      return proInit(id) ?? plusInit(id) ?? (BOTTLES.includes(id) ? { open: 0, openFor: 0 } : {});
   }
 }
 
@@ -425,6 +426,7 @@ export function controlsFor(id: string): SbControl[] {
     default:
       return (
         proControls(id) ??
+        plusControls(id) ??
         (BOTTLES.includes(id) ? [{ kind: 'toggle', key: 'open', label: 'Nắp chai', on: 'Đang mở', off: 'Đang đậy' }] : [])
       );
   }
@@ -559,7 +561,7 @@ export function setControl(
         if (v && id === 'chai-ethanol' && (w.states[idx(items, 'den-con')]?.on ?? 0) === 1)
           msg = 'Nguy hiểm: mở chai cồn khi đèn cồn đang cháy — hơi cồn dễ bắt lửa!';
         if (!v) s.openFor = 0;
-      } else msg = proControlMessage(w, items, slot, key, v);
+      } else msg = proControlMessage(w, items, slot, key, v) || plusControlMessage(w, items, slot, key, v);
   }
   s[key] = v;
   return { world: w, ok: true, message: msg };
@@ -748,7 +750,7 @@ export function doAction(
       return ok('Ống nhỏ giọt chưa đặt trên ống nghiệm/lam kính — giọt rơi ra bàn. Kéo ống tới dụng cụ cần nhỏ.');
     }
     default: {
-      const r = proAction(w, items, slot, key, ppe);
+      const r = proAction(w, items, slot, key, ppe) ?? plusAction(w, items, slot, key, ppe);
       if (!r) return no('Thao tác chưa hỗ trợ.');
       return r.ok ? ok(r.message) : no(r.message);
     }
@@ -917,12 +919,13 @@ export function advanceWorld(world: SandboxWorld, items: string[], dt: number): 
         const r = ({ 20: 0.15, 30: 0.35, 37: 0.5, 45: 0.05 } as Record<number, number>)[s.temp] ?? 0.3;
         const k = r / 3600;
         s.cover = 100 / (1 + ((100 - s.cover) / Math.max(0.01, s.cover)) * Math.exp(-k * dt));
-        if (!s.lid) s.contam = Math.min(100, s.contam + dt * 0.05);
+        if (!s.lid && !inSterileHood(w, items, i)) s.contam = Math.min(100, s.contam + dt * 0.05);
         break;
       }
       default:
         if (BOTTLES.includes(id) && s.open) s.openFor += dt;
         proAdvance(w, items, i, dt);
+        plusAdvance(w, items, i, dt);
     }
   });
   return w;
@@ -1031,7 +1034,7 @@ export function readoutsFor(world: SandboxWorld, items: string[], slot: number):
     case 'ong-nho-giot':
       return [{ label: 'Trong ống', value: s.drops > 0 ? `${s.drops} giọt ${DROPPER_SRC[s.src]}` : 'rỗng' }];
     default:
-      return proReadouts(world, items, slot) ?? (BOTTLES.includes(id) ? [{ label: 'Nắp', value: s.open ? 'đang mở' : 'đang đậy' }] : []);
+      return proReadouts(world, items, slot) ?? plusReadouts(world, items, slot) ?? (BOTTLES.includes(id) ? [{ label: 'Nắp', value: s.open ? 'đang mở' : 'đang đậy' }] : []);
   }
 }
 
@@ -1095,7 +1098,7 @@ export function sandboxAlerts(world: SandboxWorld, items: string[], ppe: Record<
         if (!s.lamp) add('info', 'Đèn kính hiển vi đang tắt — bật đèn để quan sát.');
         break;
       case 'dia-petri':
-        if (!s.lid) add('warn', 'Đĩa petri đang mở nắp — dễ nhiễm khuẩn, không đưa gần mặt.');
+        if (!s.lid && !inSterileHood(world, items, i)) add('warn', 'Đĩa petri đang mở nắp ngoài tủ cấy vô trùng — dễ nhiễm khuẩn, không đưa gần mặt.');
         if (s.temp >= 45) add('info', '45 °C cao hơn nhiệt độ thích hợp của đa số vi khuẩn — sinh trưởng chậm.');
         break;
       default:
@@ -1110,7 +1113,7 @@ export function sandboxAlerts(world: SandboxWorld, items: string[], ppe: Record<
         }
     }
   });
-  return out.concat(proAlerts(world, items, ppe));
+  return out.concat(proAlerts(world, items, ppe), plusAlerts(world, items, ppe));
 }
 
 /* ------------------------- Rót & trộn chất (cốc thủy tinh) ------------------------- */
@@ -1151,9 +1154,9 @@ export function pourBeaker(world: SandboxWorld, items: string[], from: number, t
   w.states[to] = r.b;
   if (r.overflow > 0) {
     const hz =
-      amount(r.b, 'h2so4') + amount(r.b, 'kmno4') + amount(r.b, 'naoh') + amount(r.b, 'hcl') > 0.5
+      amount(r.b, 'h2so4') + amount(r.b, 'kmno4') + amount(r.b, 'naoh') + amount(r.b, 'hcl') + amount(r.b, 'bacl2') > 0.5
         ? 2
-        : amount(r.b, 'iodine') + amount(r.b, 'h2o2') + amount(r.b, 'agno3') > 0.5
+        : amount(r.b, 'iodine') + amount(r.b, 'h2o2') + amount(r.b, 'agno3') + amount(r.b, 'cuso4') + amount(r.b, 'thio') > 0.5
           ? 1
           : 0;
     addSpill(w, r.overflow, hz);

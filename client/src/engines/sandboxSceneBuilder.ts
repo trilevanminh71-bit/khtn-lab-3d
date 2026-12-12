@@ -40,6 +40,7 @@ import {
   type SlideSpec
 } from './sceneKit';
 import { buildProEquipment, PRO_BOTTLES } from './sandboxProScene';
+import { buildPlusEquipment, PLUS_BOTTLES } from './sandboxPlusScene';
 
 /** Vị trí chỗ đặt trên bàn: 2 hàng × 4 cột */
 export function slotPosition(i: number): THREE.Vector3 {
@@ -761,9 +762,9 @@ function buildEquipment(id: string, ctx: Ctx): Built {
       };
     }
     default: {
-      const pb = PRO_BOTTLES[id];
+      const pb = PRO_BOTTLES[id] ?? PLUS_BOTTLES[id];
       if (pb) return bottle(pb.color, pb.label, pb.dark);
-      const pro = buildProEquipment(id, ctx.slot);
+      const pro = buildProEquipment(id, ctx.slot) ?? buildPlusEquipment(id, ctx.slot);
       if (pro) return pro;
       const crate = box(0.15, 0.15, 0.15, plasticMat('#64748b'));
       crate.position.y = 0.075;

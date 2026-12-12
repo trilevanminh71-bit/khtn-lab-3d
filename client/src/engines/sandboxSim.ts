@@ -18,6 +18,7 @@
  */
 import type { PpeItem } from '../types/lab';
 import { equipmentById } from '../data/equipmentCatalog';
+import { addToBeaker, addWater, BOTTLE_SPECIES, hasFlammable, initMix, mixLook, pourBetween, reactOverTime, takeFrom, amount, SPECIES_NAME, MIX_SPECIES } from './sandboxMixing';
 
 /** Trạng thái một dụng cụ (giá trị số; công tắc = 0/1) */
 export type SbState = Record<string, number>;
@@ -183,7 +184,11 @@ const FLASK_ML = 250;
 const KMNO4_PER_H2O2 = 17.6;
 /** mL O₂ (25 °C) tạo ra từ 1 mL H₂O₂ 3% */
 const O2_PER_ML = 10.9;
-const BOTTLES = ['chai-kmno4', 'chai-h2so4', 'chai-h2o2', 'chai-ethanol', 'chai-iodine'];
+const BOTTLES = ['chai-kmno4', 'chai-h2so4', 'chai-h2o2', 'chai-ethanol', 'chai-iodine', 'chai-tinh-bot'];
+/** Mỗi lần rót từ chai vào cốc (mL) */
+export const BOTTLE_POUR_ML = 10;
+/** Mỗi lần rót từ cốc sang cốc (mL) */
+export const BEAKER_POUR_ML = 50;
 /** Nguồn hút của ống nhỏ giọt: 1 nước cất, 2 iodine, 3 H₂O₂, 4 KMnO₄ */
 const DROPPER_SRC: Record<number, string> = {
   0: 'trống',
@@ -219,7 +224,7 @@ export function initState(id: string): SbState {
     case 'pin-von-ke':
       return { k: 0, rev: 0, range: 3, u: 0 };
     case 'coc-thuy-tinh':
-      return { vol: 150, T: AMBIENT_C };
+      return { vol: 150, T: AMBIENT_C, ...initMix() };
     case 'binh-non':
       return { vol: 0, sample: 0, acid: 0, h2o2: 0, cat: 0, kmno4: 0, local: 0, o2: 0, swirl: 0, brown: 0 };
     case 'buret':
@@ -601,19 +606,23 @@ export function doAction(
       if (s.n <= 0) return no('Lực kế chưa móc quả nặng nào.');
       s.n -= 1;
       return ok(`Còn ${s.n} quả nặng.`);
-    case 'coc-thuy-tinh:pour':
-      s.vol += 50;
+    case 'coc-thuy-tinh:pour': {
+      const r = addWater(s, 50);
+      Object.assign(s, r.state);
       if (s.vol > BEAKER_ML) {
-        addSpill(w, s.vol - BEAKER_ML, 0);
-        s.vol = BEAKER_ML;
+        const over = s.vol - BEAKER_ML;
+        Object.assign(s, takeFrom(s, over).left);
+        addSpill(w, over, 0);
         return ok('Tràn cốc! Nước đổ ra bàn — chỉ rót tới khoảng 2/3 cốc.');
       }
       s.T = (s.T * (s.vol - 50) + AMBIENT_C * 50) / s.vol;
-      return ok(`Cốc có ${s.vol} mL nước.`);
+      return ok(r.warning || `Cốc có ${Math.round(s.vol)} mL.`);
+    }
     case 'coc-thuy-tinh:empty':
       if (s.vol <= 0) return no('Cốc đã rỗng.');
       if (s.T > 60) return no('Nước còn nóng — tắt lửa và đợi nguội bớt rồi mới đổ.');
-      s.vol = Math.max(0, s.vol - 50);
+      Object.assign(s, takeFrom(s, Math.min(50, s.vol)).left);
+      if (s.vol < 0.5) Object.assign(s, { vol: 0, ...initMix() });
       return ok(`Còn ${Math.round(s.vol)} mL.`);
     case 'binh-non:sample':
       s.sample += 10;
@@ -825,6 +834,7 @@ export function advanceWorld(world: SandboxWorld, items: string[], dt: number): 
         break;
       }
       case 'coc-thuy-tinh': {
+        reactOverTime(s, dt);
         // Chỉ được đun khi cốc đặt trên kiềng của đèn cồn đang cháy
         const flameOn = lampLit(w.links[i] ?? -1);
         const P = flameOn ? 60 : 0;
@@ -928,11 +938,17 @@ export function readoutsFor(world: SandboxWorld, items: string[], slot: number):
       const shown = Math.max(-0.2 * s.range, Math.round(s.u / res) * res);
       return [{ label: `Vôn kế (thang ${s.range} V)`, value: `${fmt(shown, s.range === 3 ? 2 : 1)} V` }];
     }
-    case 'coc-thuy-tinh':
-      return [
+    case 'coc-thuy-tinh': {
+      const parts = MIX_SPECIES.filter((sp) => amount(s, sp) > 0.05).map((sp) => `${fmt(amount(s, sp), 1)} mL ${SPECIES_NAME[sp]}`);
+      const out: SbReadout[] = [
         { label: 'Thể tích', value: `${Math.round(s.vol)} mL` },
+        { label: 'Màu dung dịch', value: s.vol > 0.5 ? mixLook(s).text : '—' },
+        { label: 'Đã cho vào', value: parts.length ? parts.join('; ') : 'chỉ có nước' },
         { label: 'Nhiệt độ thật', value: `${fmt(s.T, 1)} °C (đọc bằng nhiệt kế)` }
       ];
+      if ((s.o2 ?? 0) > 0.05) out.splice(2, 0, { label: 'Khí O₂ đã thoát', value: `${fmt(s.o2, 1)} mL` });
+      return out;
+    }
     case 'nhiet-ke':
       return [{ label: 'Nhiệt kế', value: `${fmt(s.T, 1)} °C` }];
     case 'den-con':
@@ -1016,6 +1032,8 @@ export function sandboxAlerts(world: SandboxWorld, items: string[], ppe: Record<
     };
     switch (id) {
       case 'coc-thuy-tinh':
+        if (hasFlammable(s) && items[world.links[i] ?? -1] === 'den-con' && world.states[world.links[i]]?.on === 1)
+          add('danger', 'Cốc có cồn đang đặt trên ngọn lửa — cồn dễ bắt cháy! Tắt đèn ngay, chỉ đun cách thủy.');
         if (s.vol <= 1 && s.T > 60)
           add('danger', 'Cốc đã cạn mà vẫn đun — thủy tinh quá nóng có thể nứt. Tắt đèn cồn!');
         else if (s.T >= 99.5 && s.vol < 40)
@@ -1071,4 +1089,47 @@ export function sandboxAlerts(world: SandboxWorld, items: string[], ppe: Record<
     }
   });
   return out;
+}
+
+/* ------------------------- Rót & trộn chất (cốc thủy tinh) ------------------------- */
+
+/** Chai đang mở trên bàn rót được vào cốc (chỗ & tên) */
+export function pourSources(world: SandboxWorld, items: string[]): number[] {
+  return items.map((id, k) => (BOTTLE_SPECIES[id] && world.states[k]?.open === 1 ? k : -1)).filter((k) => k >= 0);
+}
+
+/** Rót BOTTLE_POUR_ML mL từ chai ở chỗ bottleSlot vào cốc ở chỗ beakerSlot (chai phải đang mở nắp) */
+export function addFromBottle(
+  world: SandboxWorld,
+  items: string[],
+  bottleSlot: number,
+  beakerSlot: number,
+  ppe: Record<PpeItem, boolean>
+): SbActResult {
+  const sp = BOTTLE_SPECIES[items[bottleSlot]];
+  if (!sp || items[beakerSlot] !== 'coc-thuy-tinh') return { world, ok: false, message: 'Chỉ rót được từ chai hóa chất vào cốc thủy tinh.' };
+  if (world.states[bottleSlot]?.open !== 1) return { world, ok: false, message: 'Mở nắp chai trước rồi mới rót.' };
+  if ((world.states[beakerSlot]?.T ?? AMBIENT_C) > 60) return { world, ok: false, message: 'Cốc đang nóng — tắt lửa, đợi nguội rồi mới cho thêm hóa chất.' };
+  const r = addToBeaker(world.states[beakerSlot], sp, BOTTLE_POUR_ML, BEAKER_ML);
+  if (!r.ok) return { world, ok: false, message: r.message };
+  const w = cloneWorld(world);
+  w.states[beakerSlot] = r.state;
+  return { world: w, ok: true, message: r.message + ppeNote(items[bottleSlot], ppe) };
+}
+
+/** Rót BEAKER_POUR_ML mL từ cốc ở chỗ `from` sang cốc ở chỗ `to` */
+export function pourBeaker(world: SandboxWorld, items: string[], from: number, to: number): SbActResult {
+  if (from === to || items[from] !== 'coc-thuy-tinh' || items[to] !== 'coc-thuy-tinh')
+    return { world, ok: false, message: 'Cần hai cốc thủy tinh khác nhau trên bàn.' };
+  if ((world.states[from]?.T ?? AMBIENT_C) > 60) return { world, ok: false, message: 'Cốc nguồn đang nóng — dùng kẹp và đợi nguội bớt.' };
+  const r = pourBetween(world.states[from], world.states[to], BEAKER_POUR_ML, BEAKER_ML);
+  if (!r.ok) return { world, ok: false, message: r.message };
+  const w = cloneWorld(world);
+  w.states[from] = r.a;
+  w.states[to] = r.b;
+  if (r.overflow > 0) {
+    const hz = amount(r.b, 'h2so4') + amount(r.b, 'kmno4') > 0.5 ? 2 : amount(r.b, 'iodine') + amount(r.b, 'h2o2') > 0.5 ? 1 : 0;
+    addSpill(w, r.overflow, hz);
+  }
+  return { world: w, ok: true, message: r.message };
 }

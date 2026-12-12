@@ -18,7 +18,10 @@ import {
   Play,
   RotateCcw,
   StepForward,
-  Undo2
+  Undo2,
+  Beaker,
+  FlaskConical,
+  BookOpenText
 } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { equipmentById } from '../data/equipmentCatalog';
@@ -30,8 +33,12 @@ import {
   readoutsFor,
   SANDBOX_SPEEDS,
   sandboxAlerts,
+  pourSources,
+  BOTTLE_POUR_ML,
+  BEAKER_POUR_ML,
   type SbAlert
 } from '../engines/sandboxSim';
+import { MIX_REACTIONS } from '../engines/sandboxMixing';
 
 const st = useLabStore.getState;
 
@@ -211,6 +218,7 @@ export function SandboxItemControls({ slot }: { slot: number }) {
         </dl>
       )}
       {id === 'kinh-hien-vi' && <MicroscopeView slot={slot} />}
+      {id === 'coc-thuy-tinh' && <MixPanel slot={slot} />}
       {controls.map((c) => {
         if (c.kind === 'toggle') {
           const on = state[c.key] === 1;
@@ -288,6 +296,69 @@ export function SandboxItemControls({ slot }: { slot: number }) {
             ) : null
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Cốc thủy tinh: rót hóa chất từ chai đang mở, rót sang cốc khác, sổ phản ứng đã quan sát */
+function MixPanel({ slot }: { slot: number }) {
+  const world = useLabStore((s) => s.sandboxWorld);
+  const items = useLabStore((s) => s.sandboxItems);
+  const bottles = items.map((bid, k) => ({ bid, k })).filter(({ bid }) => bid.startsWith('chai-'));
+  const open = new Set(pourSources(world, items));
+  const beakers = items.map((bid, k) => ({ bid, k })).filter(({ bid, k }) => bid === 'coc-thuy-tinh' && k !== slot);
+  const rx = world.states[slot]?.rx ?? 0;
+  const seen = MIX_REACTIONS.filter((r) => (rx & r.bit) !== 0);
+  return (
+    <div className="space-y-1.5 rounded border border-slate-700 p-1.5 text-xs">
+      <p className="flex items-center gap-1 font-semibold text-slate-200">
+        <FlaskConical size={13} aria-hidden="true" /> Trộn chất trong cốc
+      </p>
+      {bottles.length === 0 ? (
+        <p className="text-[11px] text-slate-400">Lấy chai hóa chất từ tủ (KMnO₄, sulfuric acid, H₂O₂, iodine, hồ tinh bột…) đặt lên bàn để rót vào cốc.</p>
+      ) : (
+        <div className="flex flex-wrap gap-1">
+          {bottles.map(({ bid, k }) => (
+            <button
+              key={k}
+              className="btn min-h-[30px] px-2 text-[11px]"
+              disabled={!open.has(k)}
+              title={open.has(k) ? `Rót ${BOTTLE_POUR_ML} mL vào cốc` : 'Chai đang đậy — chọn chai và mở nắp trước'}
+              onClick={() => say(st().sandboxAddFrom(k, slot))}
+            >
+              +{BOTTLE_POUR_ML} mL {equipmentById(bid)?.name.replace(/^Dung dịch /, '') ?? bid}
+            </button>
+          ))}
+        </div>
+      )}
+      {bottles.some(({ k }) => !open.has(k)) && <p className="text-[10px] text-slate-400">Nút mờ: chai đang đậy nắp — mở nắp (và đeo bảo hộ) trước khi rót.</p>}
+      {beakers.length > 0 ? (
+        <div className="flex flex-wrap gap-1">
+          {beakers.map(({ k }) => (
+            <button key={k} className="btn min-h-[30px] px-2 text-[11px]" onClick={() => say(st().sandboxPour(slot, k))} title={`Rót ${BEAKER_POUR_ML} mL dung dịch sang cốc ở chỗ ${k + 1}`}>
+              <Beaker size={12} aria-hidden="true" /> Rót {BEAKER_POUR_ML} mL sang cốc {k + 1}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="text-[10px] text-slate-400">Đặt thêm một cốc thủy tinh để rót qua lại và trộn hai dung dịch.</p>
+      )}
+      {seen.length > 0 && (
+        <details open className="rounded bg-slate-950/60 p-1.5">
+          <summary className="flex cursor-pointer items-center gap-1 font-semibold text-emerald-200">
+            <BookOpenText size={12} aria-hidden="true" /> Sổ phản ứng ({seen.length})
+          </summary>
+          <ul className="mt-1 space-y-1">
+            {seen.map((r) => (
+              <li key={r.bit}>
+                <b>{r.title}</b>
+                <span className="block font-mono text-[10px] text-cyan-200">{r.equation}</span>
+                <span className="block text-[10px] text-slate-400">{r.observe}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );

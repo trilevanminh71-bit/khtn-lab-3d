@@ -8,6 +8,9 @@ import jsQR from 'jsqr';
 import { Camera, ClipboardPaste, QrCode } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { decodeQrPayload } from '../utils/qrSyncCodec';
+import { decodeScenario, scenarioCodeFrom } from '../utils/sandboxScenario';
+
+const st = useLabStore.getState;
 import { addSubmission, audit } from '../offline/db';
 import { pluginByIndex } from '../plugins/pluginRegistry';
 import { maskToMisconceptions } from '../data/misconceptionKB';
@@ -55,6 +58,19 @@ export default function QrScannerModal() {
     const text = raw.trim();
     if (!text || seen.current.has(text)) return;
     seen.current.add(text);
+    // Mã QR kịch bản Thí nghiệm tự do (đường link #sb=…) → mở bàn thí nghiệm thay vì thu bài
+    const sbCode = scenarioCodeFrom(text);
+    if (sbCode) {
+      const sc = decodeScenario(sbCode);
+      if (!sc) {
+        setLog((l) => [{ ok: false, text: 'Mã kịch bản Thí nghiệm tự do bị lỗi.' }, ...l]);
+        return;
+      }
+      st().closeModal();
+      const r = st().loadSandboxScenario(sc);
+      st().toast(r.ok ? 'success' : 'warning', r.message);
+      return;
+    }
     const d = decodeQrPayload(text);
     if (!d.ok) {
       soundEngine.play('error');

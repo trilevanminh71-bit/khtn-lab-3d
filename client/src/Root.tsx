@@ -10,6 +10,7 @@ import { useLabStore } from './store/useLabStore';
 import { useIsLight } from './utils/theme';
 import { Lobby } from './components/Lobby';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
+import { decodeScenario, scenarioCodeFrom } from './utils/sandboxScenario';
 
 const App = lazy(() => import('./App'));
 
@@ -28,9 +29,34 @@ function LabLoading() {
   );
 }
 
+/**
+ * Đường link chia sẻ kịch bản Thí nghiệm tự do (`#sb=…`): mở thẳng Phòng Lab ở chế độ tự do với bàn đã bày sẵn
+ * (không cần đăng nhập — thí nghiệm tự do không tính vào bài nộp). Xóa phần # khỏi thanh địa chỉ sau khi mở.
+ */
+function openSharedScenario(): void {
+  const code = scenarioCodeFrom(window.location.hash);
+  if (!code) return;
+  const sc = decodeScenario(code);
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  const st = useLabStore.getState();
+  if (!sc) {
+    st.toast('warning', 'Đường link kịch bản bị lỗi hoặc không đầy đủ.');
+    return;
+  }
+  st.closeLobby();
+  st.setModeChooser(false);
+  const r = st.loadSandboxScenario(sc);
+  st.toast(r.ok ? 'success' : 'warning', r.message);
+}
+
 export default function Root() {
   const lobby = useLabStore((s) => s.lobbyOpen);
   const light = useIsLight();
+  useEffect(() => {
+    openSharedScenario();
+    window.addEventListener('hashchange', openSharedScenario);
+    return () => window.removeEventListener('hashchange', openSharedScenario);
+  }, []);
   useEffect(() => {
     document.documentElement.classList.toggle('theme-light', light);
     document.documentElement.style.colorScheme = light ? 'light' : 'dark';

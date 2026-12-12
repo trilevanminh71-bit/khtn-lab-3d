@@ -11,11 +11,14 @@
  */
 import * as THREE from 'three';
 import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
+import { mixLook } from './sandboxMixing';
 import {
   AMBIENT_C,
   BENCH_BOUNDS,
   childOn,
   flaskExcessMl,
+  MOUNT_RADIUS,
+  mountOptions,
   RAIL_LEN,
   type SandboxWorld,
   type SbState
@@ -369,9 +372,13 @@ function buildEquipment(id: string, ctx: Ctx): Built {
           const f = Math.max(0.001, s.vol / 250);
           liq.visible = s.vol > 0.5;
           liq.scale.y = f;
+          // Màu theo hỗn hợp chất đã trộn (engines/sandboxMixing); nước nóng ngả ấm hơn
           const hot = Math.max(0, Math.min(1, (s.T - AMBIENT_C) / 75));
-          liqMat(liq).color.setRGB(0.58 + 0.3 * hot, 0.77 - 0.1 * hot, 0.99 - 0.25 * hot);
-          bub.set(s.T >= 99.5 ? 1 : Math.max(0, (s.T - 70) / 60), 0.005 + 0.24 * f);
+          const look = mixLook(s);
+          liqMat(liq).color.set(look.color).lerp(new THREE.Color('#f0abfc'), 0.25 * hot * (1 - look.turbid));
+          liqMat(liq).opacity = 0.55 + 0.4 * Math.max(look.turbid, look.color === '#93c5fd' ? 0 : 0.5);
+          const boil = s.T >= 99.5 ? 1 : Math.max(0, (s.T - 70) / 60);
+          bub.set(Math.max(boil, Math.min(1, (s.fizz ?? 0) / 4)), 0.005 + 0.24 * f);
           steamM.opacity = s.T > 80 ? Math.min(0.35, (s.T - 80) / 50) : 0;
         },
         tick: (dt) => {
@@ -599,6 +606,8 @@ function buildEquipment(id: string, ctx: Ctx): Built {
       return bottle('#f8fafc', 'Cồn 96°');
     case 'chai-iodine':
       return bottle('#92400e', 'Iodine');
+    case 'chai-tinh-bot':
+      return bottle('#f5f5f4', 'Tinh bột');
     case 'kinh-hien-vi': {
       const base = box(0.2, 0.03, 0.24, plasticMat('#1e293b'));
       base.position.y = 0.015;
@@ -825,6 +834,60 @@ export function buildSandboxScene(
     holders.push(holder);
     rings.push(ring);
   });
+  // Gợi ý lắp ghép: khi đang kéo một dụng cụ lại gần chỗ lắp thật → vòng xanh nhấp nháy + nhãn "Thả để lắp …"
+  const hintRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.1, 0.16, 40),
+    new THREE.MeshBasicMaterial({ color: '#22c55e', transparent: true, opacity: 0.8, toneMapped: false, depthWrite: false, side: THREE.DoubleSide })
+  );
+  hintRing.rotation.x = -Math.PI / 2;
+  hintRing.visible = false;
+  root.add(hintRing);
+  const hintLabels = new Map<string, THREE.Sprite>();
+  const hintLabel = (text: string): THREE.Sprite => {
+    let sp = hintLabels.get(text);
+    if (!sp) {
+      sp = makeLabel(text, { size: 26, bg: 'rgba(21,128,61,0.92)', color: '#ffffff' });
+      sp.scale.multiplyScalar(0.8);
+      sp.visible = false;
+      root.add(sp);
+      hintLabels.set(text, sp);
+    }
+    return sp;
+  };
+  let hintT = 0;
+  const updateHint = (dt: number): void => {
+    hintT += dt;
+    hintRing.visible = false;
+    hintLabels.forEach((s) => {
+      s.visible = false;
+    });
+    const i = holders.findIndex((h) => h.userData.dragging === true);
+    if (i < 0) return;
+    const hp = holders[i].position;
+    let best = MOUNT_RADIUS;
+    let target: THREE.Vector3 | null = null;
+    let text = '';
+    for (const { host, def } of mountOptions(list, i)) {
+      if (last?.links[host] === i) continue;
+      const h = holders[host].position;
+      const tx = h.x + def.offset[0];
+      const tz = h.z + def.offset[2];
+      const d = Math.hypot(hp.x - tx, hp.z - tz);
+      if (d < best) {
+        best = d;
+        target = new THREE.Vector3(tx, h.y + def.offset[1], tz);
+        text = `Thả để lắp ${def.label}`;
+      }
+    }
+    if (!target) return;
+    hintRing.visible = true;
+    hintRing.position.set(target.x, Math.max(0.004, target.y + 0.004), target.z);
+    hintRing.scale.setScalar(1 + 0.15 * Math.sin(hintT * 8));
+    const lb = hintLabel(text);
+    lb.visible = true;
+    lb.position.set(target.x, target.y + 0.55, target.z);
+  };
+
   let acc = 0;
   let last: SandboxWorld | null = world;
   const apply = (w: SandboxWorld, sel: number | null): void => {
@@ -854,6 +917,7 @@ export function buildSandboxScene(
     apply,
     tick(dt) {
       for (const b of built) b.tick(dt);
+      updateHint(dt);
       // Vòng định vị bám mặt bàn kể cả khi dụng cụ được nâng lên
       holders.forEach((h, i) => {
         rings[i].position.set(0, 0.003 - h.position.y, 0);

@@ -4,8 +4,9 @@
  * sự cố, trạng thái cảnh 3D, cài đặt (đồ họa máy yếu, trợ năng, API, PIN), chế độ Split-Screen,
  * KHKT Mode, phiên PIN, Auto-Adaptive FPS (mức chất lượng), modal đang mở.
  */
-import { SANDBOX_SLOTS } from '../data/equipmentCatalog';
-import { advanceWorld, createWorld, doAction, freeSpot, placeItem, removeFromWorld, setControl, syncWorld, wipeSpill, type SandboxWorld } from '../engines/sandboxSim';
+import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
+import type { SandboxScenario } from '../utils/sandboxScenario';
+import { addFromBottle, advanceWorld, createWorld, doAction, pourBeaker, freeSpot, placeItem, removeFromWorld, setControl, syncWorld, wipeSpill, type SandboxWorld } from '../engines/sandboxSim';
 import { valueIssue } from '../utils/trialTable';
 import { create } from 'zustand';
 import type {
@@ -188,6 +189,8 @@ export interface LabState {
   removeSandboxItem(index: number): void;
   replaceSandboxItem(index: number, id: string): void;
   clearSandbox(): void;
+  /** Mở một kịch bản Thí nghiệm tự do đã lưu / được chia sẻ (đặt dụng cụ, vị trí, lắp ghép) */
+  loadSandboxScenario(sc: SandboxScenario): ActionResult;
   /** Di chuyển dụng cụ tới (x, y, z) — tự khớp vị trí lắp ghép gần nhất; forceHost = lắp vào dụng cụ đó */
   sandboxPlace(slot: number, x: number, y: number, z: number, forceHost?: number): ActionResult;
   /** Đưa dụng cụ về chỗ trống gợi ý trên bàn (tháo khỏi vị trí lắp) */
@@ -203,6 +206,10 @@ export interface LabState {
   logout(): void;
   sandboxControl(slot: number, key: string, value: number): ActionResult;
   sandboxAction(slot: number, key: string): ActionResult;
+  /** Rót hóa chất từ chai đang mở (bottleSlot) vào cốc (beakerSlot) */
+  sandboxAddFrom(bottleSlot: number, beakerSlot: number): ActionResult;
+  /** Rót từ cốc này sang cốc khác */
+  sandboxPour(from: number, to: number): ActionResult;
   /** Tiến thời gian mô phỏng (giây thực); force = bỏ qua trạng thái Dừng (nút Từng bước) */
   sandboxAdvance(realDt: number, force?: boolean): void;
   setSandboxRunning(on: boolean): void;
@@ -408,6 +415,25 @@ export const useLabStore = create<LabState>((set, get) => ({
     logAction('sandbox-clear');
     set({ sandboxItems: [], sandboxWorld: createWorld([]), sandboxSel: null });
   },
+  loadSandboxScenario(sc) {
+    const items = sc.items.filter((id) => equipmentById(id)).slice(0, SANDBOX_SLOTS);
+    if (!items.length || items.length !== sc.items.length) return { ok: false, message: 'Kịch bản có dụng cụ không có trong tủ — không mở được.' };
+    let world = createWorld(items, sc.pos);
+    // Lắp lại theo thứ tự từ dụng cụ chủ tới dụng cụ con (tối đa 3 tầng: nhiệt kế trong cốc trên kiềng)
+    const depth = (k: number, n = 0): number => (n > 3 || (sc.links[k] ?? -1) < 0 ? n : depth(sc.links[k], n + 1));
+    items
+      .map((_, k) => k)
+      .filter((k) => (sc.links[k] ?? -1) >= 0)
+      .sort((a, b) => depth(a) - depth(b))
+      .forEach((k) => {
+        const p = world.pos[k];
+        world = placeItem(world, items, k, p[0], p[1], p[2], sc.links[k]).world;
+      });
+    logAction('sandbox-scenario', sc.name);
+    set({ sandboxItems: items, sandboxWorld: world, sandboxSel: null });
+    if (!get().sandboxOn) get().setSandbox(true);
+    return { ok: true, message: `Đã mở kịch bản "${sc.name}" (${items.length} dụng cụ).` };
+  },
   sandboxPlace(slot, x, y, z, forceHost = -1) {
     const st = get();
     if (!st.sandboxItems[slot]) return { ok: false, message: 'Không có dụng cụ này.' };
@@ -479,6 +505,24 @@ export const useLabStore = create<LabState>((set, get) => ({
     const st = get();
     const r = doAction(st.sandboxWorld, st.sandboxItems, slot, key, st.ppe);
     if (r.ok) set({ sandboxWorld: r.world });
+    return { ok: r.ok, message: r.message };
+  },
+  sandboxAddFrom(bottleSlot, beakerSlot) {
+    const st = get();
+    const r = addFromBottle(st.sandboxWorld, st.sandboxItems, bottleSlot, beakerSlot, st.ppe);
+    if (r.ok) {
+      logAction('sandbox-add-reagent', `${st.sandboxItems[bottleSlot]}>${beakerSlot}`);
+      set({ sandboxWorld: r.world });
+    }
+    return { ok: r.ok, message: r.message };
+  },
+  sandboxPour(from, to) {
+    const st = get();
+    const r = pourBeaker(st.sandboxWorld, st.sandboxItems, from, to);
+    if (r.ok) {
+      logAction('sandbox-pour', `${from}>${to}`);
+      set({ sandboxWorld: r.world });
+    }
     return { ok: r.ok, message: r.message };
   },
   sandboxAdvance(realDt, force = false) {

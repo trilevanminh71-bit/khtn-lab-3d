@@ -19,6 +19,7 @@ import {
 } from '../data/equipmentCatalog';
 import type { PpeItem, SubjectId } from '../types/lab';
 import { SandboxAlerts, SandboxItemControls, SandboxTimeBar } from './SandboxControls';
+import { SandboxScenarios } from './SandboxScenarios';
 
 type Drawer = SubjectId | 'ppe';
 
@@ -114,8 +115,8 @@ export function SandboxPanel() {
         </div>
         <p className="rounded bg-sky-900/40 p-1.5 text-[11px] text-sky-100">
           Lấy dụng cụ từ tủ (bấm "Ra bàn" hoặc kéo thẻ vào khung 3D). Bấm giữ & kéo dụng cụ để di chuyển, giữ{' '}
-          <b>Shift</b> để nâng/hạ; đưa sát chỗ lắp (bình dưới burette, cốc trên kiềng…) sẽ tự khớp.{' '}
-          <b>Không tính vào bài nộp.</b>
+          <b>Shift</b> để nâng/hạ; kéo lại gần chỗ lắp (cốc lên kiềng đèn cồn, bình dưới burette, lam kính lên kính hiển vi…) sẽ hiện{' '}
+          <b>vòng xanh "Thả để lắp"</b>. Mở nắp chai rồi chọn cốc để rót hóa chất và xem phản ứng. <b>Không tính vào bài nộp.</b>
         </p>
       </div>
 
@@ -314,6 +315,7 @@ export function SandboxPanel() {
             })}
           </ul>
         </section>
+        <SandboxScenarios />
       </div>
     </div>
   );

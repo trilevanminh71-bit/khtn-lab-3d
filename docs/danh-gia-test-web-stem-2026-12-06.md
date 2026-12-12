@@ -37,4 +37,10 @@ Ràng buộc giữ nguyên: 23 bài, tự lưu, mã PIN mặc định, Chế đ�
 - **#6** Cổng giáo viên › Quản lý: "Bắt buộc tự đo từng lần" (ẩn Đo lặp ×3/×5); phiếu A4 in các câu trắc nghiệm sau thí nghiệm làm sai + đáp án đúng + giải thích.
 - **#8** Hộp nhập PIN không còn ghi lộ mã mặc định; Cổng giáo viên hiện cảnh báo + nút "Đổi mã PIN ngay" khi máy còn dùng PIN mặc định (mã mặc định vẫn giữ nguyên); thêm chú thích cho các nút CMS.
 
-Còn lại: Đợt 4 (#7 Thí nghiệm tự do: gợi ý lắp ghép, rót A → B, phản ứng khi trộn, chia sẻ kịch bản QR).
+## Đã thực hiện (12/12/2026) — Đợt 4 (#7 Thí nghiệm tự do)
+
+- **Gợi ý lắp ghép:** đang kéo dụng cụ lại gần chỗ lắp thật → vòng xanh nhấp nháy + nhãn "Thả để lắp …" ngay trong cảnh 3D.
+- **Rót A → B:** cốc thủy tinh nhận hóa chất từ chai **đang mở nắp** (+10 mL mỗi lần) và rót 50 mL sang cốc khác; tràn thì đổ ra bàn.
+- **Phản ứng khi trộn** (`engines/sandboxMixing.ts`): KMnO₄ + H₂O₂ có acid → mất màu, sủi O₂; thiếu acid → kết tủa nâu đen MnO₂; KMnO₄ + cồn mất màu chậm theo thời gian; hồ tinh bột (chai mới) + iodine → xanh tím, nhạt khi đun nóng. Màu nước trong cốc 3D đổi theo hỗn hợp; có **Sổ phản ứng** kèm phương trình.
+- **An toàn:** nhắc rót acid vào nước (không ngược lại); cảnh báo nguy hiểm khi đun cốc có cồn trên lửa trần.
+- **Lưu & chia sẻ kịch bản:** lưu cách bày bàn trên máy (tối đa 12), chia sẻ bằng mã QR / đường link `#sb=…` (quét bằng camera điện thoại hoặc "Thu bài QR" là mở đúng bàn); mã được kiểm tra chặt, chỉ nhận dụng cụ có trong tủ.

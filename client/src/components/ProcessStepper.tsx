@@ -14,6 +14,8 @@ import { PROCESS_STEPS, processStatus, type ProcessStepId } from '../utils/proce
 export interface ProcessStepperProps {
   /** Mở câu hỏi trước thí nghiệm */
   onPretest(): void;
+  /** Đóng câu hỏi trước thí nghiệm sau khi bỏ qua */
+  onPreSkipped(): void;
   /** Làm nhấp nháy thanh bảo hộ */
   onPpe(): void;
   onTab(tab: 'steps' | 'data' | 'result'): void;
@@ -29,7 +31,7 @@ const STATE_STYLE = {
 } as const;
 const STATE_TEXT = { done: 'đã xong', skipped: 'đã bỏ qua', current: 'đang làm', todo: 'chưa tới' } as const;
 
-export function ProcessStepper({ onPretest, onPpe, onTab, simDone, submitBlocked }: ProcessStepperProps) {
+export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, simDone, submitBlocked }: ProcessStepperProps) {
   const plugin = useLabStore((s) => s.plugin);
   const ppe = useLabStore((s) => s.ppe);
   const preSubmitted = useLabStore((s) => s.preSubmitted);
@@ -87,7 +89,8 @@ export function ProcessStepper({ onPretest, onPpe, onTab, simDone, submitBlocked
         confirmLabel: 'Bỏ qua',
         onConfirm: () => {
           st().submitQuiz('pre');
-          st().toast('info', 'Đã bỏ qua Pre-test — chuyển sang bước 2: kiểm tra bảo hộ.');
+          onPreSkipped();
+          st().toast('info', 'Đã bỏ qua Pre-test — làm tiếp bước kế tiếp trên thanh quy trình.');
         }
       });
       return;

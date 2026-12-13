@@ -210,12 +210,13 @@ export function LabHUD() {
   const currentStep = plugin.steps[stepIdx];
   const lastPluginId = useRef<string>('');
 
-  // Mở bài: về tab làm thí nghiệm (Pre-test được mời ở thanh Quy trình 5 bước)
+  // Mở bài: đi đúng thứ tự quy trình — bước 1 Pre-test tự mở nếu chưa làm (bài làm dở đã có số liệu thì không che)
   useEffect(() => {
     if (lastPluginId.current === plugin.id) return;
     lastPluginId.current = plugin.id;
     setTab('steps');
-    setQuizOpen(false);
+    const s = useLabStore.getState();
+    setQuizOpen(!s.preSubmitted && plugin.preQuiz.length > 0 && s.trials.length === 0 && s.completedSteps.length === 0);
   }, [plugin]);
 
 
@@ -386,6 +387,7 @@ export function LabHUD() {
             setTab('steps');
             setQuizOpen(true);
           }}
+          onPreSkipped={() => setQuizOpen(false)}
           onPpe={flashPpe}
           onTab={setTab}
         />

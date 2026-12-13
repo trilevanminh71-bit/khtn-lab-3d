@@ -2,6 +2,7 @@
  * components/LabHUD.tsx — Bảng điều khiển thí nghiệm, TỰ THÍCH ỨNG màn hình ngang/dọc:
  *  - Mỗi lúc chỉ một hành động chính theo bước; nội dung phụ nằm trong các mục mở rộng.
  *  - Ngang / máy tính: cột bên phải; Dọc / điện thoại: ngăn dưới cảnh 3D, chia tab.
+ *  - Thanh Quy trình thực hành 5 bước (Pre-test → Bảo hộ → Mô phỏng → Số liệu → Báo cáo), làm theo thứ tự, bỏ qua được.
  *  - Chọn bài, phiên học sinh, Pre-Quiz, quy trình các bước, thông số, nút Đo (chống bấm đúp),
  *    bảng số liệu + thống kê, kết quả & kết luận, nút Về góc nhìn chuẩn, Làm lại (xác nhận), Nộp bài.
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
@@ -18,6 +19,7 @@ import { fmtVi } from '../services/appServices';
 import { InsightPanel, Mc964Console, OxidationTool, ParamControls, PrincipleBox, ResumeCard, SummaryPanel } from './LessonPanels';
 import { ManualRowForm, TrialTable } from './TrialTable';
 import { SandboxPanel } from './SandboxPanel';
+import { ProcessStepper } from './ProcessStepper';
 import { getSolver } from '../engines/solverRegistry';
 import { parseViNumber } from '../services/appServices';
 import { ChartGrid } from './DataChart';
@@ -202,26 +204,20 @@ export function LabHUD() {
   const params = useLabStore((s) => s.params);
   const [tab, setTab] = useState<Tab>('steps');
   const [quizOpen, setQuizOpen] = useState(false);
-  const [showPre, setShowPre] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const st = useLabStore.getState;
   const stepIdx = Math.min(plugin.steps.length, plugin.steps.findIndex((s) => !completed.includes(s.id)) === -1 ? plugin.steps.length : plugin.steps.findIndex((s) => !completed.includes(s.id)));
   const currentStep = plugin.steps[stepIdx];
   const lastPluginId = useRef<string>('');
 
-  // Mở bài: hiện Pre-Quiz (nháp dở được mời làm tiếp bằng thẻ ResumeCard)
+  // Mở bài: về tab làm thí nghiệm (Pre-test được mời ở thanh Quy trình 5 bước)
   useEffect(() => {
     if (lastPluginId.current === plugin.id) return;
     lastPluginId.current = plugin.id;
     setTab('steps');
     setQuizOpen(false);
-    setShowPre(!useLabStore.getState().preSubmitted && plugin.preQuiz.length > 0);
   }, [plugin]);
 
-  // Khôi phục nháp / đã bắt đầu làm → không che bằng câu hỏi trước thí nghiệm
-  useEffect(() => {
-    if (trials.length > 0 || completed.length > 0) setShowPre(false);
-  }, [trials.length, completed.length]);
 
   // Tự lưu nháp mỗi 5 giây
   useEffect(() => {
@@ -290,6 +286,11 @@ export function LabHUD() {
   const ppeBlocked = missingPpe.length > 0 && !submitted && !!session;
   /** Bấm nút đang khóa vì thiếu bảo hộ → làm nhấp nháy thanh PPE phía trên và nói rõ còn thiếu gì */
   const pointToPpe = (): void => {
+    flashPpe();
+    st().toast('warning', `Bấm các nút bảo hộ trên thanh phía trên: còn thiếu ${missingPpe.map((k) => PPE_LABEL[k]).join(', ')}.`);
+  };
+  /** Làm nhấp nháy thanh bảo hộ phía trên (dùng cho nút khóa và bước 2 của quy trình) */
+  function flashPpe(): void {
     const bar = document.querySelector<HTMLElement>('[data-tour="ppe"]');
     if (bar) {
       bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -298,8 +299,7 @@ export function LabHUD() {
       bar.classList.add('ppe-flash');
       window.setTimeout(() => bar.classList.remove('ppe-flash'), 2200);
     }
-    st().toast('warning', `Bấm các nút bảo hộ trên thanh phía trên: còn thiếu ${missingPpe.map((k) => PPE_LABEL[k]).join(', ')}.`);
-  };
+  }
   const need = Math.max(0, plugin.minTrials - (plugin.validity ? valid.length : trials.length));
   const pendingIssue = pending ? valueIssue(plugin, pending.values) : null;
   const check = useMemo(() => {
@@ -378,39 +378,25 @@ export function LabHUD() {
             </button>
           ))}
         </div>
+        <ProcessStepper
+          key={plugin.id}
+          simDone={!currentStep}
+          submitBlocked={submitBlocked}
+          onPretest={() => {
+            setTab('steps');
+            setQuizOpen(true);
+          }}
+          onPpe={flashPpe}
+          onTab={setTab}
+        />
       </div>
 
       <div key={`${plugin.id}-${tab}`} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2">
         <ResumeCard />
         {quizOpen ? (
-          <QuizPanel phase="pre" questions={plugin.preQuiz} onDone={() => { setQuizOpen(false); setShowPre(false); }} />
+          <QuizPanel phase="pre" questions={plugin.preQuiz} onDone={() => setQuizOpen(false)} />
         ) : tab === 'steps' ? (
           <>
-            {showPre && (
-              <section className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 p-2 text-sm" aria-label="Câu hỏi trước thí nghiệm">
-                <span className="min-w-[150px] flex-1">{plugin.preQuiz.length} câu hỏi nhanh trước khi làm</span>
-                <button className="btn min-h-[40px]" onClick={() => setQuizOpen(true)}>
-                  Trả lời
-                </button>
-                <button
-                  className="btn-ghost min-h-[40px]"
-                  onClick={() =>
-                    st().askConfirm({
-                      title: 'Bỏ qua câu hỏi trước thí nghiệm?',
-                      message: 'Phần "tiến bộ" trong phiếu báo cáo sẽ ghi là CHƯA LÀM và giáo viên sẽ thấy em đã bỏ qua. Em vẫn làm thí nghiệm bình thường.',
-                      confirmLabel: 'Bỏ qua',
-                      onConfirm: () => {
-                        st().submitQuiz('pre');
-                        setShowPre(false);
-                        st().toast('info', 'Đã ghi nhận: em bỏ qua câu hỏi trước thí nghiệm.');
-                      }
-                    })
-                  }
-                >
-                  Bỏ qua
-                </button>
-              </section>
-            )}
 
             {/* Bước hiện tại: một thẻ, một nút chính */}
             <section className="rounded-xl border-2 border-lab-500 bg-lab-900/40 p-3" aria-label="Bước hiện tại">

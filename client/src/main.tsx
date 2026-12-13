@@ -25,6 +25,17 @@ if ('serviceWorker' in navigator) {
     },
     onOfflineReady() {
       useLabStore.getState().toast('success', 'Ứng dụng đã sẵn sàng chạy hoàn toàn offline.');
+    },
+    // Tab để mở lâu vẫn nhận bản mới: hỏi máy chủ mỗi 60 giây và mỗi khi quay lại tab (bản mới tự tải lại trang)
+    onRegisteredSW(_url, reg) {
+      if (!reg) return;
+      const check = (): void => {
+        if (navigator.onLine) void reg.update().catch(() => undefined);
+      };
+      setInterval(check, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
     }
   });
 }

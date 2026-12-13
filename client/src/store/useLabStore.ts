@@ -73,6 +73,25 @@ export interface ActionResult {
 const SETTINGS_KEY = 'khtn-lab-settings';
 const SESSION_KEY = 'khtn-lab-session';
 const PIN_SESSION_MS = 30 * 60 * 1000;
+/** Phiên mở khóa PIN giữ trong sessionStorage (chỉ tab hiện tại, đóng tab là mất) — để giáo viên tải lại / chuyển
+ *  sang /giao-vien không phải nhập lại PIN. Chỉ lưu MỐC HẾT HẠN, không bao giờ lưu mã PIN. */
+const PIN_SESSION_KEY = 'atomix_pin_until';
+function loadPinUntil(): number {
+  try {
+    const v = Number(sessionStorage.getItem(PIN_SESSION_KEY));
+    return Number.isFinite(v) && v > Date.now() && v <= Date.now() + PIN_SESSION_MS ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+function savePinUntil(v: number): void {
+  try {
+    if (v > 0) sessionStorage.setItem(PIN_SESSION_KEY, String(v));
+    else sessionStorage.removeItem(PIN_SESSION_KEY);
+  } catch {
+    /* trình duyệt chặn bộ nhớ phiên — giữ phiên trong RAM như cũ */
+  }
+}
 
 function loadSettings(): AppSettings {
   try {
@@ -376,7 +395,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   comparePluginId: null,
   khktMode: false,
   debugMode: typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === 'true',
-  pinUntil: 0,
+  pinUntil: loadPinUntil(),
   pinTarget: null,
   perf: null,
   qualityLevel: initialSettings.lowEndGraphics ? 0 : 2,
@@ -505,6 +524,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       /* bỏ qua */
     }
     logAction('logout');
+    savePinUntil(0);
     const m = get().modal;
     set({
       profile: null,
@@ -966,7 +986,9 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
   pinVerified() {
     const t = get().pinTarget;
-    set({ pinUntil: Date.now() + PIN_SESSION_MS, pinTarget: null });
+    const until = Date.now() + PIN_SESSION_MS;
+    savePinUntil(until);
+    set({ pinUntil: until, pinTarget: null });
     logAction('pin-ok', String(t));
     if (t === 'khkt') set({ khktMode: true });
     else if (t === 'teacher') set({ modal: 'teacher' });

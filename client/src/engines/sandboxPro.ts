@@ -45,6 +45,8 @@ export const CALIPER_OBJECTS = [
 export const CIRCUIT_LOADS = [10, 22, 47, 100, 0];
 const GLASS_N = 1.5;
 const AUTOCLAVE_HOLD_S = 900;
+/** Thể tích dùng được của chén sứ (≈ 2/3 chén 45 mL) */
+const CRUCIBLE_ML = 30;
 const EYEWASH_S = 900;
 
 function d2(w: SandboxWorld, a: number, b: number): number {
@@ -122,13 +124,13 @@ export function proInit(id: string): SbState | null {
     case 'dua-thuy-tinh':
       return { stirs: 0 };
     case 'pheu-loc':
-      return { paper: 1, residue: 0, filtered: 0 };
+      return { paper: 1, residue: 0, filtered: 0, ml: 50 };
     case 'gia-sat':
       return { clamp: 0 };
     case 'binh-tia':
       return { left: 500 };
     case 'chen-su':
-      return { vol: 0, salt: 0, T: ROOM_C };
+      return { vol: 0, salt: 0, T: ROOM_C, ml: 10 };
     case 'tu-hut':
       return { fan: 1 };
     case 'bang-mach-dien':
@@ -194,7 +196,8 @@ export function proControls(id: string): SbControl[] | null {
       return [{ kind: 'action', key: 'stir', label: 'Khuấy đều' }];
     case 'pheu-loc':
       return [
-        { kind: 'action', key: 'filter', label: 'Rót 50 mL qua phễu lọc' },
+        { kind: 'steps', key: 'ml', label: 'Lượng rót qua phễu mỗi lần (mL)', options: [5, 10, 20, 50, 100] },
+        { kind: 'action', key: 'filter', label: 'Rót qua phễu lọc' },
         { kind: 'action', key: 'paper', label: 'Thay giấy lọc mới' }
       ];
     case 'gia-sat':
@@ -203,7 +206,8 @@ export function proControls(id: string): SbControl[] | null {
       return [{ kind: 'action', key: 'squirt', label: 'Xịt nước cất vào dụng cụ gần nhất' }];
     case 'chen-su':
       return [
-        { kind: 'action', key: 'take', label: 'Lấy 10 mL dung dịch từ cốc gần nhất' },
+        { kind: 'steps', key: 'ml', label: 'Lượng dung dịch lấy mỗi lần (mL)', options: [1, 2, 5, 10, 20] },
+        { kind: 'action', key: 'take', label: 'Lấy dung dịch từ cốc gần nhất' },
         { kind: 'action', key: 'empty', label: 'Đổ bỏ, rửa chén' }
       ];
     case 'tu-hut':
@@ -384,7 +388,7 @@ export function proAction(
       if (recv < 0) return fail('Đặt phễu lên miệng cốc hứng (hoặc lên vòng đỡ giá sắt có cốc bên dưới).');
       const src = beakerNear(1.2, [recv]);
       if (src < 0 || w.states[src].vol <= 0.5) return fail('Cần một cốc khác có dung dịch để rót qua phễu.');
-      const r = pourBetween(w.states[src], w.states[recv], 50, BEAKER_CAP, s.paper === 1);
+      const r = pourBetween(w.states[src], w.states[recv], s.ml ?? 50, BEAKER_CAP, s.paper === 1);
       if (!r.ok) return fail(r.message);
       w.states[src] = r.a;
       w.states[recv] = r.b;
@@ -428,13 +432,15 @@ export function proAction(
     }
     case 'chen-su:take': {
       if (s.T > 60) return fail('Chén sứ đang nóng — dùng kẹp, đợi nguội rồi mới cho dung dịch vào.');
+      const ml = s.ml ?? 10;
+      if (s.vol + ml > CRUCIBLE_ML) return fail(`Chén sứ chỉ chứa khoảng ${CRUCIBLE_ML} mL — không đổ quá 2/3 chén. Chọn lượng nhỏ hơn hoặc cô cạn bớt.`);
       const b = beakerNear(1);
-      if (b < 0 || w.states[b].vol < 10) return fail('Cần cốc có ít nhất 10 mL dung dịch ở gần chén sứ.');
-      const { left, part } = takeFrom(w.states[b], 10);
+      if (b < 0 || w.states[b].vol < ml) return fail(`Cần cốc có ít nhất ${ml} mL dung dịch ở gần chén sứ.`);
+      const { left, part } = takeFrom(w.states[b], ml);
       w.states[b] = left;
       s.vol += part.vol;
       s.salt += amount(part, 'nacl') * 5.85;
-      return yes(`Đã cho 10 mL dung dịch vào chén sứ (chứa ≈ ${fmt(amount(part, 'nacl') * 5.85, 1)} mg NaCl). Đặt chén lên kiềng hoặc bếp để cô cạn.`);
+      return yes(`Đã cho ${fmt(ml, 0)} mL dung dịch vào chén sứ (chứa ≈ ${fmt(amount(part, 'nacl') * 5.85, 1)} mg NaCl). Đặt chén lên kiềng hoặc bếp để cô cạn.`);
     }
     case 'chen-su:empty':
       if (s.T > 60) return fail('Chén còn nóng — đợi nguội.');

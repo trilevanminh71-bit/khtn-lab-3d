@@ -34,8 +34,9 @@ import {
   SANDBOX_SPEEDS,
   sandboxAlerts,
   pourSources,
-  BOTTLE_POUR_ML,
-  BEAKER_POUR_ML,
+  actionAmountMl,
+  beakerPourMl,
+  bottlePourMl,
   type SbAlert
 } from '../engines/sandboxSim';
 import { MIX_REACTIONS } from '../engines/sandboxMixing';
@@ -292,6 +293,7 @@ export function SandboxItemControls({ slot }: { slot: number }) {
                 onClick={() => say(st().sandboxAction(slot, c.key))}
               >
                 {c.label}
+                {actionAmountMl(id, state, c.key) !== null ? ` ${actionAmountMl(id, state, c.key)} mL` : ''}
               </button>
             ) : null
           )}
@@ -309,6 +311,8 @@ function MixPanel({ slot }: { slot: number }) {
   const open = new Set(pourSources(world, items));
   const beakers = items.map((bid, k) => ({ bid, k })).filter(({ bid, k }) => bid === 'coc-thuy-tinh' && k !== slot);
   const rx = world.states[slot]?.rx ?? 0;
+  const bml = bottlePourMl(world.states[slot]);
+  const ml = beakerPourMl(world.states[slot]);
   const seen = MIX_REACTIONS.filter((r) => (rx & r.bit) !== 0);
   return (
     <div className="space-y-1.5 rounded border border-slate-700 p-1.5 text-xs">
@@ -324,10 +328,10 @@ function MixPanel({ slot }: { slot: number }) {
               key={k}
               className="btn min-h-[30px] px-2 text-[11px]"
               disabled={!open.has(k)}
-              title={open.has(k) ? `Rót ${BOTTLE_POUR_ML} mL vào cốc` : 'Chai đang đậy — chọn chai và mở nắp trước'}
+              title={open.has(k) ? `Rót ${bml} mL vào cốc` : 'Chai đang đậy — chọn chai và mở nắp trước'}
               onClick={() => say(st().sandboxAddFrom(k, slot))}
             >
-              +{BOTTLE_POUR_ML} mL {equipmentById(bid)?.name.replace(/^Dung dịch /, '') ?? bid}
+              +{bml} mL {equipmentById(bid)?.name.replace(/^Dung dịch /, '') ?? bid}
             </button>
           ))}
         </div>
@@ -336,8 +340,8 @@ function MixPanel({ slot }: { slot: number }) {
       {beakers.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {beakers.map(({ k }) => (
-            <button key={k} className="btn min-h-[30px] px-2 text-[11px]" onClick={() => say(st().sandboxPour(slot, k))} title={`Rót ${BEAKER_POUR_ML} mL dung dịch sang cốc ở chỗ ${k + 1}`}>
-              <Beaker size={12} aria-hidden="true" /> Rót {BEAKER_POUR_ML} mL sang cốc {k + 1}
+            <button key={k} className="btn min-h-[30px] px-2 text-[11px]" onClick={() => say(st().sandboxPour(slot, k))} title={`Rót ${ml} mL dung dịch sang cốc ở chỗ ${k + 1}`}>
+              <Beaker size={12} aria-hidden="true" /> Rót {ml} mL sang cốc {k + 1}
             </button>
           ))}
         </div>

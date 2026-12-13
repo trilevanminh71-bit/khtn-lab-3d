@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { EQUIPMENT } from '../../data/equipmentCatalog';
 import { addToBeaker, initMix, mixLook, mixPh, reactOverTime } from '../sandboxMixing';
 import { absorbance, calorimeterT, cartAccel, compassHeading, dnaStats, PLUS_IDS, springStretch } from '../sandboxPlus';
-import { advanceWorld, controlsFor, createWorld, doAction, readoutsFor, sandboxAlerts, setControl, type SandboxWorld } from '../sandboxSim';
+import { actionAmountMl, addFromBottle, advanceWorld, controlsFor, createWorld, doAction, placeItem, pourBeaker, readoutsFor, sandboxAlerts, setControl, type SandboxWorld } from '../sandboxSim';
 
 const PPE = { goggles: true, gloves: true, labelCheck: true };
 const beaker = (vol = 100) => ({ vol, T: 25, ...initMix() });
@@ -279,5 +279,46 @@ describe('An toàn bổ sung', () => {
     const r = act(w, items, 2, 'clean');
     expect(r.message).toContain('trung hòa');
     expect(r.world.spill).toBe(0);
+  });
+});
+
+describe('Chọn lượng mL khi rót / lấy', () => {
+  it('cốc rót thêm, đổ bớt, rót sang cốc khác và rót từ chai theo lượng đã chọn', () => {
+    const items = ['coc-thuy-tinh', 'coc-thuy-tinh', 'chai-naoh'];
+    let w = createWorld(items);
+    w = setControl(w, items, 0, 'ml', 10, PPE).world;
+    w = act(w, items, 0, 'pour').world;
+    expect(w.states[0].vol).toBe(160);
+    w = act(w, items, 0, 'empty').world;
+    expect(w.states[0].vol).toBe(150);
+    w = pourBeaker(w, items, 0, 1).world;
+    expect(w.states[1].vol).toBe(160);
+    w = setControl(w, items, 2, 'open', 1, PPE).world;
+    w = setControl(w, items, 0, 'bml', 2, PPE).world;
+    w = addFromBottle(w, items, 2, 0, PPE).world;
+    expect(w.states[0].x_naoh).toBe(2);
+    expect(actionAmountMl('coc-thuy-tinh', w.states[0], 'pour')).toBe(10);
+  });
+  it('bình nón, phễu lọc, chén sứ dùng lượng đã chọn', () => {
+    const items = ['binh-non', 'chai-h2so4', 'coc-thuy-tinh', 'chen-su', 'pheu-loc', 'coc-thuy-tinh'];
+    let w = createWorld(items);
+    w = setControl(w, items, 1, 'open', 1, PPE).world;
+    w = setControl(w, items, 0, 'add', 2, PPE).world;
+    w = act(w, items, 0, 'acid').world;
+    expect(w.states[0].acid).toBe(2);
+    near(w, 2, 3, 0.4);
+    w = setControl(w, items, 3, 'ml', 5, PPE).world;
+    w = act(w, items, 3, 'take').world;
+    expect(w.states[3].vol).toBeCloseTo(5, 6);
+    w = setControl(w, items, 3, 'ml', 20, PPE).world;
+    w = act(w, items, 3, 'take').world;
+    expect(act(w, items, 3, 'take').ok).toBe(false); // 25 + 20 > 30 mL
+    w.pos[5] = [2, 0, 0];
+    w = placeItem(w, items, 4, w.pos[5][0], 0.3, w.pos[5][2], 5).world;
+    w.pos[2] = [w.pos[5][0] - 0.5, 0, w.pos[5][2]];
+    w = setControl(w, items, 4, 'ml', 10, PPE).world;
+    const before = w.states[5].vol;
+    w = act(w, items, 4, 'filter').world;
+    expect(w.states[5].vol - before).toBeCloseTo(10, 6);
   });
 });

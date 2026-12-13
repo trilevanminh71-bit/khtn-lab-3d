@@ -201,10 +201,31 @@ const KMNO4_PER_H2O2 = 17.6;
 /** mL O₂ (25 °C) tạo ra từ 1 mL H₂O₂ 3% */
 const O2_PER_ML = 10.9;
 const BOTTLES = ['chai-kmno4', 'chai-h2so4', 'chai-h2o2', 'chai-ethanol', 'chai-iodine', 'chai-tinh-bot', 'chai-naoh', 'chai-hcl', 'chai-phenol', 'chai-nacl', 'chai-agno3', 'chai-cuso4', 'chai-bacl2', 'chai-thio'];
-/** Mỗi lần rót từ chai vào cốc (mL) */
+/** Lượng rót mặc định từ chai vào cốc (mL) — học sinh đổi được trong bảng điều khiển cốc (khóa `bml`) */
 export const BOTTLE_POUR_ML = 10;
-/** Mỗi lần rót từ cốc sang cốc (mL) */
+/** Lượng nước rót thêm / đổ bớt / rót sang cốc khác mặc định (mL) — đổi được (khóa `ml`) */
 export const BEAKER_POUR_ML = 50;
+/** Các lượng chọn được cho mỗi lần rót (mL) */
+export const POUR_STEPS = [1, 2, 5, 10, 20, 50, 100];
+/** Lượng nước / rót sang cốc khác đang chọn của cốc (cốc lưu từ bản cũ chưa có thì dùng mặc định) */
+export const beakerPourMl = (s: SbState | undefined): number => s?.ml ?? BEAKER_POUR_ML;
+/** Lượng hóa chất mỗi lần rót từ chai vào cốc đang chọn */
+export const bottlePourMl = (s: SbState | undefined): number => s?.bml ?? BOTTLE_POUR_ML;
+/** Lượng acid / H₂O₂ mỗi lần cho vào bình nón (mL) */
+const FLASK_ADD_STEPS = [1, 2, 5, 10, 20];
+const flaskAddMl = (s: SbState | undefined): number => s?.add ?? 5;
+
+/**
+ * Lượng (mL) mà nút thao tác sẽ dùng — giao diện ghi kèm vào nút để học sinh thấy rõ (null = nút không theo lượng).
+ * Cốc: rót thêm / đổ bớt; bình nón: thêm acid / H₂O₂; phễu lọc: lượng rót qua; chén sứ: lượng lấy từ cốc.
+ */
+export function actionAmountMl(id: string, s: SbState | undefined, key: string): number | null {
+  if (id === 'coc-thuy-tinh' && (key === 'pour' || key === 'empty')) return beakerPourMl(s);
+  if (id === 'binh-non' && (key === 'acid' || key === 'h2o2')) return flaskAddMl(s);
+  if (id === 'pheu-loc' && key === 'filter') return s?.ml ?? 50;
+  if (id === 'chen-su' && key === 'take') return s?.ml ?? 10;
+  return null;
+}
 /** Nguồn hút của ống nhỏ giọt: 1 nước cất, 2 iodine, 3 H₂O₂, 4 KMnO₄ */
 const DROPPER_SRC: Record<number, string> = {
   0: 'trống',
@@ -240,9 +261,9 @@ export function initState(id: string): SbState {
     case 'pin-von-ke':
       return { k: 0, rev: 0, range: 3, u: 0 };
     case 'coc-thuy-tinh':
-      return { vol: 150, T: AMBIENT_C, ...initMix() };
+      return { vol: 150, T: AMBIENT_C, ...initMix(), ml: BEAKER_POUR_ML, bml: BOTTLE_POUR_ML };
     case 'binh-non':
-      return { vol: 0, sample: 0, acid: 0, h2o2: 0, cat: 0, kmno4: 0, local: 0, o2: 0, swirl: 0, brown: 0 };
+      return { vol: 0, sample: 0, acid: 0, h2o2: 0, cat: 0, kmno4: 0, local: 0, o2: 0, swirl: 0, brown: 0, add: 5 };
     case 'buret':
       return { valve: 0, left: 0, drops: 0, acc: 0 };
     case 'ong-nghiem':
@@ -353,14 +374,17 @@ export function controlsFor(id: string): SbControl[] {
       ];
     case 'coc-thuy-tinh':
       return [
-        { kind: 'action', key: 'pour', label: 'Rót thêm 50 mL nước' },
-        { kind: 'action', key: 'empty', label: 'Đổ bớt 50 mL' }
+        { kind: 'steps', key: 'ml', label: 'Lượng nước rót thêm / đổ bớt / rót sang cốc khác (mL)', options: POUR_STEPS },
+        { kind: 'steps', key: 'bml', label: 'Lượng hóa chất mỗi lần rót từ chai (mL)', options: POUR_STEPS },
+        { kind: 'action', key: 'pour', label: 'Rót thêm nước cất' },
+        { kind: 'action', key: 'empty', label: 'Đổ bớt' }
       ];
     case 'binh-non':
       return [
         { kind: 'action', key: 'sample', label: 'Lấy 10 mL mẫu chất khử' },
-        { kind: 'action', key: 'acid', label: 'Thêm 5 mL sulfuric acid' },
-        { kind: 'action', key: 'h2o2', label: 'Rót 5 mL hydrogen peroxide' },
+        { kind: 'steps', key: 'add', label: 'Lượng acid / hydrogen peroxide mỗi lần (mL)', options: FLASK_ADD_STEPS },
+        { kind: 'action', key: 'acid', label: 'Thêm sulfuric acid' },
+        { kind: 'action', key: 'h2o2', label: 'Rót hydrogen peroxide' },
         { kind: 'toggle', key: 'cat', label: 'Xúc tác MnO₂', on: 'Đã cho', off: 'Chưa cho' },
         { kind: 'action', key: 'swirl', label: 'Lắc tròn bình' },
         { kind: 'action', key: 'clean', label: 'Đổ bỏ & rửa bình' }
@@ -625,7 +649,8 @@ export function doAction(
       s.n -= 1;
       return ok(`Còn ${s.n} quả nặng.`);
     case 'coc-thuy-tinh:pour': {
-      const r = addWater(s, 50);
+      const ml = beakerPourMl(s);
+      const r = addWater(s, ml);
       Object.assign(s, r.state);
       if (s.vol > BEAKER_ML) {
         const over = s.vol - BEAKER_ML;
@@ -633,15 +658,15 @@ export function doAction(
         addSpill(w, over, 0);
         return ok('Tràn cốc! Nước đổ ra bàn — chỉ rót tới khoảng 2/3 cốc.');
       }
-      s.T = (s.T * (s.vol - 50) + AMBIENT_C * 50) / s.vol;
-      return ok(r.warning || `Cốc có ${Math.round(s.vol)} mL.`);
+      s.T = (s.T * (s.vol - ml) + AMBIENT_C * ml) / s.vol;
+      return ok(r.warning || `Đã rót thêm ${ml} mL nước cất — cốc có ${Math.round(s.vol)} mL.`);
     }
     case 'coc-thuy-tinh:empty':
       if (s.vol <= 0) return no('Cốc đã rỗng.');
       if (s.T > 60) return no('Nước còn nóng — tắt lửa và đợi nguội bớt rồi mới đổ.');
-      Object.assign(s, takeFrom(s, Math.min(50, s.vol)).left);
+      Object.assign(s, takeFrom(s, Math.min(beakerPourMl(s), s.vol)).left);
       if (s.vol < 0.5) Object.assign(s, { vol: 0, ...initMix() });
-      return ok(`Còn ${Math.round(s.vol)} mL.`);
+      return ok(`Đã đổ bớt — còn ${Math.round(s.vol)} mL.`);
     case 'binh-non:sample':
       s.sample += 10;
       s.vol += 10;
@@ -649,16 +674,18 @@ export function doAction(
     case 'binh-non:acid':
       if (idx(items, 'chai-h2so4') < 0) return no('Cần đặt chai sulfuric acid lên bàn.');
       if (!bottleOpen(items, w, 'chai-h2so4')) return no('Mở nắp chai sulfuric acid trước.');
-      s.acid += 5;
-      s.vol += 5;
-      return ok(`Đã thêm 5 mL sulfuric acid (môi trường acid để MnO₄⁻ → Mn²⁺ không màu).${ppeNote('chai-h2so4', ppe)}`);
+      if (s.vol + flaskAddMl(s) > FLASK_ML) return no('Bình nón sắp đầy — đổ bỏ bớt trước.');
+      s.acid += flaskAddMl(s);
+      s.vol += flaskAddMl(s);
+      return ok(`Đã thêm ${flaskAddMl(s)} mL sulfuric acid (môi trường acid để MnO₄⁻ → Mn²⁺ không màu).${ppeNote('chai-h2so4', ppe)}`);
     case 'binh-non:h2o2':
       if (idx(items, 'chai-h2o2') < 0) return no('Cần đặt chai hydrogen peroxide lên bàn.');
       if (!bottleOpen(items, w, 'chai-h2o2')) return no('Mở nắp chai hydrogen peroxide trước.');
-      s.h2o2 += 5;
-      s.vol += 5;
+      if (s.vol + flaskAddMl(s) > FLASK_ML) return no('Bình nón sắp đầy — đổ bỏ bớt trước.');
+      s.h2o2 += flaskAddMl(s);
+      s.vol += flaskAddMl(s);
       return ok(
-        `Đã rót 5 mL hydrogen peroxide 3%.${s.cat ? ' Có MnO₂ nên sủi bọt mạnh.' : ' Chưa có xúc tác: phân hủy rất chậm.'}${ppeNote('chai-h2o2', ppe)}`
+        `Đã rót ${flaskAddMl(s)} mL hydrogen peroxide 3%.${s.cat ? ' Có MnO₂ nên sủi bọt mạnh.' : ' Chưa có xúc tác: phân hủy rất chậm.'}${ppeNote('chai-h2o2', ppe)}`
       );
     case 'binh-non:swirl':
       if (s.vol <= 0) return no('Bình đang rỗng.');
@@ -1123,7 +1150,7 @@ export function pourSources(world: SandboxWorld, items: string[]): number[] {
   return items.map((id, k) => (BOTTLE_SPECIES[id] && world.states[k]?.open === 1 ? k : -1)).filter((k) => k >= 0);
 }
 
-/** Rót BOTTLE_POUR_ML mL từ chai ở chỗ bottleSlot vào cốc ở chỗ beakerSlot (chai phải đang mở nắp) */
+/** Rót lượng đang chọn ở cốc (mặc định BOTTLE_POUR_ML mL) từ chai ở chỗ bottleSlot vào cốc ở chỗ beakerSlot (chai phải đang mở nắp) */
 export function addFromBottle(
   world: SandboxWorld,
   items: string[],
@@ -1135,19 +1162,19 @@ export function addFromBottle(
   if (!sp || items[beakerSlot] !== 'coc-thuy-tinh') return { world, ok: false, message: 'Chỉ rót được từ chai hóa chất vào cốc thủy tinh.' };
   if (world.states[bottleSlot]?.open !== 1) return { world, ok: false, message: 'Mở nắp chai trước rồi mới rót.' };
   if ((world.states[beakerSlot]?.T ?? AMBIENT_C) > 60) return { world, ok: false, message: 'Cốc đang nóng — tắt lửa, đợi nguội rồi mới cho thêm hóa chất.' };
-  const r = addToBeaker(world.states[beakerSlot], sp, BOTTLE_POUR_ML, BEAKER_ML);
+  const r = addToBeaker(world.states[beakerSlot], sp, bottlePourMl(world.states[beakerSlot]), BEAKER_ML);
   if (!r.ok) return { world, ok: false, message: r.message };
   const w = cloneWorld(world);
   w.states[beakerSlot] = r.state;
   return { world: w, ok: true, message: r.message + ppeNote(items[bottleSlot], ppe) };
 }
 
-/** Rót BEAKER_POUR_ML mL từ cốc ở chỗ `from` sang cốc ở chỗ `to` */
+/** Rót lượng đang chọn ở cốc nguồn (mặc định BEAKER_POUR_ML mL) từ cốc ở chỗ `from` sang cốc ở chỗ `to` */
 export function pourBeaker(world: SandboxWorld, items: string[], from: number, to: number): SbActResult {
   if (from === to || items[from] !== 'coc-thuy-tinh' || items[to] !== 'coc-thuy-tinh')
     return { world, ok: false, message: 'Cần hai cốc thủy tinh khác nhau trên bàn.' };
   if ((world.states[from]?.T ?? AMBIENT_C) > 60) return { world, ok: false, message: 'Cốc nguồn đang nóng — dùng kẹp và đợi nguội bớt.' };
-  const r = pourBetween(world.states[from], world.states[to], BEAKER_POUR_ML, BEAKER_ML);
+  const r = pourBetween(world.states[from], world.states[to], beakerPourMl(world.states[from]), BEAKER_ML);
   if (!r.ok) return { world, ok: false, message: r.message };
   const w = cloneWorld(world);
   w.states[from] = r.a;

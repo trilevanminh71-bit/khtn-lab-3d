@@ -214,14 +214,17 @@ export function LabHUD() {
   const currentStep = plugin.steps[stepIdx];
   const lastPluginId = useRef<string>('');
 
-  // Mở bài: đi đúng thứ tự quy trình — bước 1 Pre-test tự mở nếu chưa làm (bài làm dở đã có số liệu thì không che)
+  // Mở bài / bắt đầu lượt mới ("Làm lại", khôi phục nháp): đi đúng thứ tự quy trình — bước 1 Pre-test tự mở nếu chưa làm
+  // (bài làm dở đã có số liệu thì không che). Khóa theo bài + thời điểm bắt đầu lượt làm.
+  const startedAt = useLabStore((s) => s.startedAt);
   useEffect(() => {
-    if (lastPluginId.current === plugin.id) return;
-    lastPluginId.current = plugin.id;
+    const key = `${plugin.id}:${startedAt}`;
+    if (lastPluginId.current === key) return;
+    lastPluginId.current = key;
     setTab('steps');
     const s = useLabStore.getState();
     setQuizOpen(!s.preSubmitted && plugin.preQuiz.length > 0 && s.trials.length === 0 && s.completedSteps.length === 0);
-  }, [plugin]);
+  }, [plugin, startedAt]);
 
 
   // Tự lưu nháp mỗi 5 giây

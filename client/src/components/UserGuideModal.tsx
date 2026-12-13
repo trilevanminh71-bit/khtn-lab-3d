@@ -16,7 +16,8 @@ export default function UserGuideModal() {
   const [aud, setAud] = useState<(typeof AUDIENCES)[number]>('Tất cả mục');
   const list = useMemo(() => {
     const nq = normalizeVi(q.trim());
-    return USER_GUIDES.filter((g) => (aud === 'Tất cả mục' || g.audience === aud || g.audience === 'Tất cả') && (!nq || normalizeVi(`${g.title} ${g.body.join(' ')}`).includes(nq)));
+    // Hướng dẫn mở trong Phòng Lab của học sinh: không lộ lối vào Khu vực giáo viên (/giao-vien)
+    return USER_GUIDES.filter((g) => g.id !== 'teacher' && (aud === 'Tất cả mục' || g.audience === aud || g.audience === 'Tất cả') && (!nq || normalizeVi(`${g.title} ${g.body.join(' ')}`).includes(nq)));
   }, [q, aud]);
   return (
     <ModalShell

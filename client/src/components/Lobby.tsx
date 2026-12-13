@@ -2,7 +2,7 @@
  * components/Lobby.tsx — Tầng 1: Sảnh đăng nhập ngoài Phòng Lab (toàn màn hình, KHÔNG tải cảnh 3D → vào trang rất nhanh).
  *  - Cột trái: giới thiệu Atomix 3D, 3 điểm nổi bật, nút Sáng/Tối.
  *  - Cột phải: thẻ đăng nhập HỌC SINH (components/LoginForms.tsx). Giáo viên có khu vực riêng ở /giao-vien
- *    (TeacherApp) — sảnh học sinh chỉ có một đường link nhỏ dẫn sang đó.
+ *    (TeacherApp) — sảnh học sinh KHÔNG có lối vào hay đường link nào tới khu vực đó.
  *  - Đã có phiên (bấm "Ra sảnh" từ trong Lab): hiện thẻ "Quay lại Phòng Lab" và "Đăng xuất".
  */
 import { BookOpenCheck, Bot, CloudOff, DoorOpen, LoaderCircle, FlaskConical, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
@@ -10,8 +10,6 @@ import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { profileBadge } from '../utils/userProfile';
 import { StudentForm } from './LoginForms';
-import { TEACHER_PATH } from '../utils/teacherArea';
-
 const st = useLabStore.getState;
 
 const HIGHLIGHTS = [
@@ -163,12 +161,6 @@ export function Lobby() {
               <UserRound size={17} /> Học sinh
             </p>
             <StudentForm />
-            <p className="mt-3 text-center text-sm text-slate-400">
-              Là giáo viên?{' '}
-              <a className="font-semibold text-blue-500 underline underline-offset-2" href={TEACHER_PATH}>
-                Vào Khu vực giáo viên
-              </a>
-            </p>
           </div>
         </section>
       </main>

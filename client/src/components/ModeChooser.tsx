@@ -1,9 +1,10 @@
 /**
  * components/ModeChooser.tsx — Màn hình mở đầu chọn chế độ:
- *  1) Thí nghiệm tự do (tủ dụng cụ, không chấm điểm) 2) Làm bài tập (23 bài chuẩn) 3) Phần dành cho giáo viên (vẫn qua mã PIN).
+ *  1) Thí nghiệm tự do (tủ dụng cụ, không chấm điểm) 2) Làm bài tập (23 bài chuẩn).
+ * Chỉ dành cho học sinh / khách — giáo viên đăng nhập ở tab "Giáo viên" của sảnh và chỉ thấy Cổng giáo viên.
  * Mở lại bất cứ lúc nào bằng nút "Chế độ" trên thanh trên cùng.
  */
-import { Boxes, ClipboardList, FlaskConical, GraduationCap, X } from 'lucide-react';
+import { Boxes, ClipboardList, FlaskConical, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 
 const st = useLabStore.getState;
@@ -30,17 +31,6 @@ export function ModeChooser() {
         if (!st().session) st().openLobby('student');
       },
       cls: 'border-sky-500/70 hover:bg-sky-900/30'
-    },
-    {
-      key: 'teacher',
-      Icon: GraduationCap,
-      title: 'Phần dành cho giáo viên',
-      text: 'Giao bài, xem bài nộp và thống kê lớp (cần mã PIN giáo viên).',
-      run: () => {
-        st().setSandbox(false);
-        st().requestPin('teacher');
-      },
-      cls: 'border-amber-500/70 hover:bg-amber-900/30'
     }
   ];
   return (
@@ -66,7 +56,7 @@ export function ModeChooser() {
         <p className="mb-4 text-center text-sm text-slate-400">
           Có thể đổi chế độ bất cứ lúc nào bằng nút "Chế độ" ở góc trên.
         </p>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {choices.map(({ key, Icon, title, text, run, cls }) => (
             <button
               key={key}

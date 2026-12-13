@@ -9,7 +9,7 @@ const STEPS = [
   { target: 'subjects', title: '1. Chọn môn học', text: 'Bấm Vật lí, Hóa học hoặc Sinh học để xem danh sách bài và chọn bài.' },
   { target: 'canvas', title: '2. Không gian 3D', text: 'Kéo để xoay, chụm 2 ngón để phóng to. Dụng cụ phát sáng là dụng cụ cần chạm.' },
   { target: 'hud', title: '3. Bảng thí nghiệm', text: 'Mỗi bước có một nút chính màu xanh; bài có hóa chất cần bật bảo hộ ở thanh phía trên. Bài tự lưu.' },
-  { target: 'teacher', title: '4. Menu', text: 'Cài đặt, so sánh thí nghiệm và Cổng giáo viên nằm trong Menu. Làm xong, mở phần Kết quả để nộp bài.' }
+  { target: 'teacher', title: '4. Menu', text: 'Cài đặt và so sánh thí nghiệm nằm trong Menu. Làm xong, mở phần Kết quả để nộp bài.' }
 ];
 
 export function OnboardingTour() {

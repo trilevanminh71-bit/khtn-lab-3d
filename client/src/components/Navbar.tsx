@@ -1,9 +1,9 @@
 /**
  * components/Navbar.tsx — Thanh trên cùng gọn: 3 môn học (mở danh sách bài), huy hiệu tài khoản, Trợ giúp và menu phụ.
- * Menu phụ chứa: So sánh 3D, Cổng giáo viên (PIN), Chế độ KHKT (PIN), Cài đặt, trạng thái mạng / máy chủ / đồ họa.
+ * Chỉ dành cho học sinh / khách (giáo viên có màn hình riêng TeacherHome). Menu phụ chứa: So sánh 3D, Chế độ KHKT (PIN), Cài đặt, trạng thái mạng / máy chủ / đồ họa.
  */
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Columns2, FlaskConical, HelpCircle, LayoutGrid, Menu, Moon, Settings, Sun, Trophy, WifiOff } from 'lucide-react';
+import { Columns2, FlaskConical, HelpCircle, LayoutGrid, Menu, Moon, Settings, Sun, Trophy, WifiOff } from 'lucide-react';
 import { useIsLight } from '../utils/theme';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { useLabStore } from '../store/useLabStore';
@@ -46,7 +46,6 @@ export function Navbar() {
   const items: Array<{ label: string; Icon: typeof Settings; on?: boolean; narrow?: boolean; run: () => void }> = [
     { label: light ? 'Giao diện tối' : 'Giao diện sáng', Icon: light ? Moon : Sun, narrow: true, run: () => st().updateSettings({ theme: light ? 'dark' : 'light' }) },
     { label: 'Trợ giúp & hướng dẫn', Icon: HelpCircle, narrow: true, run: () => st().openModal('guide') },
-    { label: 'Cổng giáo viên', Icon: BookOpen, run: () => st().requestPin('teacher') },
     { label: split ? 'Tắt xem song song 2 bài' : 'Xem song song 2 bài (chỉ quan sát)', Icon: Columns2, on: split, run: () => st().setSplitScreen(!split) },
     { label: khkt ? 'Tắt chế độ KHKT' : 'Chế độ KHKT', Icon: Trophy, on: khkt, run: () => (khkt ? st().setKhktMode(false) : st().requestPin('khkt')) },
     { label: 'Cài đặt', Icon: Settings, run: () => st().openModal('settings') }
@@ -56,7 +55,7 @@ export function Navbar() {
     <header className="no-print flex items-center gap-1.5 border-b border-slate-800 bg-slate-950 px-2 py-1.5 sm:gap-2 sm:px-3" data-tour="navbar">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#10B981] to-[#3B82F6] text-white" aria-hidden="true"><FlaskConical size={20} /></span>
       <span className="hidden text-sm font-bold md:block">{APP_CONFIG.appName}</span>
-      <button className="btn min-h-[44px] px-2.5" onClick={() => st().setModeChooser(true)} aria-label="Chọn chế độ" title="Quay lại chọn chế độ: Thí nghiệm tự do / Làm bài tập / Giáo viên">
+      <button className="btn min-h-[44px] px-2.5" onClick={() => st().setModeChooser(true)} aria-label="Chọn chế độ" title="Quay lại chọn chế độ: Thí nghiệm tự do / Làm bài tập">
         <LayoutGrid size={18} /> <span className="hidden text-xs lg:inline">Chế độ</span>
       </button>
       <nav className="flex min-w-0 flex-1 justify-center gap-1" aria-label="Chọn môn học" data-tour="subjects">
@@ -82,7 +81,7 @@ export function Navbar() {
         <HelpCircle size={18} /> <span>Trợ giúp</span>
       </button>
       <div className="relative" ref={menuRef}>
-        <button className="btn min-h-[44px] px-2.5" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Menu" title="Menu: Cổng giáo viên, Cài đặt…" data-tour="teacher">
+        <button className="btn min-h-[44px] px-2.5" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Menu" title="Menu: Cài đặt, so sánh 2 bài…" data-tour="teacher">
           <Menu size={18} /> <span className="hidden sm:inline">Menu</span>
         </button>
         {open && (

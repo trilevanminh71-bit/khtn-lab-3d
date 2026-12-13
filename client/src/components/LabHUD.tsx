@@ -20,6 +20,8 @@ import { InsightPanel, Mc964Console, OxidationTool, ParamControls, PrincipleBox,
 import { ManualRowForm, TrialTable } from './TrialTable';
 import { SandboxPanel } from './SandboxPanel';
 import { ProcessStepper } from './ProcessStepper';
+import { ModalShell } from './ModalShell';
+import { createPortal } from 'react-dom';
 import { getSolver } from '../engines/solverRegistry';
 import { parseViNumber } from '../services/appServices';
 import { ChartGrid } from './DataChart';
@@ -217,6 +219,8 @@ export function LabHUD() {
   // Mở bài / bắt đầu lượt mới ("Làm lại", khôi phục nháp): đi đúng thứ tự quy trình — bước 1 Pre-test tự mở nếu chưa làm
   // (bài làm dở đã có số liệu thì không che). Khóa theo bài + thời điểm bắt đầu lượt làm.
   const startedAt = useLabStore((s) => s.startedAt);
+  // Chờ màn hình chọn chế độ / sảnh / hướng dẫn đóng rồi mới hiện Pre-test (không che lên nhau); Thí nghiệm tự do thì không hiện
+  const blockedByOverlay = useLabStore((s) => s.modeChooser || s.lobbyOpen || s.settings.showOnboarding || s.sandboxOn);
   useEffect(() => {
     const key = `${plugin.id}:${startedAt}`;
     if (lastPluginId.current === key) return;
@@ -401,9 +405,16 @@ export function LabHUD() {
 
       <div key={`${plugin.id}-${tab}`} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2">
         <ResumeCard />
-        {quizOpen ? (
-          <QuizPanel phase="pre" questions={plugin.preQuiz} onDone={() => setQuizOpen(false)} />
-        ) : tab === 'steps' ? (
+        {/* Bước 1 Pre-test: hộp thoại GIỮA màn hình (portal ra body để không bị khung panel cắt) — học sinh thấy ngay khi vào bài */}
+        {quizOpen &&
+          !blockedByOverlay &&
+          createPortal(
+            <ModalShell center title={`Bước 1/5 · Pre-test — ${plugin.title}`} icon={<ClipboardCheck size={18} className="text-lab-400" />} onClose={() => setQuizOpen(false)}>
+              <QuizPanel phase="pre" questions={plugin.preQuiz} onDone={() => setQuizOpen(false)} />
+            </ModalShell>,
+            document.body
+          )}
+        {tab === 'steps' ? (
           <>
 
             {/* Bước hiện tại: một thẻ, một nút chính */}

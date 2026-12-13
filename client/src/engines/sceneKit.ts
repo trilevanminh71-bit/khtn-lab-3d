@@ -218,6 +218,7 @@ export function makeBench(width = 4, depth = 2.2): THREE.Group {
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.95;
   floor.receiveShadow = true;
+  floor.userData.isFloor = true; // lõi 3D đổi màu sàn theo giao diện sáng/tối
   g.add(floor);
   return g;
 }

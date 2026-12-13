@@ -84,7 +84,7 @@ export function Lobby() {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-slate-950">
+    <div className="lobby-bg relative min-h-screen overflow-x-hidden bg-slate-950">
       {/* Nền tối mờ nhẹ: hai quầng sáng màu nhấn, không dùng WebGL */}
       <div
         className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#10B981]/20 blur-3xl"
@@ -120,7 +120,7 @@ export function Lobby() {
           </div>
           <h1 id="lobby-title" className="text-2xl font-extrabold leading-tight sm:text-4xl">
             Phòng thí nghiệm ảo{' '}
-            <span className="bg-gradient-to-r from-[#10B981] to-[#3B82F6] bg-clip-text text-transparent">
+            <span className="lobby-title-grad bg-gradient-to-r from-[#10B981] to-[#3B82F6] bg-clip-text text-transparent">
               Khoa học Tự nhiên lớp 10
             </span>
           </h1>

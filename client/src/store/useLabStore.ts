@@ -31,6 +31,7 @@ import { setHapticsEnabled, vibrate } from '../utils/haptics';
 import { logAction } from '../utils/bugSnapshot';
 import { loadLatestProcess, loadProcess, saveProcess, type KeyValueStore, type ProcessStepId } from '../utils/processSteps';
 import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
+import { accountIdOf } from '../utils/accountKey';
 
 export type ModalId =
   | 'guide'
@@ -314,9 +315,9 @@ export interface LabState {
 
 let toastId = 1;
 
-/** Mã tài khoản dùng làm khóa lưu quy trình (lớp + mã HS; khách dùng chung "khach") */
-function accountIdOf(session: StudentSession | null): string {
-  return session ? `${session.classCode}-${session.studentCode}` : 'khach';
+/** Mã tài khoản của học sinh đang đăng nhập — khóa tách nháp / quy trình / kịch bản theo từng tài khoản */
+export function currentAccountId(): string {
+  return accountIdOf(useLabStore.getState().session);
 }
 const browserStore = (): KeyValueStore | null => (typeof localStorage === 'undefined' ? null : localStorage);
 
@@ -871,6 +872,8 @@ export const useLabStore = create<LabState>((set, get) => ({
     const st = get();
     // Bài đã đổi thông số (khác phiên bản) → nháp cũ không còn dùng được
     if (d.pluginId !== st.plugin.id || (d.pluginVersion ?? 1) !== st.plugin.version) return false;
+    // Nháp của tài khoản khác (dùng chung máy) → không bao giờ mở ra
+    if (d.accountId !== undefined && d.accountId !== accountIdOf(st.session)) return false;
     const params = { ...defaultParams(st.plugin), ...d.params };
     const proc = loadProcess(browserStore(), accountIdOf(st.session), st.plugin.id, d.startedAt);
     const solver = getSolver(st.plugin.solverId);
@@ -932,6 +935,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   getDraft() {
     const st = get();
     return {
+      accountId: accountIdOf(st.session),
       pluginId: st.plugin.id,
       pluginVersion: st.plugin.version,
       params: st.params,

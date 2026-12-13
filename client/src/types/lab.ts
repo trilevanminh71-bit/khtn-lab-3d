@@ -481,6 +481,8 @@ export interface AuditEntry {
 
 /** Bản nháp tự lưu mỗi 5 giây */
 export interface DraftRecord {
+  /** Tài khoản sở hữu nháp (lớp-mã HS, khách = "khach"); nháp của tài khoản khác không bao giờ hiện ra */
+  accountId?: string;
   pluginId: string;
   /** Phiên bản bài lúc lưu nháp; khác phiên bản hiện tại → không khôi phục (thông số đã đổi). Thiếu = 1 */
   pluginVersion?: number;

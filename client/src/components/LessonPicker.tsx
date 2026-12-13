@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
 import { Atom, ChevronRight, FlaskConical, ListChecks, Microscope } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { SUBJECT_COLORS, SUBJECT_LABELS } from '../config/appConfig';
-import { db } from '../offline/db';
+import { listDrafts } from '../offline/db';
+import { accountIdOf } from '../utils/accountKey';
 import { ModalShell } from './ModalShell';
 import { ResumeCard } from './LessonPanels';
 import type { LabPluginDef, SubjectId } from '../types/lab';
@@ -23,12 +24,13 @@ export function LessonPicker() {
   const [drafts, setDrafts] = useState<string[]>([]);
   const st = useLabStore.getState;
 
+  // Nhãn "Đang làm dở" chỉ theo nháp của tài khoản đang đăng nhập
+  const account = useLabStore((s) => accountIdOf(s.session));
   useEffect(() => {
-    void db.drafts
-      .toArray()
+    void listDrafts(account)
       .then((list) => setDrafts(list.filter((d) => d.trials.length > 0 || d.completedSteps.length > 0).filter((d) => plugins.find((p) => p.id === d.pluginId)?.version === (d.pluginVersion ?? 1)).map((d) => d.pluginId)))
       .catch(() => undefined);
-  }, [plugins]);
+  }, [plugins, account]);
 
   const choose = (id: string): void => {
     const go = (): void => {

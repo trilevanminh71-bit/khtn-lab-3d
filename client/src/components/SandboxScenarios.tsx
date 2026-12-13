@@ -16,6 +16,7 @@ import {
   scenarioUrl,
   type SandboxScenario
 } from '../utils/sandboxScenario';
+import { accountIdOf } from '../utils/accountKey';
 
 const st = useLabStore.getState;
 
@@ -23,7 +24,12 @@ export function SandboxScenarios() {
   const items = useLabStore((s) => s.sandboxItems);
   const world = useLabStore((s) => s.sandboxWorld);
   const [name, setName] = useState('');
-  const [saved, setSaved] = useState<SandboxScenario[]>(() => loadSavedScenarios());
+  // Kịch bản đã lưu tách theo từng tài khoản học sinh
+  const account = useLabStore((s) => accountIdOf(s.session));
+  const [saved, setSaved] = useState<SandboxScenario[]>(() => loadSavedScenarios(account));
+  useEffect(() => {
+    setSaved(loadSavedScenarios(account));
+  }, [account]);
   const [share, setShare] = useState<{ sc: SandboxScenario; url: string; img: string } | null>(null);
   const [paste, setPaste] = useState('');
 
@@ -49,8 +55,8 @@ export function SandboxScenarios() {
   const doSave = (): void => {
     if (!items.length) return st().toast('info', 'Bàn đang trống — lấy dụng cụ ra bàn trước rồi mới lưu.');
     const sc = current();
-    if (!saveScenario(sc)) return st().toast('warning', 'Trình duyệt chặn bộ nhớ (chế độ ẩn danh?) — dùng "Chia sẻ" để lấy mã QR.');
-    setSaved(loadSavedScenarios());
+    if (!saveScenario(account, sc)) return st().toast('warning', 'Trình duyệt chặn bộ nhớ (chế độ ẩn danh?) — dùng "Chia sẻ" để lấy mã QR.');
+    setSaved(loadSavedScenarios(account));
     setName('');
     st().toast('success', `Đã lưu kịch bản "${sc.name}".`);
   };
@@ -115,8 +121,8 @@ export function SandboxScenarios() {
                     message: `Xóa kịch bản "${sc.name}" khỏi máy này. Không thể hoàn tác.`,
                     confirmLabel: 'Xóa',
                     onConfirm: () => {
-                      deleteScenario(sc.name);
-                      setSaved(loadSavedScenarios());
+                      deleteScenario(account, sc.name);
+                      setSaved(loadSavedScenarios(account));
                     }
                   })
                 }

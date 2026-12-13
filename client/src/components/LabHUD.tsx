@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Bot, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
 import { PPE_LABEL } from './SafetyPpeBar';
-import { useLabStore } from '../store/useLabStore';
+import { currentAccountId, useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
 import { clearDraft, saveDraft } from '../offline/db';
 import { createGuard } from '../utils/debounceGuard';
@@ -244,7 +244,7 @@ export function LabHUD() {
   }, []);
 
   useEffect(() => {
-    if (submitted) void clearDraft(plugin.id).catch(() => undefined);
+    if (submitted) void clearDraft(currentAccountId(), plugin.id).catch(() => undefined);
   }, [submitted, plugin.id]);
 
   // Không có phiên học sinh → mời nhập thông tin
@@ -279,7 +279,7 @@ export function LabHUD() {
       message: 'Toàn bộ số liệu đo, các bước đã làm và kết quả sẽ bị xóa. Không thể hoàn tác.',
       confirmLabel: 'Làm lại',
       onConfirm: () => {
-        void clearDraft(plugin.id).catch(() => undefined);
+        void clearDraft(currentAccountId(), plugin.id).catch(() => undefined);
         st().resetLab();
       }
     });

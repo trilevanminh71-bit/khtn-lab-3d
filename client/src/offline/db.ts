@@ -2,7 +2,8 @@
  * offline/db.ts — Cơ sở dữ liệu IndexedDB (Dexie.js) chạy hoàn toàn offline trên trình duyệt.
  *
  * Bảng:
- *  - drafts        : bản nháp tự lưu mỗi 5 giây (khóa = pluginId)
+ *  - accountDrafts : bản nháp tự lưu mỗi 5 giây, TÁCH THEO TÀI KHOẢN (khóa = "lớp-mã HS::pluginId")
+ *  - drafts        : bảng nháp cũ dùng chung (khóa = pluginId) — v2 đã chuyển hết sang accountDrafts
  *  - submissions   : bài nộp (điểm, pre/post, ngộ nhận, khảo sát) — nguồn dữ liệu cho Cổng GV & KHKT
  *  - auditLog      : nhật ký thao tác quan trọng (nộp bài, đổi PIN, nhập gói...)
  *  - syncQueue     : hàng đợi gửi lên server LAN khi có mạng
@@ -13,6 +14,7 @@
  *  - kv            : cặp khóa–giá trị (phiên bản gói remote, quota AI theo ngày...)
  */
 import Dexie, { type Table } from 'dexie';
+import { accountIdOf, draftKey } from '../utils/accountKey';
 import type {
   AuditEntry,
   CustomAssetRecord,
@@ -49,8 +51,13 @@ export interface KvRecord {
   value: string;
 }
 
+/** Nháp trong bảng mới: khóa = "tài khoản::bài" (utils/accountKey.draftKey) */
+export type AccountDraftRecord = DraftRecord & { key: string; accountId: string };
+
 class LabDatabase extends Dexie {
+  /** Bảng nháp CŨ (khóa = pluginId, dùng chung mọi tài khoản) — chỉ còn để chuyển dữ liệu sang accountDrafts */
   drafts!: Table<DraftRecord, string>;
+  accountDrafts!: Table<AccountDraftRecord, string>;
   submissions!: Table<SubmissionRecord, number>;
   auditLog!: Table<AuditEntry, number>;
   syncQueue!: Table<SyncQueueItem, number>;
@@ -73,20 +80,54 @@ class LabDatabase extends Dexie {
       surveys: '++id, pluginId, createdAt',
       kv: 'key'
     });
+    // v2: nháp tách theo từng tài khoản học sinh. Nháp cũ (chưa biết của ai) giao cho tài khoản đang đăng nhập
+    // trên máy lúc nâng cấp — đúng người vừa làm dở — rồi xóa khỏi bảng cũ để không lộ sang tài khoản khác.
+    this.version(2)
+      .stores({ accountDrafts: 'key, accountId, pluginId, savedAt' })
+      .upgrade(async (tx) => {
+        const owner = legacySessionAccount();
+        const old = await tx.table<DraftRecord, string>('drafts').toArray();
+        for (const d of old) {
+          await tx.table<AccountDraftRecord, string>('accountDrafts').put({ ...d, accountId: owner, key: draftKey(owner, d.pluginId) });
+        }
+        await tx.table('drafts').clear();
+      });
   }
+}
+
+/** Tài khoản đang lưu trong localStorage lúc nâng cấp CSDL (không đọc được → khách) */
+function legacySessionAccount(): string {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('khtn-lab-session') : null;
+    const s: unknown = raw ? JSON.parse(raw) : null;
+    if (s && typeof s === 'object' && 'classCode' in s && 'studentCode' in s) {
+      const o = s as { classCode: unknown; studentCode: unknown };
+      if (typeof o.classCode === 'string' && typeof o.studentCode === 'string') return accountIdOf({ classCode: o.classCode, studentCode: o.studentCode });
+    }
+  } catch {
+    /* hỏng dữ liệu phiên → khách */
+  }
+  return accountIdOf(null);
 }
 
 export const db = new LabDatabase();
 
 /* ------------------------------ Nháp ------------------------------ */
+/** Lưu nháp vào đúng tài khoản ghi trong draft.accountId (thiếu → khách) */
 export async function saveDraft(draft: DraftRecord): Promise<void> {
-  await db.drafts.put(draft);
+  const accountId = draft.accountId ?? accountIdOf(null);
+  await db.accountDrafts.put({ ...draft, accountId, key: draftKey(accountId, draft.pluginId) });
 }
-export async function loadDraft(pluginId: string): Promise<DraftRecord | undefined> {
-  return db.drafts.get(pluginId);
+export async function loadDraft(accountId: string, pluginId: string): Promise<DraftRecord | undefined> {
+  return db.accountDrafts.get(draftKey(accountId, pluginId));
 }
-export async function clearDraft(pluginId: string): Promise<void> {
-  await db.drafts.delete(pluginId);
+export async function clearDraft(accountId: string, pluginId: string): Promise<void> {
+  await db.accountDrafts.delete(draftKey(accountId, pluginId));
+}
+/** Mọi nháp của MỘT tài khoản, mới nhất trước */
+export async function listDrafts(accountId: string): Promise<DraftRecord[]> {
+  const list = await db.accountDrafts.where('accountId').equals(accountId).toArray();
+  return list.sort((a, b) => b.savedAt - a.savedAt);
 }
 
 /* ---------------------------- Nhật ký ----------------------------- */

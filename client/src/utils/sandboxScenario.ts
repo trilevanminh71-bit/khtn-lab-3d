@@ -97,10 +97,15 @@ export function scenarioCodeFrom(text: string): string | null {
   return null;
 }
 
-/** Danh sách kịch bản đã lưu trên máy */
-export function loadSavedScenarios(): SandboxScenario[] {
+/** Khóa lưu kịch bản của MỘT tài khoản (khách dùng khóa cũ, giữ các kịch bản lưu trước khi tách tài khoản) */
+export function scenarioKeyFor(accountId: string): string {
+  return accountId === 'khach' ? SCENARIO_KEY : `${SCENARIO_KEY}:${accountId}`;
+}
+
+/** Danh sách kịch bản đã lưu của tài khoản (mỗi học sinh một danh sách riêng) */
+export function loadSavedScenarios(accountId: string): SandboxScenario[] {
   try {
-    const arr: unknown = JSON.parse(localStorage.getItem(SCENARIO_KEY) ?? '[]');
+    const arr: unknown = JSON.parse(localStorage.getItem(scenarioKeyFor(accountId)) ?? '[]');
     if (!Array.isArray(arr)) return [];
     return arr
       .map((x) => (typeof x === 'string' ? decodeScenario(x) : null))
@@ -111,20 +116,20 @@ export function loadSavedScenarios(): SandboxScenario[] {
 }
 
 /** Lưu kịch bản (cùng tên → ghi đè; tối đa 12, bỏ bản cũ nhất). Trả false nếu trình duyệt chặn bộ nhớ */
-export function saveScenario(sc: SandboxScenario): boolean {
-  const list = loadSavedScenarios().filter((x) => x.name !== sc.name);
+export function saveScenario(accountId: string, sc: SandboxScenario): boolean {
+  const list = loadSavedScenarios(accountId).filter((x) => x.name !== sc.name);
   list.unshift(sc);
   try {
-    localStorage.setItem(SCENARIO_KEY, JSON.stringify(list.slice(0, MAX_SAVED).map(encodeScenario)));
+    localStorage.setItem(scenarioKeyFor(accountId), JSON.stringify(list.slice(0, MAX_SAVED).map(encodeScenario)));
     return true;
   } catch {
     return false;
   }
 }
 
-export function deleteScenario(name: string): void {
+export function deleteScenario(accountId: string, name: string): void {
   try {
-    localStorage.setItem(SCENARIO_KEY, JSON.stringify(loadSavedScenarios().filter((x) => x.name !== name).map(encodeScenario)));
+    localStorage.setItem(scenarioKeyFor(accountId), JSON.stringify(loadSavedScenarios(accountId).filter((x) => x.name !== name).map(encodeScenario)));
   } catch {
     /* trình duyệt chặn bộ nhớ: bỏ qua */
   }

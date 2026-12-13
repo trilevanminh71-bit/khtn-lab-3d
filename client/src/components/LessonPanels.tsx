@@ -9,7 +9,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, History, Lightbulb, Lock, RotateCcw, Sigma, TriangleAlert } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
-import { clearDraft, db } from '../offline/db';
+import { clearDraft, listDrafts } from '../offline/db';
+import { accountIdOf } from '../utils/accountKey';
 import { fmtVi } from '../services/appServices';
 import { getSolver } from '../engines/solverRegistry';
 import { formatOxidation, oxidationStates } from '../engines/chemistry/redox';
@@ -44,13 +45,13 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
   const [draft, setDraft] = useState<DraftRecord | null>(null);
   const [hidden, setHidden] = useState(false);
   const busy = trials > 0 || steps > 0;
+  // Chỉ nháp của tài khoản đang đăng nhập — đổi tài khoản trên cùng máy thì nháp của bạn khác không hiện
+  const account = useLabStore((s) => accountIdOf(s.session));
 
   useEffect(() => {
     let alive = true;
-    void db.drafts
-      .orderBy('savedAt')
-      .reverse()
-      .toArray()
+    setDraft(null);
+    void listDrafts(account)
       .then((list) => {
         const usable = list.filter((d) => {
           const p = plugins.find((x) => x.id === d.pluginId);
@@ -63,7 +64,7 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
     return () => {
       alive = false;
     };
-  }, [plugins, plugin.id, busy]);
+  }, [plugins, plugin.id, busy, account]);
 
   if (!draft || hidden || busy) return null;
   const p = plugins.find((x) => x.id === draft.pluginId);
@@ -97,7 +98,7 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
               title: 'Xóa bản nháp?',
               message: `Xóa bài làm dở "${p.shortTitle}"? Không lấy lại được.`,
               confirmLabel: 'Xóa nháp',
-              onConfirm: () => void clearDraft(draft.pluginId).then(() => setDraft(null)).catch(() => undefined)
+              onConfirm: () => void clearDraft(account, draft.pluginId).then(() => setDraft(null)).catch(() => undefined)
             })
           }
         >

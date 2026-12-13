@@ -14,6 +14,7 @@ export function ConfirmDialogModal() {
     <ModalShell
       title={confirm.title}
       onClose={close}
+      onTop
       icon={<AlertTriangle size={18} className="text-warn" />}
       footer={
         <>

@@ -6,7 +6,8 @@
  *  2. Độ chính xác thực nghiệm (15đ): kết quả HS so với giá trị thực (ẩn) — trong sai số cho phép.
  *  3. Quy trình (20đ): tỉ lệ bước đã hoàn thành đúng thứ tự.
  *  4. Số lần đo (10đ): đủ số lần đo tối thiểu để tính trung bình.
- *  5. An toàn (15đ): trang bị bảo hộ (10đ) + không gây sự cố (5đ).
+ *  5. An toàn (15đ): trang bị bảo hộ (10đ) + không gây sự cố (5đ). Bỏ qua Bước 2 – PPE Gate (bài cần bảo hộ)
+ *     → phần bảo hộ tối đa 5/10đ, dù sau đó có đeo bổ sung.
  *  6. Kết luận (10đ): độ dài tối thiểu + từ khóa khoa học.
  *  7. Đọc mặt khum (5đ, chỉ bài có burette/ống đong).
  */
@@ -106,10 +107,13 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   // 5. An toàn
   const req = plugin.ppeRequired;
   const missingPpe = req.filter((k) => !input.ppe[k]);
-  const ppeScore = req.length ? Math.round(((req.length - missingPpe.length) / req.length) * 10) : 10;
+  const wornScore = req.length ? Math.round(((req.length - missingPpe.length) / req.length) * 10) : 10;
+  const gateSkipped = !!input.ppeGateSkipped && req.length > 0;
+  const ppeScore = gateSkipped ? Math.min(wornScore, 5) : wornScore;
   const incScore = Math.max(0, 5 - Math.round(input.incidentCount * 2.5));
   const safetyParts: string[] = [];
-  if (missingPpe.length) safetyParts.push(`thiếu ${missingPpe.map((k) => PPE_NAMES[k]).join(', ')} (−${10 - ppeScore}đ)`);
+  if (missingPpe.length) safetyParts.push(`thiếu ${missingPpe.map((k) => PPE_NAMES[k]).join(', ')} (−${10 - wornScore}đ)`);
+  if (gateSkipped && ppeScore < wornScore) safetyParts.push(`bỏ qua bước kiểm tra bảo hộ (PPE Gate) trước khi thao tác (−${wornScore - ppeScore}đ)`);
   if (input.incidentCount) safetyParts.push(`gây ${input.incidentCount} sự cố trong lúc làm (−${5 - incScore}đ)`);
   criteria.push({
     id: 'safety',

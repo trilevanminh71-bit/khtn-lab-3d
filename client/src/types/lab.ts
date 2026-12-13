@@ -349,6 +349,8 @@ export interface GradeInput {
   completedSteps: string[];
   ppe: PpeState;
   incidentCount: number;
+  /** Học sinh bấm "Bỏ qua" ở Bước 2 – PPE Gate của quy trình 5 bước (bài cần bảo hộ) → trừ điểm an toàn */
+  ppeGateSkipped?: boolean;
   conclusion: string;
   meniscusErrorMl: number | null;
 }

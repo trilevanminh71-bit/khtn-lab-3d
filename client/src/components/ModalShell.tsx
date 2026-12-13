@@ -12,9 +12,11 @@ interface Props {
   wide?: boolean;
   footer?: ReactNode;
   icon?: ReactNode;
+  /** Hộp xác nhận: nằm TRÊN mọi hộp thoại khác (vd. xác nhận bỏ qua Post-test trong Phiếu báo cáo) */
+  onTop?: boolean;
 }
 
-export function ModalShell({ title, onClose, children, wide, footer, icon }: Props) {
+export function ModalShell({ title, onClose, children, wide, footer, icon, onTop }: Props) {
   // Khóa cuộn trang nền khi hộp thoại mở
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -31,7 +33,7 @@ export function ModalShell({ title, onClose, children, wide, footer, icon }: Pro
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="modal-backdrop fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+    <div className={`modal-backdrop fixed inset-0 ${onTop ? 'z-[95]' : 'z-[80]'} flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4`} role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div
         className={`card modal-card flex max-h-[92vh] w-full flex-col overflow-hidden rounded-b-none sm:rounded-xl ${wide ? 'max-w-5xl' : 'max-w-xl'}`}
         onClick={(e) => e.stopPropagation()}

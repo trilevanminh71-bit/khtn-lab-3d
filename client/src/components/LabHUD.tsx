@@ -67,27 +67,31 @@ export function QuizPanel({ phase, questions, onDone }: { phase: 'pre' | 'post';
       <div className="flex justify-end gap-2">
         {!submitted ? (
           <>
-            {phase === 'pre' && (
-              <button
-                className="btn-ghost"
-                onClick={() =>
-                  useLabStore.getState().askConfirm({
-                    title: 'Bỏ qua câu hỏi trước thí nghiệm?',
-                    message: 'Phần "tiến bộ" trong phiếu báo cáo sẽ ghi là CHƯA LÀM và giáo viên sẽ thấy em đã bỏ qua.',
-                    confirmLabel: 'Bỏ qua',
-                    onConfirm: () => {
-                      useLabStore.getState().submitQuiz(phase);
-                      useLabStore.getState().toast('info', 'Đã ghi nhận: em bỏ qua câu hỏi trước thí nghiệm.');
-                      onDone();
-                    }
-                  })
-                }
-              >
-                Bỏ qua
-              </button>
-            )}
+            <button
+              className="btn-ghost"
+              onClick={() =>
+                useLabStore.getState().askConfirm({
+                  title: phase === 'pre' ? 'Bỏ qua Pre-test?' : 'Bỏ qua Post-test?',
+                  message:
+                    phase === 'pre'
+                      ? 'Pre-test sẽ ghi là "Đã bỏ qua" trên phiếu báo cáo, không so sánh được mức tiến bộ, và giáo viên sẽ thấy em đã bỏ qua.'
+                      : 'Post-test sẽ ghi là "Đã bỏ qua" trên phiếu báo cáo. Em vẫn xem điểm tổng kết và in phiếu PDF A4 được.',
+                  confirmLabel: 'Bỏ qua bước này',
+                  onConfirm: () => {
+                    const st = useLabStore.getState();
+                    // Bỏ qua = nộp trống: xóa lựa chọn dở dang để phiếu ghi đúng "Đã bỏ qua"
+                    useLabStore.setState(phase === 'pre' ? { preAnswers: questions.map(() => -1) } : { postAnswers: questions.map(() => -1) });
+                    st.submitQuiz(phase);
+                    st.toast('info', phase === 'pre' ? 'Đã bỏ qua Pre-test — chuyển sang Bước 2: kiểm tra bảo hộ.' : 'Đã bỏ qua Post-test.');
+                    onDone();
+                  }
+                })
+              }
+            >
+              Bỏ qua bước này
+            </button>
             <button className="btn-primary" disabled={!all} onClick={() => useLabStore.getState().submitQuiz(phase)}>
-              Nộp câu trả lời
+              {phase === 'pre' ? 'Nộp Pre-test' : 'Nộp Post-test'}
             </button>
           </>
         ) : (
@@ -381,8 +385,7 @@ export function LabHUD() {
         </div>
         <ProcessStepper
           key={plugin.id}
-          simDone={!currentStep}
-          submitBlocked={submitBlocked}
+          validTrials={valid.length}
           onPretest={() => {
             setTab('steps');
             setQuizOpen(true);

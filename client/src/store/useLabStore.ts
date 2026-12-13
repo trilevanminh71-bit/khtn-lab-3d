@@ -29,6 +29,7 @@ import { generateHiddenParams, hashString, mulberry32, sessionSeed } from '../ut
 import { soundEngine } from '../audio/soundEngine';
 import { setHapticsEnabled, vibrate } from '../utils/haptics';
 import { logAction } from '../utils/bugSnapshot';
+import { loadLatestProcess, loadProcess, saveProcess, type KeyValueStore, type ProcessStepId } from '../utils/processSteps';
 import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
 
 export type ModalId =
@@ -116,6 +117,9 @@ export interface LabState {
   params: Record<string, number>;
   trials: TrialRecord[];
   completedSteps: string[];
+  /** Quy trình 5 bước: bước học sinh đã bỏ qua / tự xác nhận xong (lưu theo tài khoản + bài + lượt làm) */
+  processSkipped: ProcessStepId[];
+  processMarked: ProcessStepId[];
   ppe: PpeState;
   activeIncidents: string[];
   incidentCount: number;
@@ -279,11 +283,23 @@ export interface LabState {
   setHudCollapsed(on: boolean): void;
   setTutorOpen(on: boolean): void;
   setToolsOpen(on: boolean): void;
+  /** Bỏ qua một bước của quy trình 5 bước */
+  skipProcessStep(id: ProcessStepId): void;
+  /** Học sinh xác nhận xong một bước (Bước 3 "Hoàn thành đo", Bước 4 "Tiếp tục sang Bước 5") */
+  markProcessStep(id: ProcessStepId): void;
+  /** Lỡ bỏ qua Pre-test (chưa đo lần nào) → mở lại để làm bổ sung */
+  reopenPretest(): void;
   currentStepIndex(): number;
   solveContext(rngSeed?: number): SolveContext;
 }
 
 let toastId = 1;
+
+/** Mã tài khoản dùng làm khóa lưu quy trình (lớp + mã HS; khách dùng chung "khach") */
+function accountIdOf(session: StudentSession | null): string {
+  return session ? `${session.classCode}-${session.studentCode}` : 'khach';
+}
+const browserStore = (): KeyValueStore | null => (typeof localStorage === 'undefined' ? null : localStorage);
 
 function computeSeed(session: StudentSession | null, pluginId: string): number {
   return sessionSeed(session?.studentCode ?? 'KHACH', session?.classCode ?? 'TUDO', pluginId);
@@ -309,6 +325,8 @@ function freshLabState(plugin: LabPluginDef, session: StudentSession | null) {
     params,
     trials: [] as TrialRecord[],
     completedSteps: [] as string[],
+    processSkipped: [] as ProcessStepId[],
+    processMarked: [] as ProcessStepId[],
     ppe: emptyPpe(),
     activeIncidents: [] as string[],
     incidentCount: 0,
@@ -351,7 +369,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   profile: initialProfile,
   lobbyOpen: !initialProfile,
   lobbyTab: 'student',
-  ...freshLabState(BUILTIN_PLUGINS[0], initialSession),
+  ...withSavedProcess(freshLabState(BUILTIN_PLUGINS[0], initialSession), initialSession),
 
   settings: initialSettings,
   splitScreen: false,
@@ -559,7 +577,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     const p = get().plugins.find((x) => x.id === id);
     if (!p) return;
     logAction('load-plugin', id);
-    set({ ...freshLabState(p, get().session), sandboxOn: false, cameraResetNonce: get().cameraResetNonce + 1, sceneNonce: get().sceneNonce + 1 });
+    set({ ...withSavedProcess(freshLabState(p, get().session), get().session), sandboxOn: false, cameraResetNonce: get().cameraResetNonce + 1, sceneNonce: get().sceneNonce + 1 });
   },
   setSession(s) {
     try {
@@ -568,7 +586,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       /* bỏ qua */
     }
     logAction('session', `${s.classCode}/${s.studentCode}`);
-    set({ session: s, ...freshLabState(get().plugin, s), sceneNonce: get().sceneNonce + 1 });
+    set({ session: s, ...withSavedProcess(freshLabState(get().plugin, s), s), sceneNonce: get().sceneNonce + 1 });
   },
   setParam(key, value) {
     const st = get();
@@ -593,7 +611,33 @@ export const useLabStore = create<LabState>((set, get) => ({
     logAction('ppe', `${item}=${ppe[item]}`);
     // Đã đủ bảo hộ → gỡ cảnh báo thiếu bảo hộ
     const enough = get().plugin.ppeRequired.every((k) => ppe[k]);
+    // Lỡ bỏ qua PPE Gate nhưng quay lại đeo đủ TRƯỚC khi đo lần nào → không tính là bỏ qua
+    if (enough && get().trials.length === 0 && get().processSkipped.includes('ppe')) {
+      set({ processSkipped: get().processSkipped.filter((x) => x !== 'ppe') });
+      persistProcess(get());
+    }
     set({ ppe, activeIncidents: enough ? get().activeIncidents.filter((x) => x !== 'ppe-missing') : get().activeIncidents });
+  },
+  skipProcessStep(id) {
+    const st = get();
+    // Bài không yêu cầu bảo hộ: Bước 2 luôn tự hoàn thành, không có gì để bỏ qua
+    if (id === 'ppe' && st.plugin.ppeRequired.length === 0) return;
+    logAction('process-skip', id);
+    if (!st.processSkipped.includes(id)) set({ processSkipped: [...st.processSkipped, id] });
+    persistProcess(get());
+  },
+  markProcessStep(id) {
+    const st = get();
+    logAction('process-done', id);
+    set({ processMarked: st.processMarked.includes(id) ? st.processMarked : [...st.processMarked, id], processSkipped: st.processSkipped.filter((x) => x !== id) });
+    persistProcess(get());
+  },
+  reopenPretest() {
+    const st = get();
+    if (st.trials.length > 0) return;
+    logAction('process-reopen', 'pretest');
+    set({ preSubmitted: false, preAnswers: st.plugin.preQuiz.map(() => -1), processSkipped: st.processSkipped.filter((x) => x !== 'pretest') });
+    persistProcess(get());
   },
   currentStepIndex() {
     const { plugin, completedSteps } = get();
@@ -768,6 +812,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   resetLab() {
     logAction('reset', get().plugin.id);
     set({ ...freshLabState(get().plugin, get().session), cameraResetNonce: get().cameraResetNonce + 1, sceneNonce: get().sceneNonce + 1 });
+    // Làm lại bài = lượt mới: xóa trạng thái bỏ qua / hoàn thành của lượt cũ
+    persistProcess(get());
   },
   jumpToStep(index) {
     const steps = get().plugin.steps.slice(0, Math.max(0, index)).map((s) => s.id);
@@ -791,8 +837,13 @@ export const useLabStore = create<LabState>((set, get) => ({
   submitQuiz(phase) {
     const st = get();
     const answers = phase === 'pre' ? st.preAnswers : st.postAnswers;
-    logAction(answers.every((a) => a < 0) ? 'quiz-skip' : 'quiz', phase);
+    const skip = answers.every((a) => a < 0);
+    logAction(skip ? 'quiz-skip' : 'quiz', phase);
     set(phase === 'pre' ? { preSubmitted: true } : { postSubmitted: true });
+    if (phase === 'pre' && skip && !st.processSkipped.includes('pretest')) {
+      set({ processSkipped: [...st.processSkipped, 'pretest'] });
+      persistProcess(get());
+    }
   },
   setMeniscusError: (e) => set({ meniscusErrorMl: e }),
   markSubmitted: () => set({ submitted: true }),
@@ -801,6 +852,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     // Bài đã đổi thông số (khác phiên bản) → nháp cũ không còn dùng được
     if (d.pluginId !== st.plugin.id || (d.pluginVersion ?? 1) !== st.plugin.version) return false;
     const params = { ...defaultParams(st.plugin), ...d.params };
+    const proc = loadProcess(browserStore(), accountIdOf(st.session), st.plugin.id, d.startedAt);
     const solver = getSolver(st.plugin.solverId);
     let visual = st.visual;
     try {
@@ -818,7 +870,9 @@ export const useLabStore = create<LabState>((set, get) => ({
       conclusion: d.conclusion,
       preAnswers: d.preAnswers,
       postAnswers: d.postAnswers,
-      preSubmitted: d.preAnswers.every((x) => x >= 0),
+      preSubmitted: d.preAnswers.every((x) => x >= 0) || proc.skipped.includes('pretest'),
+      processSkipped: proc.skipped,
+      processMarked: proc.marked,
       startedAt: d.startedAt,
       visual
     });
@@ -953,4 +1007,16 @@ export const useLabStore = create<LabState>((set, get) => ({
 export function hasUnsavedWork(): boolean {
   const s = useLabStore.getState();
   return !s.submitted && (s.trials.length > 0 || s.completedSteps.length > 0);
+}
+
+/** Mở bài / đổi phiên: nối tiếp lượt làm gần nhất của tài khoản ở bài này (giữ các bước đã bỏ qua / hoàn thành) */
+function withSavedProcess<T extends ReturnType<typeof freshLabState>>(fresh: T, session: StudentSession | null): T {
+  const rec = loadLatestProcess(browserStore(), accountIdOf(session), fresh.plugin.id);
+  if (!rec || (!rec.skipped.length && !rec.marked.length)) return fresh;
+  return { ...fresh, startedAt: rec.startedAt, processSkipped: rec.skipped, processMarked: rec.marked, preSubmitted: rec.skipped.includes('pretest') };
+}
+
+/** Ghi trạng thái quy trình 5 bước của lượt làm hiện tại vào localStorage (theo tài khoản + bài) */
+function persistProcess(st: { session: StudentSession | null; plugin: LabPluginDef; startedAt: number; processSkipped: ProcessStepId[]; processMarked: ProcessStepId[] }): void {
+  saveProcess(browserStore(), accountIdOf(st.session), st.plugin.id, { startedAt: st.startedAt, skipped: st.processSkipped, marked: st.processMarked });
 }

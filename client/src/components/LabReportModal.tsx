@@ -26,6 +26,7 @@ import { QuizPanel } from './LabHUD';
 import { TrialTable } from './TrialTable';
 import { ChartGrid } from './DataChart';
 import { printElement } from '../utils/printSheet';
+import { processInputOf, processReportLines } from '../utils/processSteps';
 import type { SubmissionRecord } from '../types/lab';
 
 const LIKERT_QUESTIONS = [
@@ -62,13 +63,13 @@ export default function LabReportModal() {
     }
     const studentValue = parseViNumber(s.studentValue);
     const report = gradeSubmission(
-      { plugin: s.plugin, trials: validTrials(s.plugin, s.trials), studentValue, trueValue, completedSteps: s.completedSteps, ppe: s.ppe, incidentCount: s.incidentCount, conclusion: s.conclusion, meniscusErrorMl: s.meniscusErrorMl },
+      { plugin: s.plugin, trials: validTrials(s.plugin, s.trials), studentValue, trueValue, completedSteps: s.completedSteps, ppe: s.ppe, incidentCount: s.incidentCount, ppeGateSkipped: s.processSkipped.includes('ppe'), conclusion: s.conclusion, meniscusErrorMl: s.meniscusErrorMl },
       dataEstimate
     );
     const pre = gradeQuiz(s.plugin.preQuiz, s.preAnswers);
     const post = gradeQuiz(s.plugin.postQuiz, s.postAnswers);
     return { report, pre, post, dataEstimate };
-  }, [s.plugin, s.trials, s.studentValue, s.completedSteps, s.ppe, s.incidentCount, s.conclusion, s.meniscusErrorMl, s.preAnswers, s.postAnswers, s]);
+  }, [s.plugin, s.trials, s.studentValue, s.completedSteps, s.ppe, s.incidentCount, s.conclusion, s.meniscusErrorMl, s.preAnswers, s.postAnswers, s.processSkipped, s]);
 
   useEffect(() => {
     if (done) return;
@@ -87,6 +88,9 @@ export default function LabReportModal() {
   const session = s.session;
   const check = checkSubmission({ plugin: s.plugin, trials: s.trials, studentValue: s.studentValue, conclusion: s.conclusion, startedAt: s.startedAt, preAnswers: s.preAnswers, ctx: s.solveContext(), sandbox: s.sandboxOn });
   const preSkipped = s.plugin.preQuiz.length > 0 && s.preAnswers.every((a) => a < 0);
+  const postSkipped = s.plugin.postQuiz.length > 0 && s.postSubmitted && s.postAnswers.every((a) => a < 0);
+  // Trạng thái quy trình 5 bước in trung thực trên phiếu (Hoàn thành / Đã bỏ qua / điểm Pre-test, Post-test)
+  const processLines = processReportLines(processInputOf(s), { pre, post, postSkipped, validTrials: check.validCount });
   // Câu trắc nghiệm sau thí nghiệm làm sai: in kèm đáp án đúng và lời giải thích để học sinh tự sửa
   const wrongPost = s.plugin.postQuiz.map((q, i) => ({ q, chosen: s.postAnswers[i] ?? -1 })).filter((x) => x.chosen !== x.q.correctIndex);
 
@@ -213,6 +217,19 @@ export default function LabReportModal() {
           </p>
           <p className="mt-1 whitespace-pre-wrap rounded border border-slate-300 p-2">{s.conclusion || '(Chưa viết kết luận)'}</p>
         </section>
+        <section className="text-sm">
+          <h2 className="font-bold">Quy trình thực hành 5 bước</h2>
+          <table className="mt-1 w-full border-collapse text-xs">
+            <tbody>
+              {processLines.map((l) => (
+                <tr key={l.label} className={l.skipped ? 'bg-amber-50' : ''}>
+                  <td className="w-40 border border-slate-400 p-1 font-semibold">{l.label}</td>
+                  <td className="border border-slate-400 p-1">{l.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
         <section>
           <h2 className="font-bold">
             3. Đánh giá: <span className="text-lab-700">{report.total}/100 — {report.rank}</span>
@@ -236,16 +253,16 @@ export default function LabReportModal() {
             </tbody>
           </table>
           <p className="mt-1 text-sm">
-            Trắc nghiệm trước: <b>{preSkipped ? 'Chưa làm (bỏ qua)' : `${pre.score}/${pre.max}`}</b> → sau: <b>{post.score}/{post.max}</b>
-            {!preSkipped && post.score > pre.score && (
+            Trắc nghiệm trước: <b>{preSkipped ? 'Đã bỏ qua' : `${pre.score}/${pre.max}`}</b> → sau: <b>{postSkipped ? 'Đã bỏ qua' : `${post.score}/${post.max}`}</b>
+            {!preSkipped && !postSkipped && post.score > pre.score && (
               <span className="ml-1 font-semibold">
                 <TrendingUp size={14} className="mr-0.5 inline align-[-2px]" aria-hidden="true" />
                 Tiến bộ!
               </span>
             )}
-            {preSkipped && <span className="block text-xs">Không so sánh tiến bộ vì chưa làm câu hỏi trước thí nghiệm.</span>}
+            {(preSkipped || postSkipped) && <span className="block text-xs">Không so sánh tiến bộ vì đã bỏ qua {preSkipped ? 'Pre-test' : 'Post-test'}.</span>}
           </p>
-          {wrongPost.length > 0 && (
+          {!postSkipped && wrongPost.length > 0 && (
             <div className="mt-1 rounded border border-slate-400 p-2 text-xs">
               <b>Câu trắc nghiệm sau thí nghiệm làm sai ({wrongPost.length}):</b>
               <ol className="list-decimal pl-4">

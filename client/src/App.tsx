@@ -19,7 +19,6 @@ import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { PinGuardModal } from './components/PinGuardModal';
 import { OnboardingTour } from './components/OnboardingTour';
 import { ModeChooser } from './components/ModeChooser';
-import { TeacherHome } from './components/TeacherHome';
 import { KhktDemoOverlay } from './components/KhktDemoOverlay';
 import { DevDebugPanel } from './components/DevDebugPanel';
 import { LabCanvasHost } from './core/LabCanvasHost';
@@ -60,7 +59,6 @@ export default function App() {
   const activeIncidents = useLabStore((s) => s.activeIncidents);
   const ppe = useLabStore((s) => s.ppe);
   const plugin = useLabStore((s) => s.plugin);
-  const isTeacher = useLabStore((s) => s.profile?.role === 'teacher');
   const [glKey, setGlKey] = useState(0);
   const missingPpe = plugin.ppeRequired.filter((k) => !ppe[k]);
   // Cảnh báo bảo hộ chỉ hiện khi thật sự còn thiếu (trừ khi giám khảo giả lập trong chế độ KHKT)
@@ -147,8 +145,7 @@ export default function App() {
           <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0.3 0.7 0 0 0  0 0 0 1 0" />
         </filter>
       </svg>
-      {/* Tách vai trò: giáo viên chỉ thấy Cổng giáo viên; học sinh / khách thấy Phòng Lab (bài tập + tự do) */}
-      {isTeacher ? <TeacherHome /> : <>
+      {/* Phòng Lab chỉ dành cho học sinh / khách — giáo viên có Khu vực riêng (/giao-vien, xem TeacherApp.tsx) */}
       <Navbar />
       <SafetyPpeBar />
       <main className="relative flex min-h-0 flex-1 flex-col landscape:flex-row lg:flex-row">
@@ -191,7 +188,6 @@ export default function App() {
       {modal === 'lessons' && <LessonPicker />}
       {modeChooser && <ModeChooser />}
       {settings.showOnboarding && !modeChooser && <OnboardingTour />}
-      </>}
       <ConfirmDialogModal />
       <PinGuardModal />
 
@@ -209,7 +205,7 @@ export default function App() {
       </Suspense>
 
       {/* Trợ lý AI có Suspense + Error Boundary riêng: lỗi ở đây không được làm sập ứng dụng */}
-      {tutorOpen && !isTeacher && (
+      {tutorOpen && (
         <TutorErrorBoundary onClose={closeTutor}>
           <Suspense fallback={<div className="fixed bottom-4 right-4 z-50 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">Đang mở trợ lý…</div>}>
             <AiTutorDrawer />

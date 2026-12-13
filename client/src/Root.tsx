@@ -3,6 +3,7 @@
  *  Tầng 1 — Sảnh đăng nhập (Lobby): giao diện nhẹ, không tải Three.js/cảnh 3D.
  *  Tầng 2 — Phòng Lab (App): tải lười (React.lazy) chỉ sau khi đã đăng nhập / chọn trải nghiệm nhanh,
  *           hoặc ngay khi tải lại trang nếu localStorage đã có hồ sơ `atomix_user_profile`.
+ *  Khu vực giáo viên (/giao-vien → TeacherApp) tách riêng hoàn toàn: không có Phòng Lab, chỉ có Cổng giáo viên.
  * Áp dụng giao diện Sáng/Tối cho cả hai tầng.
  */
 import { lazy, Suspense, useEffect } from 'react';
@@ -12,10 +13,12 @@ import { Lobby } from './components/Lobby';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { decodeScenario, scenarioCodeFrom } from './utils/sandboxScenario';
 import { warmUpServer } from './services/serverWarmup';
+import { isTeacherPath, TEACHER_PATH } from './utils/teacherArea';
 
 const App = lazy(() => import('./App'));
+const TeacherApp = lazy(() => import('./TeacherApp'));
 
-function LabLoading() {
+function LabLoading({ text = 'Đang mở Phòng Lab…' }: { text?: string }) {
   return (
     <div
       className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-950 text-slate-300"
@@ -25,7 +28,7 @@ function LabLoading() {
         className="h-10 w-10 animate-spin rounded-full border-4 border-[#10B981] border-t-transparent"
         aria-hidden="true"
       />
-      <span className="text-sm">Đang mở Phòng Lab…</span>
+      <span className="text-sm">{text}</span>
     </div>
   );
 }
@@ -52,7 +55,13 @@ function openSharedScenario(): void {
 
 export default function Root() {
   const lobby = useLabStore((s) => s.lobbyOpen);
+  const isTeacher = useLabStore((s) => s.profile?.role === 'teacher');
+  const teacherArea = isTeacherPath(window.location.pathname);
   const light = useIsLight();
+  // Tài khoản giáo viên mở trang học sinh → chuyển sang Khu vực giáo viên (hai khu vực tách riêng)
+  useEffect(() => {
+    if (isTeacher && !teacherArea) window.location.replace(TEACHER_PATH);
+  }, [isTeacher, teacherArea]);
   useEffect(() => {
     // Đánh thức máy chủ AI ngay từ Sảnh, trong lúc em đăng nhập
     warmUpServer();
@@ -65,6 +74,14 @@ export default function Root() {
     document.documentElement.style.colorScheme = light ? 'light' : 'dark';
   }, [light]);
 
+  if (teacherArea) {
+    return (
+      <Suspense fallback={<LabLoading text="Đang mở Khu vực giáo viên…" />}>
+        <TeacherApp />
+      </Suspense>
+    );
+  }
+  if (isTeacher) return <LabLoading text="Đang chuyển sang Khu vực giáo viên…" />;
   if (lobby) {
     return (
       <>

@@ -6,7 +6,7 @@
  *  - KHKT: so sánh lớp thực nghiệm 10T1 với đối chứng 10T2 — t-test Welch, Cohen's d, biểu đồ cột SVG.
  *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON, quản lý nội dung.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BarChart3, Check, Database, KeyRound, Download, FileJson, FilePlus2, ImagePlus, PencilRuler, QrCode, RefreshCw, Trash2, TriangleAlert, Upload, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
@@ -59,7 +59,7 @@ function BarChart({ data, max, unit }: { data: Array<{ label: string; value: num
   );
 }
 
-export default function TeacherPortal() {
+export default function TeacherPortal({ page }: { page?: boolean }) {
   const plugins = useLabStore((s) => s.plugins);
   const [tab, setTab] = useState<Tab>('overview');
   const [rows, setRows] = useState<SubmissionRecord[]>([]);
@@ -318,7 +318,7 @@ export default function TeacherPortal() {
   ];
 
   return (
-    <ModalShell title="Cổng giáo viên" onClose={() => st().closeModal()} wide icon={<Users size={18} />}>
+    <PortalFrame page={page} onClose={() => st().closeModal()}>
       {defaultPin && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-amber-500 bg-amber-900/40 p-2 text-sm text-amber-100" role="alert">
           <KeyRound size={18} className="shrink-0" aria-hidden="true" />
@@ -526,6 +526,16 @@ export default function TeacherPortal() {
           <button className="btn-danger justify-start sm:col-span-2" onClick={clearAll}><Trash2 size={16} /> Xóa toàn bộ bài nộp trên máy này</button>
         </div>
       )}
+    </PortalFrame>
+  );
+}
+
+/** Khung chứa: toàn trang trong Khu vực giáo viên (/giao-vien), hoặc hộp thoại như trước */
+function PortalFrame({ page, onClose, children }: { page?: boolean; onClose: () => void; children: ReactNode }) {
+  if (page) return <section className="mx-auto w-full max-w-6xl p-3 sm:p-5" aria-label="Cổng giáo viên">{children}</section>;
+  return (
+    <ModalShell title="Cổng giáo viên" onClose={onClose} wide icon={<Users size={18} />}>
+      {children}
     </ModalShell>
   );
 }

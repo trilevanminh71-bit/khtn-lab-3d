@@ -1,17 +1,18 @@
 /**
- * TeacherApp.tsx — KHU VỰC GIÁO VIÊN tách riêng hoàn toàn (đường dẫn /giao-vien), không tải cảnh 3D / Phòng Lab.
+ * TeacherApp.tsx — KHU VỰC GIÁO VIÊN tách riêng hoàn toàn, không tải cảnh 3D / Phòng Lab. Hiện ngay tại
+ * trang chính khi tài khoản giáo viên đăng nhập (tab "Giáo viên" của sảnh), hoặc khi mở thẳng /giao-vien.
  * Đầu vào: hồ sơ + phiên mở khóa PIN trong store. Đầu ra:
  *  - Chưa đăng nhập (hoặc hết phiên 30 phút): trang đăng nhập giáo viên (tên + mã PIN hiện hành, kiểm bằng SHA-256).
  *  - Đã đăng nhập: Cổng giáo viên hiển thị TOÀN TRANG (Tổng quan lớp, Ngộ nhận, Tăng trưởng Pre/Post, KHKT, Quản lý)
  *    cùng các công cụ đi kèm: Thu bài QR, CMS sửa đề, Tạo bài mới, Ảnh tiêu bản, Cài đặt (đổi PIN).
- * Học sinh không thấy khu vực này trong Phòng Lab; tài khoản giáo viên mở "/" sẽ được đưa về đây.
+ * Học sinh không thấy khu vực này trong Phòng Lab.
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { FlaskConical, GraduationCap, LogOut, Moon, Sun } from 'lucide-react';
 import { useLabStore } from './store/useLabStore';
 import { useIsLight } from './utils/theme';
 import { APP_CONFIG } from './config/appConfig';
-import { STUDENT_PATH } from './utils/teacherArea';
+import { isTeacherPath, STUDENT_PATH } from './utils/teacherArea';
 import { TeacherForm } from './components/LoginForms';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { PinGuardModal } from './components/PinGuardModal';
@@ -22,6 +23,12 @@ const CmsEditorModal = lazy(() => import('./components/CmsEditorModal'));
 const NoCodeLessonWizard = lazy(() => import('./components/NoCodeLessonWizard'));
 const AssetOverrideModal = lazy(() => import('./components/AssetOverrideModal'));
 const SettingsModal = lazy(() => import('./components/SettingsModal'));
+
+/** Sang sảnh học sinh: thoát hồ sơ giáo viên (nếu có) rồi về trang chính */
+function toStudentArea(): void {
+  if (useLabStore.getState().profile?.role === 'teacher') useLabStore.getState().logout();
+  if (isTeacherPath(window.location.pathname)) window.location.assign(STUDENT_PATH);
+}
 
 const TOAST_STYLE = { info: 'border-sky-500', success: 'border-ok', warning: 'border-amber-400', danger: 'border-danger' } as const;
 const st = useLabStore.getState;
@@ -47,7 +54,11 @@ export default function TeacherApp() {
   const name = profile?.role === 'teacher' ? profile.name : '';
 
   useEffect(() => {
+    const prev = document.title;
     document.title = `Khu vực giáo viên — ${APP_CONFIG.appName}`;
+    return () => {
+      document.title = prev;
+    };
   }, []);
 
   return (
@@ -91,9 +102,9 @@ export default function TeacherApp() {
                 <p className="mt-4 text-center text-xs text-slate-500">
                   <FlaskConical size={13} className="mr-1 inline align-[-2px]" aria-hidden="true" />
                   Học sinh vào Phòng Lab tại{' '}
-                  <a className="text-emerald-500 underline underline-offset-2" href={STUDENT_PATH}>
+                  <button type="button" className="text-emerald-500 underline underline-offset-2" onClick={toStudentArea}>
                     trang học sinh
-                  </a>
+                  </button>
                   .
                 </p>
               </div>

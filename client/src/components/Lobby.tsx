@@ -1,16 +1,22 @@
 /**
  * components/Lobby.tsx — Tầng 1: Sảnh đăng nhập ngoài Phòng Lab (toàn màn hình, KHÔNG tải cảnh 3D → vào trang rất nhanh).
  *  - Cột trái: giới thiệu Atomix 3D, 3 điểm nổi bật, nút Sáng/Tối.
- *  - Cột phải: thẻ đăng nhập HỌC SINH (components/LoginForms.tsx). Giáo viên có khu vực riêng ở /giao-vien
- *    (TeacherApp) — sảnh học sinh KHÔNG có lối vào hay đường link nào tới khu vực đó.
+ *  - Cột phải: thẻ đăng nhập 2 tab Học sinh / Giáo viên (components/LoginForms.tsx), cùng một địa chỉ trang chính.
+ *    Học sinh → Phòng Lab (Làm bài tập + Thí nghiệm tự do). Giáo viên (đúng PIN) → Khu vực giáo viên riêng
+ *    (TeacherApp: chỉ có Cổng giáo viên, không có Phòng Lab). Trong Phòng Lab học sinh không có lối vào Cổng giáo viên.
  *  - Đã có phiên (bấm "Ra sảnh" từ trong Lab): hiện thẻ "Quay lại Phòng Lab" và "Đăng xuất".
  */
-import { BookOpenCheck, Bot, CloudOff, DoorOpen, LoaderCircle, FlaskConical, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
+import { BookOpenCheck, Bot, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { profileBadge } from '../utils/userProfile';
-import { StudentForm } from './LoginForms';
+import { StudentForm, TeacherForm } from './LoginForms';
 const st = useLabStore.getState;
+
+const ROLE_TABS = [
+  { key: 'student' as const, label: 'Học sinh', Icon: UserRound, on: 'border-[#10B981] bg-[#10B981]/15 text-emerald-500' },
+  { key: 'teacher' as const, label: 'Giáo viên', Icon: GraduationCap, on: 'border-[#3B82F6] bg-[#3B82F6]/15 text-blue-500' }
+];
 
 const HIGHLIGHTS = [
   {
@@ -53,6 +59,7 @@ function ServerPill() {
 }
 
 export function Lobby() {
+  const tab = useLabStore((s) => s.lobbyTab);
   const profile = useLabStore((s) => s.profile);
   const light = useIsLight();
 
@@ -135,7 +142,7 @@ export function Lobby() {
           <div className="h-1.5 bg-gradient-to-r from-[#10B981] to-[#3B82F6]" aria-hidden="true" />
           <div className="p-4 sm:p-6">
             <h2 className="text-lg font-bold">Bước vào Phòng Lab</h2>
-            <p className="mb-2 text-xs text-slate-400">Nhập họ tên và lớp của em để bắt đầu.</p>
+            <p className="mb-2 text-xs text-slate-400">Chọn vai trò để bắt đầu.</p>
             <ServerPill />
 
             {profile && (
@@ -157,10 +164,24 @@ export function Lobby() {
               </div>
             )}
 
-            <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-500">
-              <UserRound size={17} /> Học sinh
-            </p>
-            <StudentForm />
+            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 p-1" role="tablist" aria-label="Vai trò">
+              {ROLE_TABS.map(({ key, label, Icon, on }) => (
+                <button
+                  key={key}
+                  role="tab"
+                  id={`lobby-tab-${key}`}
+                  aria-selected={tab === key}
+                  aria-controls={`lobby-panel-${key}`}
+                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition ${tab === key ? on : 'border-transparent text-slate-400 hover:bg-slate-800'}`}
+                  onClick={() => useLabStore.setState({ lobbyTab: key })}
+                >
+                  <Icon size={17} /> {label}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" id={`lobby-panel-${tab}`} aria-labelledby={`lobby-tab-${tab}`}>
+              {tab === 'student' ? <StudentForm key="s" /> : <TeacherForm key="t" />}
+            </div>
           </div>
         </section>
       </main>

@@ -3,7 +3,8 @@
  *  Tầng 1 — Sảnh đăng nhập (Lobby): giao diện nhẹ, không tải Three.js/cảnh 3D.
  *  Tầng 2 — Phòng Lab (App): tải lười (React.lazy) chỉ sau khi đã đăng nhập / chọn trải nghiệm nhanh,
  *           hoặc ngay khi tải lại trang nếu localStorage đã có hồ sơ `atomix_user_profile`.
- *  Khu vực giáo viên (/giao-vien → TeacherApp) tách riêng hoàn toàn: không có Phòng Lab, chỉ có Cổng giáo viên.
+ *  Khu vực giáo viên (TeacherApp) tách riêng hoàn toàn: không có Phòng Lab, chỉ có Cổng giáo viên. Vào từ tab
+ *  "Giáo viên" của sảnh trang chính (cùng địa chỉ) hoặc mở thẳng /giao-vien.
  * Áp dụng giao diện Sáng/Tối cho cả hai tầng.
  */
 import { lazy, Suspense, useEffect } from 'react';
@@ -13,7 +14,7 @@ import { Lobby } from './components/Lobby';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { decodeScenario, scenarioCodeFrom } from './utils/sandboxScenario';
 import { warmUpServer } from './services/serverWarmup';
-import { isTeacherPath, TEACHER_PATH } from './utils/teacherArea';
+import { isTeacherPath } from './utils/teacherArea';
 
 const App = lazy(() => import('./App'));
 const TeacherApp = lazy(() => import('./TeacherApp'));
@@ -58,10 +59,6 @@ export default function Root() {
   const isTeacher = useLabStore((s) => s.profile?.role === 'teacher');
   const teacherArea = isTeacherPath(window.location.pathname);
   const light = useIsLight();
-  // Tài khoản giáo viên mở trang học sinh → chuyển sang Khu vực giáo viên (hai khu vực tách riêng)
-  useEffect(() => {
-    if (isTeacher && !teacherArea) window.location.replace(TEACHER_PATH);
-  }, [isTeacher, teacherArea]);
   useEffect(() => {
     // Đánh thức máy chủ AI ngay từ Sảnh, trong lúc em đăng nhập
     warmUpServer();
@@ -74,14 +71,15 @@ export default function Root() {
     document.documentElement.style.colorScheme = light ? 'light' : 'dark';
   }, [light]);
 
-  if (teacherArea) {
+  // Giáo viên (đăng nhập ở tab "Giáo viên" của sảnh, hoặc mở /giao-vien) → Khu vực giáo viên ngay tại địa chỉ hiện tại;
+  // không bao giờ thấy Phòng Lab của học sinh.
+  if (teacherArea || isTeacher) {
     return (
       <Suspense fallback={<LabLoading text="Đang mở Khu vực giáo viên…" />}>
         <TeacherApp />
       </Suspense>
     );
   }
-  if (isTeacher) return <LabLoading text="Đang chuyển sang Khu vực giáo viên…" />;
   if (lobby) {
     return (
       <>

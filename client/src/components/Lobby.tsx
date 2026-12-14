@@ -10,6 +10,7 @@ import { Bot, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, Log
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { profileBadge } from '../utils/userProfile';
+import { LabIllustration } from './LabIllustration';
 import { StudentForm, TeacherForm } from './LoginForms';
 const st = useLabStore.getState;
 
@@ -99,6 +100,7 @@ export function Lobby() {
               <li key={fact}>{fact}</li>
             ))}
           </ul>
+          <LabIllustration className="mt-8 hidden w-full max-w-xl sm:block" />
         </section>
 
         {/* Cột phải: thẻ đăng nhập */}

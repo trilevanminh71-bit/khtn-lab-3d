@@ -22,6 +22,8 @@ export interface StudentProfile {
 export interface TeacherProfile {
   role: 'teacher';
   name: string;
+  /** Trống = quản trị; có giá trị = tài khoản giáo viên (utils/teachers.ts) */
+  teacherId?: string;
   savedAt: number;
 }
 
@@ -92,8 +94,8 @@ export function buildStudentProfile(name: string, classCode: string, code: strin
   };
 }
 
-export function buildTeacherProfile(name: string, now = Date.now()): TeacherProfile {
-  return { role: 'teacher', name: normalizeName(name).slice(0, 40) || 'Giáo viên', savedAt: now };
+export function buildTeacherProfile(name: string, now = Date.now(), teacherId?: string): TeacherProfile {
+  return { role: 'teacher', name: normalizeName(name).slice(0, 40) || 'Giáo viên', savedAt: now, ...(teacherId ? { teacherId } : {}) };
 }
 
 function isProfile(v: unknown): v is UserProfile {

@@ -1,13 +1,14 @@
 /**
- * components/TeacherPortal.tsx — Cổng giáo viên (bảo vệ bằng PIN):
- *  - Tổng quan đa lớp: bảng bài nộp, lọc theo lớp/bài; Thu bài QR; Đồng bộ LAN từ máy chủ lớp.
+ * components/TeacherPortal.tsx — Cổng giáo viên (bảo vệ bằng PIN), 3 tab: Lớp của tôi · Phân tích · Công cụ.
+ *  - Giáo viên chỉ thấy bài đúng môn, đúng lớp mình phụ trách (utils/teachers); quản trị thấy tất cả.
+ *  - Lớp của tôi: thẻ Môn → Lớp, bảng bài nộp, tìm học sinh; Thu bài QR; Đồng bộ LAN; Xuất Excel (CSV).
  *  - Ngộ nhận khoa học phổ biến của lớp + gợi ý khắc phục.
  *  - Tăng trưởng Pre/Post: % đúng trước/sau và hệ số Hake g trung bình.
  *  - KHKT: so sánh lớp thực nghiệm 10T1 với đối chứng 10T2 — t-test Welch, Cohen's d, biểu đồ cột SVG.
  *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON, quản lý nội dung.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, Check, Database, KeyRound, Download, FileJson, FilePlus2, ImagePlus, PencilRuler, QrCode, RefreshCw, Trash2, TriangleAlert, Upload, Users } from 'lucide-react';
+import { BarChart3, Check, Database, KeyRound, Download, FilePlus2, ImagePlus, PencilRuler, QrCode, RefreshCw, Trash2, TriangleAlert, Upload, Users, Wrench } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
 import { audit, db } from '../offline/db';
@@ -20,8 +21,16 @@ import { ModalShell } from './ModalShell';
 import type { SubmissionRecord } from '../types/lab';
 import { flagLabel, FLAG_LABELS } from '../utils/integrityFlags';
 import { IntegrityPanel, type RejectedRow } from './IntegrityPanel';
+import { ClassCards } from './ClassCards';
+import { MyPinForm, TeacherAccounts } from './TeacherAccounts';
+import { classCards, inTeacherScope, loadTeachers, matchStudent, SUBJECT_LABEL, type SubjectOf } from '../utils/teachers';
+import type { SubjectId } from '../types/lab';
 
-type Tab = 'overview' | 'misconceptions' | 'growth' | 'khkt' | 'manage';
+type Tab = 'classes' | 'analysis' | 'tools';
+type Analysis = 'misconceptions' | 'growth' | 'khkt';
+
+/** Sai số ≥ 999 nghĩa là chưa đo được */
+const errorText = (v: number): string => (v >= 999 ? '—' : fmtVi(v, 1));
 
 /** Tạo nội dung CSV có BOM UTF-8 để Excel hiển thị đúng tiếng Việt */
 export function toCsv(rows: Array<Array<string | number>>): string {
@@ -61,8 +70,19 @@ function BarChart({ data, max, unit }: { data: Array<{ label: string; value: num
 
 export default function TeacherPortal({ page }: { page?: boolean }) {
   const plugins = useLabStore((s) => s.plugins);
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>('classes');
+  const [analysis, setAnalysis] = useState<Analysis>('misconceptions');
   const [rows, setRows] = useState<SubmissionRecord[]>([]);
+  const [teachers, setTeachers] = useState(loadTeachers);
+  const myId = useLabStore((s) => (s.profile?.role === 'teacher' ? s.profile.teacherId : undefined));
+  const me = teachers.find((t) => t.id === myId);
+  const isAdmin = !myId;
+  /** Quản trị chọn xem theo một giáo viên; '' = tất cả */
+  const [viewAs, setViewAs] = useState('');
+  const teacher = me ?? teachers.find((t) => t.id === viewAs) ?? null;
+  const [subject, setSubject] = useState<SubjectId | null>(null);
+  const [query, setQuery] = useState('');
+  const modal = useLabStore((s) => s.modal);
   const [cls, setCls] = useState('Tất cả');
   const [pluginFilter, setPluginFilter] = useState('Tất cả');
   const [msg, setMsg] = useState('');
@@ -83,21 +103,44 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       setMsg('Không đọc được IndexedDB (trình duyệt đang chặn bộ nhớ).');
     }
   };
+  // Đọc lại sau khi đóng hộp thoại (vừa thu bài QR, sửa đề…)
   useEffect(() => {
     void refresh();
-  }, []);
+  }, [modal]);
 
-  const classes = useMemo(() => ['Tất cả', ...new Set(rows.map((r) => r.classCode))].sort(), [rows]);
+  const subjectOf: SubjectOf = (id) => plugins.find((p) => p.id === id)?.subject;
+  const myPlugins = teacher ? plugins.filter((p) => teacher.subjects.includes(p.subject)) : plugins;
+  /** Mọi bài nộp trong phạm vi của giáo viên đang xem */
+  const mine = useMemo(() => rows.filter((r) => inTeacherScope(r, teacher, subjectOf)), [rows, teacher, plugins]);
+  const groups = classCards(rows.filter((r) => r.source !== 'seed'), teacher, subjectOf);
+
+  const classes = useMemo(() => ['Tất cả', ...[...new Set([...(teacher?.classes ?? []), ...mine.map((r) => r.classCode)])].sort()], [mine, teacher]);
   const isFlagged = (r: SubmissionRecord): boolean => (r.flags?.length ?? 0) > 0 || (r.serverRejected?.length ?? 0) > 0;
-  const inScope = (r: SubmissionRecord): boolean => (cls === 'Tất cả' || r.classCode === cls) && (pluginFilter === 'Tất cả' || r.pluginId === pluginFilter);
+  const matchFilters = (classCode: string, pluginId: string): boolean =>
+    (cls === 'Tất cả' || classCode === cls) && (pluginFilter === 'Tất cả' || pluginId === pluginFilter) && (!subject || subjectOf(pluginId) === subject);
+  const inScope = (r: SubmissionRecord): boolean => matchFilters(r.classCode, r.pluginId);
   // Bảng hiển thị: bài mẫu chỉ hiện khi giáo viên bật "Hiện bài mẫu"
-  const filtered = rows.filter((r) => inScope(r) && (showSeed || r.source !== 'seed') && (!onlyFlagged || isFlagged(r)));
+  const filtered = mine.filter((r) => inScope(r) && matchStudent(r, query) && (showSeed || r.source !== 'seed') && (!onlyFlagged || isFlagged(r)));
   // Số liệu THẬT dùng cho thống kê: không gồm bài mẫu và bài bị máy chủ từ chối
-  const real = rows.filter((r) => inScope(r) && r.source !== 'seed' && !(r.serverRejected?.length));
-  const seedCount = rows.filter((r) => inScope(r) && r.source === 'seed').length;
-  const localRejectedCount = rows.filter((r) => inScope(r) && r.source !== 'seed' && (r.serverRejected?.length ?? 0) > 0).length;
+  const real = mine.filter((r) => inScope(r) && r.source !== 'seed' && !(r.serverRejected?.length));
+  const seedCount = mine.filter((r) => inScope(r) && r.source === 'seed').length;
+  const localRejectedCount = mine.filter((r) => inScope(r) && r.source !== 'seed' && (r.serverRejected?.length ?? 0) > 0).length;
   const flaggedCount = real.filter(isFlagged).length;
+  const measured = real.map((r) => r.relErrorPercent).filter((x) => x < 999);
   const pName = (id: string): string => plugins.find((p) => p.id === id)?.shortTitle ?? id;
+
+  const clearFilters = (): void => {
+    setCls('Tất cả');
+    setPluginFilter('Tất cả');
+    setSubject(null);
+    setQuery('');
+  };
+  const pickCard = (s: SubjectId, c: string): void => {
+    const same = subject === s && cls === c;
+    setSubject(same ? null : s);
+    setCls(same ? 'Tất cả' : c);
+    setPluginFilter('Tất cả');
+  };
 
   const exportCsv = (): void => {
     const data: Array<Array<string | number>> = [['Lớp', 'Mã HS', 'Họ tên', 'Bài', 'Điểm', 'Trước (đúng/tổng)', 'Sau (đúng/tổng)', 'Hệ số Hake g', 'Sai số (%)', 'Thời gian (phút)', 'Ngộ nhận', 'Khảo sát TB', 'Nguồn', 'Ngày nộp', 'Kiểm tra của máy chủ']];
@@ -111,7 +154,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         `${r.preScore}/${r.preMax}`,
         `${r.postScore}/${r.postMax}`,
         fmtVi(normalizedGain(r.preScore, r.postScore, r.postMax), 2),
-        fmtVi(r.relErrorPercent, 1),
+        errorText(r.relErrorPercent),
         fmtVi(r.durationSec / 60, 1),
         r.misconceptions.map((m) => getMisconception(m)?.title ?? m).join(' | '),
         r.likert.length ? fmtVi(mean(r.likert), 2) : '',
@@ -129,7 +172,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
     try {
       // Lớp chỉ có bài mẫu không cần hỏi máy chủ
       const realClasses = [...new Set(rows.filter((r) => r.source !== 'seed').map((r) => r.classCode))];
-      const targets = cls === 'Tất cả' ? realClasses : [cls];
+      const targets = cls !== 'Tất cả' ? [cls] : teacher?.classes.length ? teacher.classes : realClasses;
       if (targets.length === 0) throw new Error('Chưa có mã lớp của học sinh thật — hãy chọn lớp hoặc thu bài trước.');
       let added = 0;
       let flagged = 0;
@@ -271,7 +314,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   // Tăng trưởng theo lớp
   const growth = useMemo(() => {
     const by = new Map<string, SubmissionRecord[]>();
-    for (const r of rows) if (r.source !== 'seed' && !r.serverRejected?.length) by.set(r.classCode, [...(by.get(r.classCode) ?? []), r]);
+    for (const r of real) by.set(r.classCode, [...(by.get(r.classCode) ?? []), r]);
     return [...by.entries()].map(([c, list]) => {
       const valid = list.filter((r) => r.postMax > 0);
       return {
@@ -283,11 +326,11 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         score: mean(list.map((r) => r.score))
       };
     });
-  }, [rows]);
+  }, [real]);
 
   // KHKT: 10T1 (thực nghiệm) vs 10T2 (đối chứng)
   const khkt = useMemo(() => {
-    const pick = (code: string, seed: boolean): SubmissionRecord[] => rows.filter((r) => r.classCode === code && r.postMax > 0 && (r.source === 'seed') === seed && !r.serverRejected?.length);
+    const pick = (code: string, seed: boolean): SubmissionRecord[] => mine.filter((r) => r.classCode === code && r.postMax > 0 && (r.source === 'seed') === seed && !r.serverRejected?.length);
     const realA = pick('10T1', false);
     const realB = pick('10T2', false);
     const useSeed = realA.length < 3 || realB.length < 3;
@@ -307,19 +350,23 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       likert: { a: mean(a.flatMap((r) => r.likert)), b: mean(b.flatMap((r) => r.likert)) },
       seeded: useSeed
     };
-  }, [rows]);
+  }, [mine]);
 
   const TABS: Array<[Tab, string, typeof Users]> = [
-    ['overview', 'Tổng quan lớp', Users],
-    ['misconceptions', 'Ngộ nhận', PencilRuler],
-    ['growth', 'Tăng trưởng Pre/Post', BarChart3],
-    ['khkt', 'Số liệu KHKT', Database],
-    ['manage', 'Quản lý', FileJson]
+    ['classes', isAdmin ? 'Lớp học' : 'Lớp của tôi', Users],
+    ['analysis', 'Phân tích', BarChart3],
+    ['tools', 'Công cụ', Wrench]
   ];
+  const ANALYSES: Array<[Analysis, string, typeof Users]> = [
+    ['misconceptions', 'Ngộ nhận', PencilRuler],
+    ['growth', 'Tiến bộ trước/sau', BarChart3],
+    ['khkt', 'Số liệu KHKT', Database]
+  ];
+  const showFilters = tab === 'classes' || (tab === 'analysis' && analysis !== 'khkt');
 
   return (
     <PortalFrame page={page} onClose={() => st().closeModal()}>
-      {defaultPin && (
+      {isAdmin && defaultPin && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-amber-500 bg-amber-900/40 p-2 text-sm text-amber-100" role="alert">
           <KeyRound size={18} className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
@@ -330,42 +377,70 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
           </button>
         </div>
       )}
-      <div className="mb-3 flex flex-wrap gap-1">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         {TABS.map(([k, label, Icon]) => (
-          <button key={k} className={`btn text-xs ${tab === k ? 'border-lab-400 bg-lab-700' : ''}`} onClick={() => setTab(k)}>
-            <Icon size={14} /> {label}
+          <button key={k} className={`btn min-h-[44px] ${tab === k ? 'border-lab-400 bg-lab-700' : ''}`} aria-pressed={tab === k} onClick={() => setTab(k)}>
+            <Icon size={16} /> {label}
           </button>
         ))}
+        {isAdmin && teachers.length > 0 && tab !== 'tools' && (
+          <select className="input ml-auto w-auto" value={viewAs} onChange={(e) => { setViewAs(e.target.value); clearFilters(); }} aria-label="Xem theo giáo viên">
+            <option value="">Tất cả giáo viên</option>
+            {teachers.map((t) => <option key={t.id} value={t.id}>{t.name} — {t.subjects.map((x) => SUBJECT_LABEL[x]).join(', ')}</option>)}
+          </select>
+        )}
       </div>
       {msg && <p className="mb-2 rounded bg-slate-800 p-2 text-sm text-amber-200">{msg}</p>}
 
-      {tab !== 'manage' && tab !== 'khkt' && (
-        <div className="mb-2 flex flex-wrap gap-2">
+      {tab === 'analysis' && (
+        <div className="mb-2 flex flex-wrap gap-1">
+          {ANALYSES.map(([k, label, Icon]) => (
+            <button key={k} className={`btn text-xs ${analysis === k ? 'border-lab-400 bg-lab-700' : ''}`} aria-pressed={analysis === k} onClick={() => setAnalysis(k)}>
+              <Icon size={14} /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab === 'classes' && (
+        <>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <button className="btn-primary min-h-[44px]" onClick={() => st().openModal('scanner')}><QrCode size={16} /> Thu bài QR</button>
+            <button className="btn min-h-[44px]" onClick={() => void syncLan()}><RefreshCw size={16} /> Đồng bộ LAN</button>
+            <button className="btn min-h-[44px]" onClick={exportCsv} disabled={filtered.length === 0}><Download size={16} /> Xuất Excel (CSV)</button>
+          </div>
+          <ClassCards groups={groups} selected={{ subject, classCode: cls }} onPick={pickCard} />
+        </>
+      )}
+
+      {showFilters && (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          {tab === 'classes' && <input className="input w-auto" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tên hoặc mã HS" aria-label="Tìm học sinh" />}
           <select className="input w-auto" value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Lọc theo lớp">
             {classes.map((c) => <option key={c} value={c}>{c === 'Tất cả' ? 'Tất cả lớp' : `Lớp ${c}`}</option>)}
           </select>
-          <select className="input w-auto" value={pluginFilter} onChange={(e) => setPluginFilter(e.target.value)} aria-label="Lọc theo bài">
-            <option value="Tất cả">Tất cả bài</option>
-            {plugins.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+          <select className="input w-auto max-w-full" value={pluginFilter} onChange={(e) => setPluginFilter(e.target.value)} aria-label="Lọc theo bài">
+            <option value="Tất cả">{subject ? `Tất cả bài ${SUBJECT_LABEL[subject]}` : 'Tất cả bài'}</option>
+            {myPlugins.filter((p) => !subject || p.subject === subject).map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
           </select>
-          <button className="btn" onClick={() => st().openModal('scanner')}><QrCode size={16} /> Thu bài QR</button>
-          <button className="btn" onClick={() => void syncLan()}><RefreshCw size={16} /> Đồng bộ LAN</button>
-          <button className="btn" onClick={exportCsv} disabled={filtered.length === 0}><Download size={16} /> Xuất CSV</button>
-          <label className="flex items-center gap-1.5 text-sm" title="Chỉ hiện bài có cờ nghi vấn hoặc bị máy chủ từ chối">
-            <input type="checkbox" className="h-4 w-4" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> Chỉ bài nghi vấn
-          </label>
-          {seedCount > 0 && (
+          {tab === 'classes' && (
+            <label className="flex items-center gap-1.5 text-sm" title="Chỉ hiện bài có cờ nghi vấn hoặc bị máy chủ từ chối">
+              <input type="checkbox" className="h-4 w-4" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> Chỉ bài nghi vấn
+            </label>
+          )}
+          {tab === 'classes' && seedCount > 0 && (
             <label className="flex items-center gap-1.5 text-sm" title="Bài mẫu chỉ để xem thử, không bao giờ tính vào thống kê">
               <input type="checkbox" className="h-4 w-4" checked={showSeed} onChange={(e) => setShowSeed(e.target.checked)} /> Hiện {seedCount} bài mẫu
             </label>
           )}
+          {(cls !== 'Tất cả' || pluginFilter !== 'Tất cả' || subject || query) && <button className="btn text-xs" onClick={clearFilters}>Bỏ lọc</button>}
         </div>
       )}
 
-      {tab === 'overview' && (
+      {tab === 'classes' && (
         <div className="overflow-x-auto">
           <p className="mb-1 text-xs text-slate-400">
-            {real.length} bài thật · điểm TB {real.length ? fmtVi(mean(real.map((r) => r.score)), 1) : '—'} · sai số TB {real.length ? `${fmtVi(mean(real.map((r) => r.relErrorPercent).filter((x) => x < 999)), 1)}%` : '—'}
+            {real.length} bài thật · điểm TB {real.length ? fmtVi(mean(real.map((r) => r.score)), 1) : '—'} · sai số TB {measured.length ? `${fmtVi(mean(measured), 1)}%` : '—'}
             {flaggedCount > 0 && <span className="text-warn"> · <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{flaggedCount} bài nghi vấn (vẫn tính, cần xem lại)</span>}
             {(seedCount > 0 || localRejectedCount > 0) && (
               <span className="text-slate-500">
@@ -375,8 +450,8 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
             {serverChecks === false && <span className="block text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Máy chủ lớp đang chạy bản cũ: chưa có cờ nghi vấn / bài bị từ chối. Cập nhật mã và khởi động lại máy chủ.</span>}
           </p>
           {showSeed && seedCount > 0 && <p className="mb-1 rounded border border-amber-500 bg-amber-900/30 p-1.5 text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Đang hiện DỮ LIỆU MẪU (nhãn “Mẫu”) chỉ để xem — không tính vào điểm trung bình, ngộ nhận và tăng trưởng của lớp.</p>}
-          <IntegrityPanel rejected={rejected.filter((x) => (cls === 'Tất cả' || x.classCode === cls) && (pluginFilter === 'Tất cả' || x.pluginId === pluginFilter))} pName={pName} eventsUid={eventsUid} onCloseEvents={() => setEventsUid(null)} />
-          <table className="w-full text-xs">
+          <IntegrityPanel rejected={rejected.filter((x) => inTeacherScope(x, teacher, subjectOf) && matchFilters(x.classCode, x.pluginId))} pName={pName} eventsUid={eventsUid} onCloseEvents={() => setEventsUid(null)} />
+          <table className="w-full whitespace-nowrap text-xs">
             <thead>
               <tr className="border-b border-slate-700 text-left text-slate-400">
                 <th className="p-1">Lớp</th><th className="p-1">Mã HS</th><th className="p-1">Họ tên</th><th className="p-1">Bài</th><th className="p-1">Điểm</th><th className="p-1">Trước→Sau</th><th className="p-1">Sai số</th><th className="p-1">Nguồn</th><th className="p-1">Ngày</th><th className="p-1">Kiểm tra</th>
@@ -391,7 +466,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                   <td className="p-1">{pName(r.pluginId)}</td>
                   <td className={`p-1 font-bold ${r.score >= 75 ? 'text-ok' : r.score < 50 ? 'text-danger' : ''}`}>{r.score}</td>
                   <td className="p-1">{r.preScore}/{r.preMax} → {r.postScore}/{r.postMax}</td>
-                  <td className="p-1">{fmtVi(r.relErrorPercent, 1)}%</td>
+                  <td className="p-1">{r.relErrorPercent >= 999 ? '—' : `${fmtVi(r.relErrorPercent, 1)}%`}</td>
                   <td className="p-1">{{ local: 'Máy này', qr: 'QR', lan: 'LAN', seed: 'Mẫu' }[r.source]}</td>
                   <td className="p-1">{new Date(r.createdAt).toLocaleDateString('vi-VN')}</td>
                   <td className="p-1">
@@ -415,11 +490,11 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
             </tbody>
           </table>
           {filtered.length === 0 && seedCount > 0 && !showSeed && <p className="p-3 text-sm text-slate-400">Chưa có bài của học sinh thật. Có {seedCount} bài mẫu — tick “Hiện bài mẫu” để xem.</p>}
-          {filtered.length === 0 && seedCount === 0 && <p className="p-3 text-sm text-slate-400">Chưa có bài nộp. Dùng “Thu bài QR”, “Đồng bộ LAN”, hoặc nạp dữ liệu mẫu ở tab Số liệu KHKT.</p>}
+          {filtered.length === 0 && seedCount === 0 && <p className="p-3 text-sm text-slate-400">Không có bài nào khớp. Dùng “Thu bài QR” hoặc “Đồng bộ LAN” để thu bài.</p>}
         </div>
       )}
 
-      {tab === 'misconceptions' && (
+      {tab === 'analysis' && analysis === 'misconceptions' && (
         <div className="space-y-2">
           {misStats.length === 0 && <p className="text-sm text-slate-400">Chưa phát hiện ngộ nhận nào trong dữ liệu đã chọn.</p>}
           {misStats.map(([id, n]) => {
@@ -441,7 +516,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         </div>
       )}
 
-      {tab === 'growth' && (
+      {tab === 'analysis' && analysis === 'growth' && (
         <div className="space-y-3">
           <BarChart
             unit="%"
@@ -467,7 +542,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         </div>
       )}
 
-      {tab === 'khkt' && (
+      {tab === 'analysis' && analysis === 'khkt' && (
         <div className="space-y-3 text-sm">
           <div className="flex flex-wrap gap-2">
             <button className="btn" onClick={() => void loadSeed()}><Database size={16} /> Nạp dữ liệu mẫu 80 HS (10T1 & 10T2)</button>
@@ -505,25 +580,41 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         </div>
       )}
 
-      {tab === 'manage' && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-700 p-2 text-sm sm:col-span-2" title="Khi bật, học sinh trên máy này không dùng được nút Đo lặp ×3/×5 mà phải bấm đo từng lần">
-            <input type="checkbox" className="mt-0.5 h-4 w-4" checked={manualOnly} onChange={(e) => { st().updateSettings({ requireManualMeasure: e.target.checked }); void audit('setting', `requireManualMeasure=${e.target.checked}`); }} />
-            <span>
-              <b>Bắt buộc tự đo từng lần</b>
-              <span className="block text-xs text-slate-400">Ẩn nút "Đo lặp ×3/×5" để học sinh tự quan sát mỗi lần đo, không bấm cho nhanh đủ số lần. Áp dụng trên máy này.</span>
-            </span>
-          </label>
-          <button className="btn justify-start" onClick={() => st().openModal('cms')} title="Sửa lời dẫn, câu hỏi trắc nghiệm, khoảng thông số của 23 bài có sẵn — học sinh thấy ngay sau khi lưu"><PencilRuler size={16} /> Sửa đề, câu hỏi, thông số (CMS)</button>
-          <button className="btn justify-start" onClick={() => st().openModal('wizard')} title="Tạo bài thí nghiệm mới theo 5 bước: chọn mẫu cảnh 3D, thông số, công thức, câu hỏi"><FilePlus2 size={16} /> Tạo bài mới không cần code</button>
-          <button className="btn justify-start" onClick={() => st().openModal('assets')} title="Thay ảnh tiêu bản kính hiển vi hoặc mô hình 3D (.glb) bằng file của trường"><ImagePlus size={16} /> Ảnh tiêu bản / mô hình .glb</button>
-          <button className="btn justify-start" onClick={() => void backup()}><Download size={16} /> Sao lưu JSON toàn bộ</button>
-          <label className="btn cursor-pointer justify-start">
-            <Upload size={16} /> Khôi phục từ file sao lưu
-            <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && void restore(e.target.files[0])} />
-          </label>
-          <button className="btn justify-start" onClick={() => void pushBackup()}><RefreshCw size={16} /> Gửi sao lưu lên máy chủ</button>
-          <button className="btn-danger justify-start sm:col-span-2" onClick={clearAll}><Trash2 size={16} /> Xóa toàn bộ bài nộp trên máy này</button>
+      {tab === 'tools' && (
+        <div className="space-y-4">
+          <section>
+            <h3 className="mb-1 font-bold">Bài học</h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button className="btn justify-start" onClick={() => st().openModal('cms')} title="Sửa lời dẫn, câu hỏi trắc nghiệm, khoảng thông số — học sinh thấy ngay sau khi lưu"><PencilRuler size={16} /> Sửa đề, câu hỏi, thông số</button>
+              <button className="btn justify-start" onClick={() => st().openModal('wizard')} title="Tạo bài thí nghiệm mới theo 5 bước: chọn mẫu cảnh 3D, thông số, công thức, câu hỏi"><FilePlus2 size={16} /> Tạo bài mới không cần code</button>
+              <button className="btn justify-start" onClick={() => st().openModal('assets')} title="Thay ảnh tiêu bản kính hiển vi hoặc mô hình 3D (.glb) bằng file của trường"><ImagePlus size={16} /> Ảnh tiêu bản / mô hình .glb</button>
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-700 p-2 text-sm sm:col-span-2" title="Khi bật, học sinh trên máy này không dùng được nút Đo lặp ×3/×5 mà phải bấm đo từng lần">
+                <input type="checkbox" className="mt-0.5 h-4 w-4" checked={manualOnly} onChange={(e) => { st().updateSettings({ requireManualMeasure: e.target.checked }); void audit('setting', `requireManualMeasure=${e.target.checked}`); }} />
+                <span>
+                  <b>Bắt buộc tự đo từng lần</b>
+                  <span className="block text-xs text-slate-400">Ẩn nút "Đo lặp ×3/×5" để học sinh tự quan sát mỗi lần đo, không bấm cho nhanh đủ số lần. Áp dụng trên máy này.</span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          {me && <MyPinForm teachers={teachers} me={me} onChange={setTeachers} />}
+          {isAdmin && <TeacherAccounts teachers={teachers} onChange={(list) => { setTeachers(list); setViewAs(''); }} />}
+
+          {isAdmin && (
+            <section>
+              <h3 className="mb-1 font-bold">Dữ liệu trên máy này</h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button className="btn justify-start" onClick={() => void backup()}><Download size={16} /> Sao lưu JSON toàn bộ</button>
+                <label className="btn cursor-pointer justify-start">
+                  <Upload size={16} /> Khôi phục từ file sao lưu
+                  <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && void restore(e.target.files[0])} />
+                </label>
+                <button className="btn justify-start" onClick={() => void pushBackup()}><RefreshCw size={16} /> Gửi sao lưu lên máy chủ</button>
+                <button className="btn-danger justify-start" onClick={clearAll}><Trash2 size={16} /> Xóa toàn bộ bài nộp trên máy này</button>
+              </div>
+            </section>
+          )}
         </div>
       )}
     </PortalFrame>

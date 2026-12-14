@@ -3,8 +3,8 @@
  *  - StudentForm: Họ tên (chống ký tự rác), Lớp (gợi ý nhanh), Mã HS (tùy chọn – tự sinh nếu trống)
  *    → lưu `atomix_user_profile`, đồng bộ phiên học sinh (Phiếu báo cáo A4 + dữ liệu nộp bài) → vào Lab, màn chọn 3 chế độ.
  *    Nút phụ: Trải nghiệm nhanh không cần đăng nhập (Thí nghiệm tự do).
- *  - TeacherForm: Tên (tùy chọn) + Mã PIN (ẩn/hiện) kiểm tra bằng băm SHA-256 hiện hành của Cổng giáo viên
- *    (cùng quy tắc: sai 5 lần → khóa 30 giây). Đúng → vào Lab và mở thẳng Cổng giáo viên.
+ *  - TeacherForm: có tài khoản giáo viên → bấm chọn tên mình (hoặc Quản trị) rồi nhập PIN; chưa có → Tên (tùy chọn) +
+ *    PIN quản trị. PIN kiểm bằng băm SHA-256 (sai 5 lần → khóa 30 giây). Đúng → mở thẳng Cổng giáo viên.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, FlaskConical, KeyRound, LogIn } from 'lucide-react';
@@ -23,6 +23,7 @@ import {
   validateClass,
   validateStudentName
 } from '../utils/userProfile';
+import { loadTeachers, SUBJECT_LABEL } from '../utils/teachers';
 
 const st = useLabStore.getState;
 let pinFailures = 0;
@@ -197,6 +198,10 @@ export function TeacherForm() {
   const profile = useLabStore((s) => s.profile);
   const pinHash = useLabStore((s) => s.settings.pinHash);
   const [name, setName] = useState(profile?.role === 'teacher' ? profile.name : '');
+  const [teachers] = useState(loadTeachers);
+  /** '' = quản trị */
+  const [who, setWho] = useState(profile?.role === 'teacher' ? (profile.teacherId ?? '') : (teachers[0]?.id ?? ''));
+  const account = teachers.find((t) => t.id === who);
   const [pin, setPin] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
@@ -219,13 +224,17 @@ export function TeacherForm() {
       return;
     }
     setBusy(true);
-    const ok = await verifyPin(pin, pinHash);
+    const ok = await verifyPin(pin, account?.pinHash ?? pinHash);
     setBusy(false);
     if (ok) {
       pinFailures = 0;
       soundEngine.play('success');
       void audit('pin-ok', 'teacher-login');
-      const p = buildTeacherProfile(name);
+      const p = account
+        ? buildTeacherProfile(account.name, Date.now(), account.id)
+        : teachers.length
+          ? { ...buildTeacherProfile(''), name: 'Quản trị' }
+          : buildTeacherProfile(name);
       st().loginTeacher(p);
       st().toast('success', `Chào ${p.name}! Đã mở Cổng giáo viên.`);
       return;
@@ -244,23 +253,48 @@ export function TeacherForm() {
 
   return (
     <form className="space-y-3" onSubmit={(e) => void submit(e)}>
-      <div>
-        <label className="label" htmlFor="lg-tname">
-          Tên giáo viên <span className="font-normal normal-case text-slate-500">(tùy chọn)</span>
-        </label>
-        <input
-          id="lg-tname"
-          className="input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Cô Lan / Thầy Minh"
-          autoComplete="name"
-          maxLength={40}
-        />
-      </div>
+      {teachers.length > 0 ? (
+        <fieldset>
+          <legend className="label">Thầy/cô là ai?</legend>
+          <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
+            {[...teachers.map((t) => ({ id: t.id, name: t.name, note: t.subjects.map((x) => SUBJECT_LABEL[x]).join(', ') })), { id: '', name: 'Quản trị', note: 'Xem tất cả, quản lý giáo viên' }].map((o) => (
+              <button
+                key={o.id || 'admin'}
+                type="button"
+                aria-pressed={who === o.id}
+                className={`rounded-lg border-2 px-3 py-2 text-left transition ${who === o.id ? 'border-[#3B82F6] bg-[#3B82F6]/15' : 'border-slate-700 hover:border-[#3B82F6]'}`}
+                onClick={() => {
+                  setWho(o.id);
+                  setPin('');
+                  setError('');
+                  pinRef.current?.focus();
+                }}
+              >
+                <b className="block text-sm">{o.name}</b>
+                <span className="block text-xs text-slate-400">{o.note}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <div>
+          <label className="label" htmlFor="lg-tname">
+            Tên giáo viên <span className="font-normal normal-case text-slate-500">(tùy chọn)</span>
+          </label>
+          <input
+            id="lg-tname"
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Cô Lan / Thầy Minh"
+            autoComplete="name"
+            maxLength={40}
+          />
+        </div>
+      )}
       <div>
         <label className="label" htmlFor="lg-pin">
-          Mã PIN quản trị <span className="text-red-400">*</span>
+          {account ? 'Mã PIN của thầy/cô' : 'Mã PIN quản trị'} <span className="text-red-400">*</span>
         </label>
         <div className="relative">
           <input
@@ -296,8 +330,8 @@ export function TeacherForm() {
         )}
       </div>
       <p className="rounded-lg bg-[#3B82F6]/10 px-3 py-2 text-xs text-slate-300">
-        Dùng mã PIN hiện hành của Cổng giáo viên (đổi trong Cài đặt). Phiên mở khóa giữ 30 phút; mã PIN không được lưu
-        trên máy.
+        {account ? 'Quên mã PIN thì nhờ quản trị đặt lại.' : 'PIN quản trị đổi trong Cài đặt.'} Phiên mở khóa giữ 30 phút; mã PIN
+        không được lưu dạng rõ trên máy.
       </p>
       <button type="submit" className="btn-blue min-h-[48px] w-full text-base" disabled={busy || pin.length < 4}>
         <KeyRound size={18} /> Vào Cổng giáo viên

@@ -16,6 +16,7 @@ import { isTeacherPath, STUDENT_PATH } from './utils/teacherArea';
 import { TeacherForm } from './components/LoginForms';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { PinGuardModal } from './components/PinGuardModal';
+import { loadTeachers, SUBJECT_LABEL } from './utils/teachers';
 
 const TeacherPortal = lazy(() => import('./components/TeacherPortal'));
 const QrScannerModal = lazy(() => import('./components/QrScannerModal'));
@@ -50,8 +51,12 @@ export default function TeacherApp() {
   const toasts = useLabStore((s) => s.toasts);
   const light = useIsLight();
   const pinOk = usePinSessionValid();
-  const authed = profile?.role === 'teacher' && pinOk;
+  const teacherId = profile?.role === 'teacher' ? profile.teacherId : undefined;
+  const account = teacherId ? loadTeachers().find((t) => t.id === teacherId) : undefined;
+  // Tài khoản đã bị xóa → coi như chưa đăng nhập
+  const authed = profile?.role === 'teacher' && pinOk && (!teacherId || !!account);
   const name = profile?.role === 'teacher' ? profile.name : '';
+  const roleNote = account ? account.subjects.map((s) => SUBJECT_LABEL[s]).join(', ') : '';
 
   useEffect(() => {
     const prev = document.title;
@@ -69,7 +74,7 @@ export default function TeacherApp() {
         </span>
         <div className="min-w-0 flex-1 leading-tight">
           <b className="block text-sm">Khu vực giáo viên</b>
-          <span className="block truncate text-xs text-slate-400">{authed ? name : APP_CONFIG.appName}</span>
+          <span className="block truncate text-xs text-slate-400">{authed ? (roleNote ? `${name} · ${roleNote}` : name) : APP_CONFIG.appName}</span>
         </div>
         <button className="btn min-h-[44px] px-2.5" onClick={() => st().updateSettings({ theme: light ? 'dark' : 'light' })} aria-label={light ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng'} title={light ? 'Giao diện tối' : 'Giao diện sáng'}>
           {light ? <Moon size={18} /> : <Sun size={18} />}

@@ -16,6 +16,7 @@ import { parseBundle, RemoteSyncManager } from '../offline/RemoteSyncManager';
 import { reloadPlugins } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import { ModalShell } from './ModalShell';
+import { loadTeachers } from '../utils/teachers';
 import type { LabPluginDef, LessonBundle, QuizQuestion } from '../types/lab';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -54,7 +55,14 @@ function QuizEditor({ title, list, onChange }: { title: string; list: QuizQuesti
 export default function CmsEditorModal() {
   const plugins = useLabStore((s) => s.plugins);
   const remoteUrl = useLabStore((s) => s.settings.remoteUpdateUrl);
-  const [selId, setSelId] = useState(plugins[0].id);
+  const profile = useLabStore((s) => s.profile);
+  // Giáo viên chỉ thấy bài thuộc môn mình; quản trị thấy tất cả
+  const [subjects] = useState(() => {
+    const id = profile?.role === 'teacher' ? profile.teacherId : undefined;
+    return loadTeachers().find((t) => t.id === id)?.subjects;
+  });
+  const visible = subjects ? plugins.filter((p) => subjects.includes(p.subject)) : plugins;
+  const [selId, setSelId] = useState((visible[0] ?? plugins[0]).id);
   const original = useMemo(() => plugins.find((p) => p.id === selId) ?? plugins[0], [plugins, selId]);
   const [draft, setDraft] = useState<LabPluginDef>(() => clone(original));
   const [msg, setMsg] = useState('');
@@ -89,7 +97,7 @@ export default function CmsEditorModal() {
     const base = BUILTIN_PLUGINS.find((p) => p.id === draft.id);
     if (base) setDraft(clone(base));
     toast('info', isBuiltin ? 'Đã khôi phục bài gốc.' : 'Đã xóa bài tự tạo.');
-    if (!isBuiltin) select(BUILTIN_PLUGINS[0].id);
+    if (!isBuiltin) select((visible.find((p) => BUILTIN_PLUGINS.some((b) => b.id === p.id)) ?? BUILTIN_PLUGINS[0]).id);
   };
 
   const exportBundle = async (all: boolean): Promise<void> => {
@@ -155,7 +163,7 @@ export default function CmsEditorModal() {
     >
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
         <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
-          {plugins.map((p) => (
+          {visible.map((p) => (
             <li key={p.id}>
               <button className={`w-full rounded-lg px-2 py-1.5 text-left text-sm ${p.id === selId ? 'bg-lab-700' : 'hover:bg-slate-800'}`} onClick={() => select(p.id)}>
                 {p.shortTitle}

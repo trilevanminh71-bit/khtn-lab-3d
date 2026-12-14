@@ -153,6 +153,11 @@ export async function addSubmission(rec: SubmissionRecord): Promise<boolean> {
   return true;
 }
 
+/** Bài đã nộp trên máy này theo mã học sinh (lọc tiếp theo lớp ở utils/completedLessons) */
+export async function listSubmissionsOf(studentCode: string | undefined): Promise<SubmissionRecord[]> {
+  return studentCode ? db.submissions.where('studentCode').equals(studentCode).toArray() : [];
+}
+
 export async function enqueueSync(rec: SubmissionRecord): Promise<void> {
   await db.syncQueue.add({ kind: 'submission', uid: rec.uid, payload: rec, tries: 0, createdAt: Date.now() });
 }

@@ -3,10 +3,11 @@
  * đánh dấu bài đang mở / đang làm dở; thẻ "Tiếp tục bài đang làm dở" luôn ở trên cùng.
  */
 import { useEffect, useState } from 'react';
-import { Atom, ChevronRight, FlaskConical, ListChecks, Microscope } from 'lucide-react';
+import { Atom, CheckCircle2, ChevronRight, FlaskConical, ListChecks, Microscope } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { SUBJECT_COLORS, SUBJECT_LABELS } from '../config/appConfig';
-import { listDrafts } from '../offline/db';
+import { listDrafts, listSubmissionsOf } from '../offline/db';
+import { completedLessonIds } from '../utils/completedLessons';
 import { accountIdOf } from '../utils/accountKey';
 import { ModalShell } from './ModalShell';
 import { ResumeCard } from './LessonPanels';
@@ -43,6 +44,16 @@ export function LessonPicker() {
   };
   const list = plugins.filter((p) => p.subject === subject).sort((a, b) => lessonNo(a) - lessonNo(b));
 
+  // Bài đã nộp của học sinh đang đăng nhập (trên máy này)
+  const session = useLabStore((s) => s.session);
+  const [done, setDone] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    void listSubmissionsOf(session?.studentCode)
+      .then((records) => setDone(completedLessonIds(records, session)))
+      .catch(() => undefined);
+  }, [session]);
+  const doneCount = list.filter((p) => done.has(p.id)).length;
+
   return (
     <ModalShell title="Chọn bài thí nghiệm" onClose={() => st().closeModal()} icon={<ListChecks size={18} />}>
       <div className="space-y-3">
@@ -57,6 +68,11 @@ export function LessonPicker() {
             );
           })}
         </div>
+        {session && (
+          <p className="text-sm text-slate-400" role="status">
+            Em đã hoàn thành <b className="text-ok">{doneCount}/{list.length}</b> bài {SUBJECT_LABELS[subject]}.
+          </p>
+        )}
         <ul className="space-y-1.5">
           {list.map((p) => (
             <li key={p.id}>
@@ -71,7 +87,12 @@ export function LessonPicker() {
                     Khoảng {p.durationMin} phút{p.source !== 'builtin' ? ' · bài của giáo viên' : ''}
                   </span>
                 </span>
-                {p.id === currentId ? <span className="chip bg-lab-700 text-white">Đang mở</span> : drafts.includes(p.id) ? <span className="chip bg-amber-500 text-slate-950">Làm bài</span> : null}
+                {done.has(p.id) && (
+                  <span className="chip shrink-0 border border-ok text-ok">
+                    <CheckCircle2 size={13} aria-hidden="true" /> Đã hoàn thành
+                  </span>
+                )}
+                {p.id === currentId ? <span className="chip bg-lab-700 text-white">Đang mở</span> : !done.has(p.id) && drafts.includes(p.id) ? <span className="chip bg-amber-500 text-slate-950">Làm bài</span> : null}
                 <ChevronRight size={18} className="shrink-0 text-slate-500" />
               </button>
             </li>

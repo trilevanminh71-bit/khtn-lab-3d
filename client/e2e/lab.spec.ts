@@ -29,6 +29,17 @@ async function enterExercise(page: Page): Promise<void> {
   await expect(chooser).toBeVisible({ timeout: 30_000 });
   await chooser.getByRole('button', { name: /Làm bài tập/ }).click();
   await expect(chooser).toHaveCount(0);
+  await closePretest(page);
+}
+
+/** Vào bài, hộp "Bước 1/5 · Pre-test" tự hiện giữa màn hình → đóng (làm sau) để thao tác Phòng Lab */
+async function closePretest(page: Page): Promise<void> {
+  const pre = page.locator('[role="dialog"][aria-label^="Bước 1/5 · Pre-test"]');
+  await pre.waitFor({ state: 'visible', timeout: 25_000 }).catch(() => undefined);
+  if (await pre.count()) {
+    await pre.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await expect(pre).toHaveCount(0);
+  }
 }
 
 test('Sảnh nhẹ (không tải 3D) → đăng nhập học sinh → Phòng Lab có cảnh 3D và thẻ tên', async ({ page }) => {
@@ -71,6 +82,7 @@ test('Cổng bảo hộ: hiện tiến độ và bấm "Chỉ cho em" làm thanh
   await enterExercise(page);
   await page.getByRole('navigation', { name: 'Chọn môn học' }).getByRole('button', { name: 'Sinh học' }).click();
   await page.getByText('Bài 18 – Nguyên phân, giảm phân').click();
+  await closePretest(page);
   const banner = page.getByRole('status').filter({ hasText: /Bảo hộ 0\/\d/ });
   await expect(banner).toBeVisible();
   await banner.click();

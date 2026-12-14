@@ -1,13 +1,15 @@
 /**
  * components/SandboxPanel.tsx — "Thí nghiệm tự do": tủ dụng cụ + bàn thí nghiệm 3D.
  *  - Tủ chia ngăn: Vật lí, Hóa học, Sinh học, Bảo hộ (PPE) + ô tìm nhanh theo tên (tìm trong mọi ngăn).
- *  - Thẻ gọn: tên, 1 dòng mô tả, trạng thái đang dùng, nút "Ra bàn" / "Cất"; kéo thẻ thả thẳng vào khung 3D.
+ *  - Thẻ gọn: tên, 1 dòng mô tả, nút "Ra bàn" / "Thêm" / "Cất"; kéo thẻ thả thẳng vào khung 3D.
+ *  - Dễ nhận biết món đang dùng: thẻ tô xanh + nhãn "Trên bàn: số k" (trùng số trên nhãn 3D, bấm để chọn món đó);
+ *    ngăn tủ hiện số món đang trên bàn; danh sách bàn đánh số tròn, món đang chọn tô nổi.
  *  - Bàn: chạm chọn dụng cụ → điều khiển như đồ thật, di chuyển/lắp ghép (SandboxControls).
  *  - Kiểm tra nhẹ nhàng: cặp dụng cụ không nên để gần nhau, bảo hộ còn thiếu → nhắc, KHÔNG chặn.
  *  - Không tạo số liệu đo, không tính vào bài nộp; "Làm bài tập" quay về bài chính thức (số liệu giữ nguyên).
  */
 import { useState } from 'react';
-import { ArrowLeft, Atom, Boxes, Dna, FlaskConical, Glasses, GripVertical, Hand, Plus, Search, ShieldCheck, Tag, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowLeft, Atom, Boxes, CircleCheck, Dna, FlaskConical, Glasses, GripVertical, Hand, Plus, Search, ShieldCheck, Tag, TriangleAlert, Undo2 } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import {
   EQUIPMENT,
@@ -68,6 +70,21 @@ export function takeOut(e: EquipmentDef, at?: { x: number; z: number }): void {
       'info',
       `Khi dùng ${e.name} nên có: ${need.map((k) => PPE_NAME[k].toLowerCase()).join(', ')} (ngăn Bảo hộ).`
     );
+}
+
+/** Chọn món thứ `slot` trên bàn (mở bảng điều khiển) và cuộn tới danh sách bàn */
+function focusSlot(slot: number): void {
+  st().selectSandbox(slot);
+  document.querySelector('[aria-label="Dụng cụ trên bàn"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** Số món đang trên bàn thuộc một ngăn tủ */
+function drawerCount(drawer: Drawer, items: string[]): number {
+  return items.filter((id) => {
+    const e = equipmentById(id);
+    if (!e) return false;
+    return drawer === 'ppe' ? e.category === 'safety' : e.category !== 'safety' && e.subjects.includes(drawer);
+  }).length;
 }
 
 function putBack(id: string): void {
@@ -138,6 +155,9 @@ export function SandboxPanel() {
               </button>
             )}
           </div>
+          {items.length > 0 && (
+            <p className="mb-1 text-[11px] text-slate-400">Số tròn trùng với số trên nhãn dụng cụ trong khung 3D. Bấm tên để điều khiển.</p>
+          )}
           {items.length === 0 ? (
             <p className="rounded border border-dashed border-slate-600 p-2 text-center text-xs text-slate-400">
               Bàn đang trống — lấy dụng cụ từ tủ bên dưới.
@@ -150,12 +170,18 @@ export function SandboxPanel() {
                 return (
                   <li
                     key={`${id}-${i}`}
-                    className={`rounded-lg border p-1.5 text-sm ${sel === i ? 'border-sky-500' : 'border-slate-700'}`}
+                    className={`rounded-lg border p-1.5 text-sm ${sel === i ? 'border-sky-400 bg-sky-900/30 ring-1 ring-sky-400/60' : 'border-emerald-700/60 bg-emerald-950/20'}`}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="w-5 shrink-0 text-center text-xs text-slate-400">{i + 1}</span>
+                      <span
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${sel === i ? 'bg-sky-500 text-white' : 'bg-emerald-700 text-white'}`}
+                        title={`Số ${i + 1} — trùng số trên nhãn của dụng cụ trong khung 3D`}
+                        aria-hidden="true"
+                      >
+                        {i + 1}
+                      </span>
                       <button
-                        className="min-w-0 flex-1 truncate text-left hover:text-white"
+                        className={`min-w-0 flex-1 truncate text-left hover:text-white ${sel === i ? 'font-semibold text-sky-100' : ''}`}
                         aria-expanded={sel === i}
                         onClick={() => st().selectSandbox(sel === i ? null : i)}
                         title={sel === i ? 'Thu gọn điều khiển' : 'Chọn để điều khiển'}
@@ -227,17 +253,26 @@ export function SandboxPanel() {
           </label>
           {!query && (
             <div className="grid grid-cols-4 gap-1" role="tablist" aria-label="Ngăn tủ">
-              {DRAWERS.map(({ key, label, Icon }) => (
-                <button
-                  key={key}
-                  role="tab"
-                  aria-selected={drawer === key}
-                  className={`btn min-h-[40px] flex-col gap-0 px-1 py-0.5 text-[11px] ${drawer === key ? 'border-lab-400 bg-lab-700 text-white' : ''}`}
-                  onClick={() => setDrawer(key)}
-                >
-                  <Icon size={15} /> {label}
-                </button>
-              ))}
+              {DRAWERS.map(({ key, label, Icon }) => {
+                const n = drawerCount(key, items) + (key === 'ppe' ? (Object.keys(PPE_NAME) as PpeItem[]).filter((k) => ppe[k]).length : 0);
+                return (
+                  <button
+                    key={key}
+                    role="tab"
+                    aria-selected={drawer === key}
+                    className={`btn relative min-h-[40px] flex-col gap-0 px-1 py-0.5 text-[11px] ${drawer === key ? 'border-lab-400 bg-lab-700 text-white' : ''}`}
+                    onClick={() => setDrawer(key)}
+                    title={n ? `${n} món của ngăn ${label} đang dùng` : `Ngăn ${label}`}
+                  >
+                    <Icon size={15} /> {label}
+                    {n > 0 && (
+                      <span className="absolute -right-1 -top-1.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-white" aria-label={`${n} đang dùng`}>
+                        {n}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           )}
           {list.length === 0 && ppeList.length === 0 && (
@@ -249,15 +284,18 @@ export function SandboxPanel() {
               return (
                 <li
                   key={k}
-                  className={`flex items-center gap-2 rounded-lg border p-1.5 text-sm ${ppe[k] ? 'border-emerald-600/70' : 'border-slate-700'}`}
+                  className={`flex items-center gap-2 rounded-lg border p-1.5 text-sm ${ppe[k] ? 'border-l-4 border-emerald-500 bg-emerald-900/30' : 'border-slate-700'}`}
                 >
-                  <Icon size={16} className="shrink-0 text-slate-300" />
+                  <Icon size={16} className={`shrink-0 ${ppe[k] ? 'text-emerald-300' : 'text-slate-300'}`} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold leading-tight">
-                      {PPE_NAME[k]}{' '}
-                      {ppe[k] && <span className="text-[11px] font-normal text-emerald-300">· đang dùng</span>}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-400">{PPE_DESC[k]}</p>
+                    <p className="truncate font-semibold leading-tight">{PPE_NAME[k]}</p>
+                    {ppe[k] ? (
+                      <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-1.5 py-px text-[11px] font-semibold text-white">
+                        <CircleCheck size={11} aria-hidden="true" /> Đang dùng
+                      </p>
+                    ) : (
+                      <p className="truncate text-[11px] text-slate-400">{PPE_DESC[k]}</p>
+                    )}
                   </div>
                   <button
                     className={`${ppe[k] ? 'btn' : 'btn-primary'} min-h-[32px] shrink-0 px-2 text-xs`}
@@ -269,7 +307,8 @@ export function SandboxPanel() {
               );
             })}
             {list.map((e) => {
-              const count = items.filter((x) => x === e.id).length;
+              const slots = items.flatMap((x, k) => (x === e.id ? [k] : []));
+              const count = slots.length;
               return (
                 <li
                   key={e.id}
@@ -279,20 +318,32 @@ export function SandboxPanel() {
                     ev.dataTransfer.setData('text/plain', e.name);
                     ev.dataTransfer.effectAllowed = 'copy';
                   }}
-                  className={`flex items-center gap-1.5 rounded-lg border p-1.5 text-sm ${count ? 'border-lab-500/70' : 'border-slate-700'} ${full ? '' : 'cursor-grab'}`}
+                  className={`flex items-center gap-1.5 rounded-lg border p-1.5 text-sm ${count ? 'border-l-4 border-emerald-500 bg-emerald-900/30' : 'border-slate-700'} ${full ? '' : 'cursor-grab'}`}
                   title={`${e.description}${full ? '' : ' — kéo thả vào khung 3D để đặt đúng chỗ'}`}
                 >
                   <GripVertical size={14} className="shrink-0 text-slate-500" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold leading-tight">
-                      {e.name}
-                      {count > 0 && (
-                        <span className="ml-1 text-[11px] font-normal text-lab-400">
-                          · đang dùng{count > 1 ? ` ×${count}` : ''}
+                    <p className="truncate font-semibold leading-tight">{e.name}</p>
+                    {count > 0 ? (
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-1.5 py-px text-[11px] font-semibold text-white">
+                          <CircleCheck size={11} aria-hidden="true" /> Trên bàn
                         </span>
-                      )}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-400">{e.description}</p>
+                        {slots.map((k) => (
+                          <button
+                            key={k}
+                            className={`rounded-full border px-1.5 py-px text-[11px] font-semibold ${sel === k ? 'border-sky-400 bg-sky-600 text-white' : 'border-emerald-500 text-emerald-200 hover:bg-emerald-800'}`}
+                            onClick={() => focusSlot(k)}
+                            title={`Chọn dụng cụ số ${k + 1} trên bàn để điều khiển`}
+                            aria-label={`Chọn ${e.name} số ${k + 1} trên bàn`}
+                          >
+                            số {k + 1}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="truncate text-[11px] text-slate-400">{e.description}</p>
+                    )}
                   </div>
                   {count > 0 && (
                     <button
@@ -307,10 +358,10 @@ export function SandboxPanel() {
                     className="btn-primary min-h-[32px] shrink-0 px-2 text-xs"
                     onClick={() => takeOut(e)}
                     disabled={full}
-                    title={full ? `Bàn đã đủ ${SANDBOX_SLOTS} dụng cụ` : 'Đưa ra bàn'}
+                    title={full ? `Bàn đã đủ ${SANDBOX_SLOTS} dụng cụ` : count ? 'Đưa thêm 1 cái nữa ra bàn' : 'Đưa ra bàn'}
                     aria-label={`Đưa ${e.name} ra bàn`}
                   >
-                    <Plus size={13} /> Ra bàn
+                    <Plus size={13} /> {count ? 'Thêm' : 'Ra bàn'}
                   </button>
                 </li>
               );

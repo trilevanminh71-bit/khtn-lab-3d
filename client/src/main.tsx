@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import Root from './Root';
 import './index.css';
+import './styles/fonts.css';
 import './styles/theme.css';
 import { installGlobalErrorCapture } from './utils/bugSnapshot';
 import { useLabStore } from './store/useLabStore';

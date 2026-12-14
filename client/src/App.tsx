@@ -149,7 +149,7 @@ export default function App() {
       <Navbar />
       <SafetyPpeBar />
       <main className="relative flex min-h-0 flex-1 flex-col landscape:flex-row lg:flex-row">
-        <section className="relative min-h-[42vh] flex-1" style={{ filter: canvasFilter }} data-tour="canvas">
+        <section className="relative min-h-[42vh] min-w-0 flex-1" style={{ filter: canvasFilter }} data-tour="canvas">
           <WebGLCheckGuard>
             <SceneErrorBoundary resetKey={glKey}>
               <LabCanvasHost key={glKey} onContextLost={onContextLost} />

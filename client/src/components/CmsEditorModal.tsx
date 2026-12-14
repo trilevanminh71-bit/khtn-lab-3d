@@ -52,7 +52,7 @@ function QuizEditor({ title, list, onChange }: { title: string; list: QuizQuesti
   );
 }
 
-export default function CmsEditorModal() {
+export default function CmsEditorModal({ inline }: { inline?: boolean }) {
   const plugins = useLabStore((s) => s.plugins);
   const remoteUrl = useLabStore((s) => s.settings.remoteUpdateUrl);
   const profile = useLabStore((s) => s.profile);
@@ -129,13 +129,8 @@ export default function CmsEditorModal() {
 
   const setField = <K extends keyof LabPluginDef>(k: K, v: LabPluginDef[K]): void => setDraft({ ...draft, [k]: v });
 
-  return (
-    <ModalShell
-      title="Chỉnh sửa nội dung bài học (CMS)"
-      onClose={() => useLabStore.getState().closeModal()}
-      wide
-      footer={
-        <>
+  const actions = (
+    <>
           <label className="btn cursor-pointer">
             <Upload size={16} /> Nhập gói .json
             <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void importBundle(e.target.files[0])} />
@@ -158,11 +153,11 @@ export default function CmsEditorModal() {
           <button className="btn-primary" onClick={() => void save()}>
             <Save size={16} /> Lưu
           </button>
-        </>
-      }
-    >
-      <div className="grid gap-3 md:grid-cols-[220px_1fr]">
-        <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
+    </>
+  );
+  const body = (
+      <div className={`grid gap-3 ${inline ? 'md:grid-cols-[300px_minmax(0,1fr)]' : 'md:grid-cols-[220px_1fr]'}`}>
+        <ul className={`space-y-1 overflow-y-auto ${inline ? 'max-h-[40vh] md:sticky md:top-32 md:max-h-[calc(100vh-10rem)] md:self-start' : 'max-h-[60vh]'}`}>
           {groupBySubject(visible).map((g) => (
             <Fragment key={g.subject}>
               <li className="sticky top-0 bg-slate-900 px-2 py-1 text-xs font-bold uppercase text-slate-400">{g.label}</li>
@@ -233,6 +228,19 @@ export default function CmsEditorModal() {
           <QuizEditor title="Câu hỏi sau thí nghiệm" list={draft.postQuiz} onChange={(l) => setField('postQuiz', l)} />
         </div>
       </div>
+  );
+
+  // Trong Cổng giáo viên: hai cột nằm thẳng trên trang, thanh nút dính trên đầu
+  if (inline)
+    return (
+      <section aria-label="Chỉnh sửa nội dung bài học" className="space-y-3">
+        <div className="card sticky top-14 z-20 flex flex-wrap justify-end gap-2 p-2">{actions}</div>
+        {body}
+      </section>
+    );
+  return (
+    <ModalShell title="Chỉnh sửa nội dung bài học (CMS)" onClose={() => useLabStore.getState().closeModal()} wide footer={actions}>
+      {body}
     </ModalShell>
   );
 }

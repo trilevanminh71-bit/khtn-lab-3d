@@ -12,6 +12,7 @@ import { useIsLight } from '../utils/theme';
 import { profileBadge } from '../utils/userProfile';
 import { LabIllustration } from './LabIllustration';
 import { StudentForm, TeacherForm } from './LoginForms';
+import { RecentAccounts } from './RecentAccounts';
 const st = useLabStore.getState;
 
 const ROLE_TABS = [
@@ -55,7 +56,7 @@ export function Lobby() {
     if (profile?.role === 'student' && hasUnsavedWork()) {
       st().askConfirm({
         title: 'Đăng xuất?',
-        message: 'Bài đang làm dở đã được tự lưu nháp. Đăng xuất sẽ xóa thông tin học sinh trên máy này.',
+        message: 'Bài đang làm dở đã được tự lưu nháp. Tên em vẫn nằm ở mục “Vào lại nhanh” ngoài sảnh; bấm × ở đó nếu dùng máy chung.',
         confirmLabel: 'Đăng xuất',
         onConfirm: () => st().logout()
       });
@@ -64,9 +65,9 @@ export function Lobby() {
 
   return (
     <div className="lobby-bg relative min-h-screen overflow-x-hidden bg-slate-950">
-      <main className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:py-10">
+      <main className="relative mx-auto grid min-h-screen w-full max-w-[1600px] items-center gap-4 px-4 py-4 lg:grid-cols-2 lg:gap-6 lg:px-6">
         {/* Cột trái: giới thiệu */}
-        <section aria-labelledby="lobby-title">
+        <section aria-labelledby="lobby-title" className="flex flex-col justify-center lg:px-6">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span
@@ -87,15 +88,15 @@ export function Lobby() {
               <span className="text-xs">{light ? 'Tối' : 'Sáng'}</span>
             </button>
           </div>
-          <h1 id="lobby-title" className="text-2xl font-bold leading-snug sm:text-3xl">
+          <h1 id="lobby-title" className="text-2xl font-bold leading-snug sm:text-3xl xl:text-5xl xl:leading-tight">
             Phòng thí nghiệm ảo
             <br />
             Khoa học Tự nhiên lớp 10
           </h1>
-          <p className="mt-3 max-w-lg text-sm text-slate-300 sm:text-base">
+          <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base xl:text-lg">
             Làm thí nghiệm ngay trên trình duyệt, máy yếu hay mất mạng vẫn chạy. Số liệu và phiếu báo cáo lưu theo tên từng em.
           </p>
-          <ul className="mt-5 max-w-lg list-disc space-y-1.5 pl-5 text-sm text-slate-400 marker:text-slate-600">
+          <ul className="mt-5 max-w-2xl list-disc space-y-1.5 pl-5 text-sm text-slate-400 marker:text-slate-600 xl:text-base">
             {FACTS.map((fact) => (
               <li key={fact}>{fact}</li>
             ))}
@@ -144,7 +145,14 @@ export function Lobby() {
               ))}
             </div>
             <div role="tabpanel" id={`lobby-panel-${tab}`} aria-labelledby={`lobby-tab-${tab}`}>
-              {tab === 'student' ? <StudentForm key="s" /> : <TeacherForm key="t" />}
+              {tab === 'student' ? (
+                <>
+                  <RecentAccounts />
+                  <StudentForm key="s" />
+                </>
+              ) : (
+                <TeacherForm key="t" />
+              )}
             </div>
           </div>
         </section>

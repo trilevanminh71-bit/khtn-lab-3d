@@ -4,6 +4,7 @@
  * sự cố, trạng thái cảnh 3D, cài đặt (đồ họa máy yếu, trợ năng, API, PIN), chế độ Split-Screen,
  * KHKT Mode, phiên PIN, Auto-Adaptive FPS (mức chất lượng), modal đang mở.
  */
+import { addRecent, loadRecent, saveRecent } from '../utils/recentStudents';
 import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
 import type { SandboxScenario } from '../utils/sandboxScenario';
 import { addFromBottle, advanceWorld, createWorld, doAction, pourBeaker, freeSpot, placeItem, removeFromWorld, setControl, syncWorld, wipeSpill, type SandboxWorld } from '../engines/sandboxSim';
@@ -503,6 +504,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   closeLobby: () => set({ lobbyOpen: false }),
   loginStudent(p) {
     saveProfile(p);
+    saveRecent(addRecent(loadRecent(), p));
     logAction('login-student', `${p.classCode}/${p.studentCode}`);
     const s = get().session;
     set({ profile: p, lobbyOpen: false });

@@ -201,6 +201,16 @@ html.theme-light .lobby-bg .panel { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06)
 /* Chữ tiêu đề chuyển màu: dùng sắc đậm hơn để đọc rõ trên nền trắng */
 html.theme-light .lobby-bg .card { box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1); }
 
+/* Giao diện sáng — tách lớp và trạng thái: nền trang xám nhạt để thẻ trắng nổi lên, hộp nổi đặc, tab đang chọn rõ, thanh trượt rãnh sáng */
+html.theme-light .bg-slate-950:not(.input) { background-color: #f1f5f9 !important; }
+html.theme-light .card,
+html.theme-light .panel { background-color: #ffffff !important; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 4px 14px rgba(15, 23, 42, 0.08); }
+html.theme-light [role='menu'].card { box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); }
+html.theme-light .btn[role='tab'][aria-selected='true'] { background-color: #0f766e !important; border-color: #0f766e !important; color: #ffffff !important; }
+html.theme-light input[type='range'] { accent-color: #0f766e; }
+html.theme-light .bg-emerald-900\/30,
+html.theme-light .bg-emerald-950\/20 { background-color: #ecfdf5 !important; }
+
 /* Hộp thoại: nền ĐẶC (không để khung 3D / bảng bên dưới lộ ra gây xám nhòe) */
 .modal-card { background-color: #0f172a !important; }
 html.theme-light .modal-card { background-color: #ffffff !important; }

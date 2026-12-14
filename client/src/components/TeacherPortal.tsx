@@ -1,33 +1,33 @@
 /**
- * components/TeacherPortal.tsx — Cổng giáo viên (bảo vệ bằng PIN), 3 tab: Lớp của tôi · Phân tích · Công cụ.
+ * components/TeacherPortal.tsx — Cổng giáo viên (bảo vệ bằng PIN): không gian làm việc toàn màn hình, thanh mục bên trái.
  *  - Giáo viên chỉ thấy bài đúng môn, đúng lớp mình phụ trách (utils/teachers); quản trị thấy tất cả.
- *  - Lớp của tôi: thẻ Môn → Lớp, bảng bài nộp, tìm học sinh; Thu bài QR; Đồng bộ LAN; Xuất Excel (CSV).
- *  - Ngộ nhận khoa học phổ biến của lớp + gợi ý khắc phục.
- *  - Tăng trưởng Pre/Post: % đúng trước/sau và hệ số Hake g trung bình.
- *  - KHKT: so sánh lớp thực nghiệm 10T1 với đối chứng 10T2 — t-test Welch, Cohen's d, biểu đồ cột SVG.
- *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON, quản lý nội dung.
+ *  - Tổng quan lớp · Phân tích ngộ nhận · Tăng trưởng trước/sau · Thu bài & KHKT · Quản lý bài học · Tài khoản & máy.
+ *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, Check, Database, KeyRound, Download, FilePlus2, ImagePlus, PencilRuler, QrCode, RefreshCw, Trash2, TriangleAlert, Upload, Users, Wrench } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
 import { audit, db } from '../offline/db';
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
-import { getMisconception, MISCONCEPTIONS } from '../data/misconceptionKB';
-import { cohenD, describeEffect, mean, normalizedGain, stdDev, welchTTest } from '../engines/statistics';
+import { getMisconception } from '../data/misconceptionKB';
+import { mean, normalizedGain } from '../engines/statistics';
 import { apiFetch, fmtVi } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
-import { ModalShell } from './ModalShell';
-import type { SubmissionRecord } from '../types/lab';
-import { flagLabel, FLAG_LABELS } from '../utils/integrityFlags';
+import type { SubmissionRecord, SubjectId } from '../types/lab';
+import { flagLabel } from '../utils/integrityFlags';
+import { isFlagged } from '../utils/teacherStats';
 import { IntegrityPanel, type RejectedRow } from './IntegrityPanel';
 import { ClassCards } from './ClassCards';
 import { MyPinForm, TeacherAccounts } from './TeacherAccounts';
+import CmsEditorModal from './CmsEditorModal';
+import { Kpis, SubmissionTable } from './teacher/OverviewView';
+import { SubmissionDrawer } from './teacher/SubmissionDrawer';
+import { GrowthView, MistakesView } from './teacher/AnalysisViews';
+import { KhktView } from './teacher/KhktView';
 import { classCards, groupBySubject, inTeacherScope, loadTeachers, matchStudent, SUBJECT_LABEL, type SubjectOf } from '../utils/teachers';
-import type { SubjectId } from '../types/lab';
 
-type Tab = 'classes' | 'analysis' | 'tools';
-type Analysis = 'misconceptions' | 'growth' | 'khkt';
+type Tab = 'overview' | 'mistakes' | 'growth' | 'data' | 'lessons' | 'account';
 
 /** Sai số ≥ 999 nghĩa là chưa đo được */
 const errorText = (v: number): string => (v >= 999 ? '—' : fmtVi(v, 1));
@@ -41,37 +41,10 @@ export function toCsv(rows: Array<Array<string | number>>): string {
   return '﻿' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
 }
 
-/** Biểu đồ cột đơn giản bằng SVG (không cần thư viện) */
-function BarChart({ data, max, unit }: { data: Array<{ label: string; value: number; color: string }>; max: number; unit: string }) {
-  const h = 160;
-  const w = Math.max(240, data.length * 70);
-  return (
-    <svg viewBox={`0 0 ${w} ${h + 40}`} className="w-full max-w-xl" role="img" aria-label="Biểu đồ cột">
-      <line x1="30" x2={w} y1={h} y2={h} stroke="#64748b" />
-      {data.map((d, i) => {
-        const bh = max > 0 ? (Math.max(0, d.value) / max) * (h - 20) : 0;
-        const x = 40 + i * 70;
-        return (
-          <g key={d.label}>
-            <rect x={x} y={h - bh} width="44" height={bh} rx="4" fill={d.color} />
-            <text x={x + 22} y={h - bh - 4} textAnchor="middle" fontSize="11" fill="#e2e8f0">
-              {fmtVi(d.value, 2)}
-              {unit}
-            </text>
-            <text x={x + 22} y={h + 16} textAnchor="middle" fontSize="11" fill="#cbd5e1">
-              {d.label}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 export default function TeacherPortal({ page }: { page?: boolean }) {
   const plugins = useLabStore((s) => s.plugins);
-  const [tab, setTab] = useState<Tab>('classes');
-  const [analysis, setAnalysis] = useState<Analysis>('misconceptions');
+  const [tab, setTab] = useState<Tab>('overview');
+  const [openUid, setOpenUid] = useState<string | null>(null);
   const [rows, setRows] = useState<SubmissionRecord[]>([]);
   const [teachers, setTeachers] = useState(loadTeachers);
   const myId = useLabStore((s) => (s.profile?.role === 'teacher' ? s.profile.teacherId : undefined));
@@ -93,6 +66,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const [rejected, setRejected] = useState<RejectedRow[]>([]);
   const [eventsUid, setEventsUid] = useState<string | null>(null);
   const st = useLabStore.getState;
+  const schoolName = useLabStore((s) => s.settings.schoolName ?? '');
   const defaultPin = useLabStore((s) => s.settings.pinHash === APP_CONFIG.defaultPinHash);
   const manualOnly = useLabStore((s) => s.settings.requireManualMeasure === true);
 
@@ -115,7 +89,6 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const groups = classCards(rows.filter((r) => r.source !== 'seed'), teacher, subjectOf);
 
   const classes = useMemo(() => ['Tất cả', ...[...new Set([...(teacher?.classes ?? []), ...mine.map((r) => r.classCode)])].sort()], [mine, teacher]);
-  const isFlagged = (r: SubmissionRecord): boolean => (r.flags?.length ?? 0) > 0 || (r.serverRejected?.length ?? 0) > 0;
   const matchFilters = (classCode: string, pluginId: string): boolean =>
     (cls === 'Tất cả' || classCode === cls) && (pluginFilter === 'Tất cả' || pluginId === pluginFilter) && (!subject || subjectOf(pluginId) === subject);
   const inScope = (r: SubmissionRecord): boolean => matchFilters(r.classCode, r.pluginId);
@@ -125,8 +98,6 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const real = mine.filter((r) => inScope(r) && r.source !== 'seed' && !(r.serverRejected?.length));
   const seedCount = mine.filter((r) => inScope(r) && r.source === 'seed').length;
   const localRejectedCount = mine.filter((r) => inScope(r) && r.source !== 'seed' && (r.serverRejected?.length ?? 0) > 0).length;
-  const flaggedCount = real.filter(isFlagged).length;
-  const measured = real.map((r) => r.relErrorPercent).filter((x) => x < 999);
   const pName = (id: string): string => plugins.find((p) => p.id === id)?.shortTitle ?? id;
 
   const clearFilters = (): void => {
@@ -304,333 +275,191 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       }
     });
 
-  // Thống kê ngộ nhận
-  const misStats = useMemo(() => {
-    const count = new Map<string, number>();
-    for (const r of real) for (const m of r.misconceptions ?? []) count.set(m, (count.get(m) ?? 0) + 1);
-    return [...count.entries()].sort((a, b) => b[1] - a[1]);
-  }, [real]);
-
-  // Tăng trưởng theo lớp
-  const growth = useMemo(() => {
-    const by = new Map<string, SubmissionRecord[]>();
-    for (const r of real) by.set(r.classCode, [...(by.get(r.classCode) ?? []), r]);
-    return [...by.entries()].map(([c, list]) => {
-      const valid = list.filter((r) => r.postMax > 0);
-      return {
-        cls: c,
-        n: list.length,
-        pre: mean(valid.map((r) => (r.preScore / r.preMax) * 100)),
-        post: mean(valid.map((r) => (r.postScore / r.postMax) * 100)),
-        g: mean(valid.map((r) => normalizedGain(r.preScore, r.postScore, r.postMax))),
-        score: mean(list.map((r) => r.score))
-      };
-    });
-  }, [real]);
-
-  // KHKT: 10T1 (thực nghiệm) vs 10T2 (đối chứng)
-  const khkt = useMemo(() => {
-    const pick = (code: string, seed: boolean): SubmissionRecord[] => mine.filter((r) => r.classCode === code && r.postMax > 0 && (r.source === 'seed') === seed && !r.serverRejected?.length);
-    const realA = pick('10T1', false);
-    const realB = pick('10T2', false);
-    const useSeed = realA.length < 3 || realB.length < 3;
-    const a = useSeed ? pick('10T1', true) : realA;
-    const b = useSeed ? pick('10T2', true) : realB;
-    if (a.length < 3 || b.length < 3) return null;
-    const ga = a.map((r) => normalizedGain(r.preScore, r.postScore, r.postMax));
-    const gb = b.map((r) => normalizedGain(r.preScore, r.postScore, r.postMax));
-    const sa = a.map((r) => r.score);
-    const sb = b.map((r) => r.score);
-    return {
-      na: a.length,
-      nb: b.length,
-      gain: { a: mean(ga), b: mean(gb), sdA: stdDev(ga), sdB: stdDev(gb), t: welchTTest(ga, gb), d: cohenD(ga, gb) },
-      score: { a: mean(sa), b: mean(sb), t: welchTTest(sa, sb), d: cohenD(sa, sb) },
-      err: { a: mean(a.map((r) => r.relErrorPercent)), b: mean(b.map((r) => r.relErrorPercent)) },
-      likert: { a: mean(a.flatMap((r) => r.likert)), b: mean(b.flatMap((r) => r.likert)) },
-      seeded: useSeed
-    };
-  }, [mine]);
-
-  const TABS: Array<[Tab, string, typeof Users]> = [
-    ['classes', isAdmin ? 'Lớp học' : 'Lớp của tôi', Users],
-    ['analysis', 'Phân tích', BarChart3],
-    ['tools', 'Công cụ', Wrench]
+  const opened = rows.find((r) => r.uid === openUid);
+  const NAV: Array<{ key: Tab; label: string; Icon: typeof Users; badge?: number }> = [
+    { key: 'overview', label: 'Tổng quan lớp', Icon: LayoutDashboard, badge: real.length },
+    { key: 'mistakes', label: 'Phân tích ngộ nhận', Icon: PencilRuler, badge: new Set(real.flatMap((r) => r.misconceptions)).size },
+    { key: 'growth', label: 'Tăng trưởng trước/sau', Icon: BarChart3, badge: new Set(real.map((r) => r.classCode)).size },
+    { key: 'data', label: 'Thu bài & KHKT', Icon: Database, badge: real.filter((r) => !r.synced).length },
+    { key: 'lessons', label: 'Quản lý bài học', Icon: BookOpen, badge: myPlugins.length },
+    { key: 'account', label: isAdmin ? 'Tài khoản & máy' : 'Tài khoản', Icon: UserCog, badge: isAdmin && teachers.length ? teachers.length : undefined }
   ];
-  const ANALYSES: Array<[Analysis, string, typeof Users]> = [
-    ['misconceptions', 'Ngộ nhận', PencilRuler],
-    ['growth', 'Tiến bộ trước/sau', BarChart3],
-    ['khkt', 'Số liệu KHKT', Database]
-  ];
-  const showFilters = tab === 'classes' || (tab === 'analysis' && analysis !== 'khkt');
+  const BADGE_HINT: Record<Tab, string> = { overview: 'bài nộp', mistakes: 'loại ngộ nhận', growth: 'lớp', data: 'bài chưa gửi máy chủ', lessons: 'bài học', account: 'giáo viên' };
+  const current = NAV.find((n) => n.key === tab) ?? NAV[0];
+
+  const filters = (
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      {tab === 'overview' && <input className="input w-full sm:w-64" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tên hoặc mã HS" aria-label="Tìm học sinh" />}
+      <select className="input w-auto" value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Lọc theo lớp">
+        {classes.map((c) => <option key={c} value={c}>{c === 'Tất cả' ? 'Tất cả lớp' : `Lớp ${c}`}</option>)}
+      </select>
+      <select className="input w-auto" value={subject ?? ''} onChange={(e) => { setSubject((e.target.value || null) as SubjectId | null); setPluginFilter('Tất cả'); }} aria-label="Lọc theo môn">
+        <option value="">Tất cả môn</option>
+        {groupBySubject(myPlugins).map((g) => <option key={g.subject} value={g.subject}>{g.label}</option>)}
+      </select>
+      <select className="input w-auto max-w-full" value={pluginFilter} onChange={(e) => setPluginFilter(e.target.value)} aria-label="Lọc theo bài">
+        <option value="Tất cả">{subject ? `Tất cả bài ${SUBJECT_LABEL[subject]}` : 'Tất cả bài'}</option>
+        {groupBySubject(myPlugins.filter((p) => !subject || p.subject === subject)).map((g) => (
+          <optgroup key={g.subject} label={g.label}>
+            {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      {tab === 'overview' && (
+        <label className="flex items-center gap-1.5 text-sm" title="Chỉ hiện bài có cờ nghi vấn hoặc bị máy chủ từ chối">
+          <input type="checkbox" className="h-4 w-4" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> Chỉ bài nghi vấn
+        </label>
+      )}
+      {tab === 'overview' && seedCount > 0 && (
+        <label className="flex items-center gap-1.5 text-sm" title="Bài mẫu chỉ để xem thử, không bao giờ tính vào thống kê">
+          <input type="checkbox" className="h-4 w-4" checked={showSeed} onChange={(e) => setShowSeed(e.target.checked)} /> Hiện {seedCount} bài mẫu
+        </label>
+      )}
+      {(cls !== 'Tất cả' || pluginFilter !== 'Tất cả' || subject || query) && <button className="btn text-xs" onClick={clearFilters}>Bỏ lọc</button>}
+    </div>
+  );
 
   return (
     <PortalFrame page={page} onClose={() => st().closeModal()}>
-      {isAdmin && defaultPin && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-amber-500 bg-amber-900/40 p-2 text-sm text-amber-100" role="alert">
-          <KeyRound size={18} className="shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <b>Máy này vẫn dùng mã PIN mặc định khi cài đặt.</b> Học sinh có thể đoán được — hãy đổi sang mã riêng của thầy/cô trước khi dùng trên lớp.
-          </span>
-          <button className="btn-primary text-xs" onClick={() => st().openModal('settings')}>
-            Đổi mã PIN ngay
-          </button>
-        </div>
-      )}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {TABS.map(([k, label, Icon]) => (
-          <button key={k} className={`btn min-h-[44px] ${tab === k ? 'border-lab-400 bg-lab-700' : ''}`} aria-pressed={tab === k} onClick={() => setTab(k)}>
-            <Icon size={16} /> {label}
+      <nav className={`no-print flex shrink-0 gap-1 overflow-x-auto border-b border-slate-800 p-2 lg:w-56 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r ${page ? 'lg:sticky lg:top-14 lg:self-start' : ''}`} aria-label="Mục Cổng giáo viên">
+        {NAV.map(({ key, label, Icon, badge }) => (
+          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${tab === key ? 'bg-lab-700 text-white' : 'hover:bg-slate-800'}`} onClick={() => setTab(key)}>
+            <Icon size={17} aria-hidden="true" />
+            <span className="whitespace-nowrap lg:flex-1 lg:whitespace-normal">{label}</span>
+            {badge !== undefined && <span className="chip border border-slate-600" title={`${badge} ${BADGE_HINT[key]}`}>{badge}</span>}
           </button>
         ))}
-        {isAdmin && teachers.length > 0 && tab !== 'tools' && (
-          <select className="input ml-auto w-auto" value={viewAs} onChange={(e) => { setViewAs(e.target.value); clearFilters(); }} aria-label="Xem theo giáo viên">
-            <option value="">Tất cả giáo viên</option>
-            {teachers.map((t) => <option key={t.id} value={t.id}>{t.name} — {t.subjects.map((x) => SUBJECT_LABEL[x]).join(', ')}</option>)}
-          </select>
-        )}
-      </div>
-      {msg && <p className="mb-2 rounded bg-slate-800 p-2 text-sm text-amber-200">{msg}</p>}
+      </nav>
 
-      {tab === 'analysis' && (
-        <div className="mb-2 flex flex-wrap gap-1">
-          {ANALYSES.map(([k, label, Icon]) => (
-            <button key={k} className={`btn text-xs ${analysis === k ? 'border-lab-400 bg-lab-700' : ''}`} aria-pressed={analysis === k} onClick={() => setAnalysis(k)}>
-              <Icon size={14} /> {label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {tab === 'classes' && (
-        <>
-          <div className="mb-3 flex flex-wrap gap-2">
-            <button className="btn-primary min-h-[44px]" onClick={() => st().openModal('scanner')}><QrCode size={16} /> Thu bài QR</button>
-            <button className="btn min-h-[44px]" onClick={() => void syncLan()}><RefreshCw size={16} /> Đồng bộ LAN</button>
-            <button className="btn min-h-[44px]" onClick={exportCsv} disabled={filtered.length === 0}><Download size={16} /> Xuất Excel (CSV)</button>
-          </div>
-          <ClassCards groups={groups} selected={{ subject, classCode: cls }} onPick={pickCard} />
-        </>
-      )}
-
-      {showFilters && (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          {tab === 'classes' && <input className="input w-auto" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tên hoặc mã HS" aria-label="Tìm học sinh" />}
-          <select className="input w-auto" value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Lọc theo lớp">
-            {classes.map((c) => <option key={c} value={c}>{c === 'Tất cả' ? 'Tất cả lớp' : `Lớp ${c}`}</option>)}
-          </select>
-          <select className="input w-auto max-w-full" value={pluginFilter} onChange={(e) => setPluginFilter(e.target.value)} aria-label="Lọc theo bài">
-            <option value="Tất cả">{subject ? `Tất cả bài ${SUBJECT_LABEL[subject]}` : 'Tất cả bài'}</option>
-            {groupBySubject(myPlugins.filter((p) => !subject || p.subject === subject)).map((g) => (
-              <optgroup key={g.subject} label={g.label}>
-                {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
-              </optgroup>
-            ))}
-          </select>
-          {tab === 'classes' && (
-            <label className="flex items-center gap-1.5 text-sm" title="Chỉ hiện bài có cờ nghi vấn hoặc bị máy chủ từ chối">
-              <input type="checkbox" className="h-4 w-4" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> Chỉ bài nghi vấn
-            </label>
-          )}
-          {tab === 'classes' && seedCount > 0 && (
-            <label className="flex items-center gap-1.5 text-sm" title="Bài mẫu chỉ để xem thử, không bao giờ tính vào thống kê">
-              <input type="checkbox" className="h-4 w-4" checked={showSeed} onChange={(e) => setShowSeed(e.target.checked)} /> Hiện {seedCount} bài mẫu
-            </label>
-          )}
-          {(cls !== 'Tất cả' || pluginFilter !== 'Tất cả' || subject || query) && <button className="btn text-xs" onClick={clearFilters}>Bỏ lọc</button>}
-        </div>
-      )}
-
-      {tab === 'classes' && (
-        <div className="overflow-x-auto">
-          <p className="mb-1 text-xs text-slate-400">
-            {real.length} bài thật · điểm TB {real.length ? fmtVi(mean(real.map((r) => r.score)), 1) : '—'} · sai số TB {measured.length ? `${fmtVi(mean(measured), 1)}%` : '—'}
-            {flaggedCount > 0 && <span className="text-warn"> · <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{flaggedCount} bài nghi vấn (vẫn tính, cần xem lại)</span>}
-            {(seedCount > 0 || localRejectedCount > 0) && (
-              <span className="text-slate-500">
-                {' '}· không tính {[seedCount ? `${seedCount} bài mẫu` : '', localRejectedCount ? `${localRejectedCount} bài bị từ chối` : ''].filter(Boolean).join(', ')}
+      <div className={`min-w-0 flex-1 ${page ? '' : 'overflow-y-auto'}`}>
+        <div className="mx-auto w-full max-w-[1600px] px-4 py-3 lg:px-6">
+          {isAdmin && defaultPin && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-amber-500 bg-amber-900/40 p-2 text-sm text-amber-100" role="alert">
+              <KeyRound size={18} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <b>Máy này vẫn dùng mã PIN mặc định khi cài đặt.</b> Học sinh có thể đoán được — hãy đổi sang mã riêng của thầy/cô trước khi dùng trên lớp.
               </span>
+              <button className="btn-primary text-xs" onClick={() => st().openModal('settings')}>
+                Đổi mã PIN ngay
+              </button>
+            </div>
+          )}
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <h2 className="flex-1 text-xl font-bold">{current.label}</h2>
+            {isAdmin && teachers.length > 0 && tab !== 'account' && tab !== 'lessons' && (
+              <select className="input w-auto" value={viewAs} onChange={(e) => { setViewAs(e.target.value); clearFilters(); }} aria-label="Xem theo giáo viên">
+                <option value="">Tất cả giáo viên</option>
+                {teachers.map((t) => <option key={t.id} value={t.id}>{t.name} — {t.subjects.map((x) => SUBJECT_LABEL[x]).join(', ')}</option>)}
+              </select>
             )}
-            {serverChecks === false && <span className="block text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Máy chủ lớp đang chạy bản cũ: chưa có cờ nghi vấn / bài bị từ chối. Cập nhật mã và khởi động lại máy chủ.</span>}
-          </p>
-          {showSeed && seedCount > 0 && <p className="mb-1 rounded border border-amber-500 bg-amber-900/30 p-1.5 text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Đang hiện DỮ LIỆU MẪU (nhãn “Mẫu”) chỉ để xem — không tính vào điểm trung bình, ngộ nhận và tăng trưởng của lớp.</p>}
-          <IntegrityPanel rejected={rejected.filter((x) => inTeacherScope(x, teacher, subjectOf) && matchFilters(x.classCode, x.pluginId))} pName={pName} eventsUid={eventsUid} onCloseEvents={() => setEventsUid(null)} />
-          <table className="w-full whitespace-nowrap text-xs">
-            <thead>
-              <tr className="border-b border-slate-700 text-left text-slate-400">
-                <th className="p-1">Lớp</th><th className="p-1">Mã HS</th><th className="p-1">Họ tên</th><th className="p-1">Bài</th><th className="p-1">Điểm</th><th className="p-1">Trước→Sau</th><th className="p-1">Sai số</th><th className="p-1">Nguồn</th><th className="p-1">Ngày</th><th className="p-1">Kiểm tra</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.slice(0, 300).map((r) => (
-                <tr key={r.uid} className={`border-b border-slate-800 ${r.source === 'seed' ? 'italic text-slate-500' : ''}`}>
-                  <td className="p-1">{r.classCode}</td>
-                  <td className="p-1">{r.studentCode}</td>
-                  <td className="p-1">{r.studentName}</td>
-                  <td className="p-1">{pName(r.pluginId)}</td>
-                  <td className={`p-1 font-bold ${r.score >= 75 ? 'text-ok' : r.score < 50 ? 'text-danger' : ''}`}>{r.score}</td>
-                  <td className="p-1">{r.preScore}/{r.preMax} → {r.postScore}/{r.postMax}</td>
-                  <td className="p-1">{r.relErrorPercent >= 999 ? '—' : `${fmtVi(r.relErrorPercent, 1)}%`}</td>
-                  <td className="p-1">{{ local: 'Máy này', qr: 'QR', lan: 'LAN', seed: 'Mẫu' }[r.source]}</td>
-                  <td className="p-1">{new Date(r.createdAt).toLocaleDateString('vi-VN')}</td>
-                  <td className="p-1">
-                    <div className="flex flex-wrap items-center gap-1">
-                      {r.serverRejected?.length ? <span className="chip bg-red-900/60 text-red-200" title={r.serverRejected.join(' ')}>Bị từ chối</span> : null}
-                      {(r.flags ?? []).map((f) => (
-                        <span key={f} className="chip bg-amber-900/60 text-amber-200" title={FLAG_LABELS[f]?.hint ?? f}>{flagLabel(f)}</span>
-                      ))}
-                      {!isFlagged(r) && r.synced && r.flags !== undefined && <span className="text-ok" title="Máy chủ đã kiểm tra, không có nghi vấn"><Check size={15} aria-label="đã kiểm tra" /></span>}
-                      {r.source !== 'seed' && r.synced && r.flags === undefined && !r.serverRejected?.length && <span className="text-slate-500" title="Bài nhận từ máy chủ bản cũ, chưa được kiểm tra">chưa kiểm tra</span>}
-                      {r.source !== 'seed' && !r.synced && !r.serverRejected?.length && <span className="text-slate-500" title="Chưa gửi lên máy chủ lớp">chưa gửi</span>}
-                      {r.synced && r.source !== 'seed' && (
-                        <button className="text-lab-400 underline" onClick={() => setEventsUid(r.uid)} title="Xem các thao tác học sinh đã làm">
-                          Nhật kí
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {filtered.length === 0 && seedCount > 0 && !showSeed && <p className="p-3 text-sm text-slate-400">Chưa có bài của học sinh thật. Có {seedCount} bài mẫu — tick “Hiện bài mẫu” để xem.</p>}
-          {filtered.length === 0 && seedCount === 0 && <p className="p-3 text-sm text-slate-400">Không có bài nào khớp. Dùng “Thu bài QR” hoặc “Đồng bộ LAN” để thu bài.</p>}
-        </div>
-      )}
-
-      {tab === 'analysis' && analysis === 'misconceptions' && (
-        <div className="space-y-2">
-          {misStats.length === 0 && <p className="text-sm text-slate-400">Chưa phát hiện ngộ nhận nào trong dữ liệu đã chọn.</p>}
-          {misStats.map(([id, n]) => {
-            const m = getMisconception(id);
-            const pct = (n / Math.max(1, real.length)) * 100;
-            return (
-              <div key={id} className="rounded-lg border border-slate-700 p-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <b className="flex-1">{m?.title ?? id}</b>
-                  <span className="font-mono">{n} HS ({fmtVi(pct, 0)}%)</span>
-                </div>
-                <div className="my-1 h-2 rounded bg-slate-800"><div className="h-2 rounded bg-warn" style={{ width: `${Math.min(100, pct)}%` }} /></div>
-                <p className="text-xs text-slate-400">{m?.chapter} — {m?.description}</p>
-                <p className="text-xs text-lab-400">Gợi ý khắc phục: {m?.remedy}</p>
-              </div>
-            );
-          })}
-          <p className="text-xs text-slate-500">Kho có {MISCONCEPTIONS.length} ngộ nhận phổ biến phân loại theo chương SGK Kết nối tri thức 10.</p>
-        </div>
-      )}
-
-      {tab === 'analysis' && analysis === 'growth' && (
-        <div className="space-y-3">
-          <BarChart
-            unit="%"
-            max={100}
-            data={growth.flatMap((g) => [
-              { label: `${g.cls} trước`, value: g.pre, color: '#64748b' },
-              { label: `${g.cls} sau`, value: g.post, color: '#14b8a6' }
-            ])}
-          />
-          <table className="w-full text-sm">
-            <thead><tr className="border-b border-slate-700 text-left text-slate-400"><th className="p-1">Lớp</th><th className="p-1">Số bài</th><th className="p-1">% đúng trước</th><th className="p-1">% đúng sau</th><th className="p-1">Hake g TB</th><th className="p-1">Điểm TB</th></tr></thead>
-            <tbody>
-              {growth.map((g) => (
-                <tr key={g.cls} className="border-b border-slate-800">
-                  <td className="p-1">{g.cls}</td><td className="p-1">{g.n}</td><td className="p-1">{fmtVi(g.pre, 1)}%</td><td className="p-1">{fmtVi(g.post, 1)}%</td>
-                  <td className="p-1 font-bold">{fmtVi(g.g, 2)} <span className="text-xs font-normal text-slate-400">({g.g >= 0.7 ? 'cao' : g.g >= 0.3 ? 'trung bình' : 'thấp'})</span></td>
-                  <td className="p-1">{fmtVi(g.score, 1)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="text-xs text-slate-500">Hệ số Hake g = (sau − trước)/(tối đa − trước); g ≥ 0,7: cao; 0,3–0,7: trung bình; &lt; 0,3: thấp.</p>
-        </div>
-      )}
-
-      {tab === 'analysis' && analysis === 'khkt' && (
-        <div className="space-y-3 text-sm">
-          <div className="flex flex-wrap gap-2">
-            <button className="btn" onClick={() => void loadSeed()}><Database size={16} /> Nạp dữ liệu mẫu 80 HS (10T1 & 10T2)</button>
-            <button className="btn" onClick={() => void clearSeed()}><Trash2 size={16} /> Xóa dữ liệu mẫu</button>
           </div>
-          {!khkt ? (
-            <p className="text-slate-400">Cần ít nhất 3 bài nộp của mỗi lớp 10T1 (thực nghiệm) và 10T2 (đối chứng).</p>
-          ) : (
+          {msg && <p className="mb-2 rounded bg-slate-800 p-2 text-sm text-amber-200" role="status">{msg}</p>}
+
+          {tab === 'overview' && (
             <>
-              {khkt.seeded && <p className="rounded border border-amber-500 bg-amber-900/30 p-2 text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Đang hiển thị có DỮ LIỆU MẪU mô phỏng. Khi dự thi phải dùng số liệu thực nghiệm thật thu từ học sinh.</p>}
-              <div className="grid gap-3 md:grid-cols-2">
-                <div>
-                  <h4 className="font-bold">Hệ số tăng trưởng Hake g trung bình</h4>
-                  <BarChart unit="" max={1} data={[{ label: `10T1 (n=${khkt.na})`, value: khkt.gain.a, color: '#14b8a6' }, { label: `10T2 (n=${khkt.nb})`, value: khkt.gain.b, color: '#64748b' }]} />
-                </div>
-                <div>
-                  <h4 className="font-bold">Điểm phiếu báo cáo trung bình</h4>
-                  <BarChart unit="" max={100} data={[{ label: '10T1', value: khkt.score.a, color: '#14b8a6' }, { label: '10T2', value: khkt.score.b, color: '#64748b' }]} />
-                </div>
+              <Kpis rows={real} />
+              <ClassCards groups={groups} selected={{ subject, classCode: cls }} onPick={pickCard} />
+              {filters}
+              {(seedCount > 0 || localRejectedCount > 0) && (
+                <p className="mb-1 text-xs text-slate-500">
+                  Chỉ số không tính {[seedCount ? `${seedCount} bài mẫu` : '', localRejectedCount ? `${localRejectedCount} bài bị từ chối` : ''].filter(Boolean).join(', ')}.
+                </p>
+              )}
+              {serverChecks === false && <p className="mb-1 text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Máy chủ lớp đang chạy bản cũ: chưa có cờ nghi vấn / bài bị từ chối. Cập nhật mã và khởi động lại máy chủ.</p>}
+              {showSeed && seedCount > 0 && <p className="mb-1 rounded border border-amber-500 bg-amber-900/30 p-1.5 text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Đang hiện DỮ LIỆU MẪU chỉ để xem — không tính vào chỉ số, ngộ nhận và tăng trưởng của lớp.</p>}
+              <IntegrityPanel rejected={rejected.filter((x) => inTeacherScope(x, teacher, subjectOf) && matchFilters(x.classCode, x.pluginId))} pName={pName} eventsUid={eventsUid} onCloseEvents={() => setEventsUid(null)} />
+              <div className="card p-2">
+                <SubmissionTable rows={filtered} lessonName={pName} onOpen={(r) => setOpenUid(r.uid)} />
+                {filtered.length === 0 && seedCount > 0 && !showSeed && <p className="p-3 text-sm text-slate-400">Chưa có bài của học sinh thật. Có {seedCount} bài mẫu — tick “Hiện bài mẫu” để xem.</p>}
+                {filtered.length === 0 && seedCount === 0 && <p className="p-3 text-sm text-slate-400">Không có bài nào khớp. Vào mục “Thu bài & KHKT” để thu bài.</p>}
               </div>
-              <table className="w-full text-xs">
-                <thead><tr className="border-b border-slate-700 text-left text-slate-400"><th className="p-1">Chỉ số</th><th className="p-1">10T1 (thực nghiệm)</th><th className="p-1">10T2 (đối chứng)</th><th className="p-1">Kiểm định</th></tr></thead>
-                <tbody>
-                  <tr className="border-b border-slate-800"><td className="p-1">Hake g (TB ± SD)</td><td className="p-1">{fmtVi(khkt.gain.a, 2)} ± {fmtVi(khkt.gain.sdA, 2)}</td><td className="p-1">{fmtVi(khkt.gain.b, 2)} ± {fmtVi(khkt.gain.sdB, 2)}</td><td className="p-1">t = {fmtVi(khkt.gain.t.t, 2)}, df = {fmtVi(khkt.gain.t.df, 1)}, p {khkt.gain.t.p < 0.001 ? '< 0,001' : `= ${fmtVi(khkt.gain.t.p, 3)}`}; d = {fmtVi(khkt.gain.d, 2)} ({describeEffect(khkt.gain.d)})</td></tr>
-                  <tr className="border-b border-slate-800"><td className="p-1">Điểm báo cáo</td><td className="p-1">{fmtVi(khkt.score.a, 1)}</td><td className="p-1">{fmtVi(khkt.score.b, 1)}</td><td className="p-1">p {khkt.score.t.p < 0.001 ? '< 0,001' : `= ${fmtVi(khkt.score.t.p, 3)}`}; d = {fmtVi(khkt.score.d, 2)}</td></tr>
-                  <tr className="border-b border-slate-800"><td className="p-1">Sai số đo TB</td><td className="p-1">{fmtVi(khkt.err.a, 1)}%</td><td className="p-1">{fmtVi(khkt.err.b, 1)}%</td><td className="p-1" /></tr>
-                  <tr><td className="p-1">Khảo sát Likert TB</td><td className="p-1">{fmtVi(khkt.likert.a, 2)}/5</td><td className="p-1">{fmtVi(khkt.likert.b, 2)}/5</td><td className="p-1" /></tr>
-                </tbody>
-              </table>
-              <p className="text-xs text-slate-400">
-                Kết luận tự động: {khkt.gain.t.p < 0.05 ? `Khác biệt về mức tăng trưởng CÓ ý nghĩa thống kê (p < 0,05), độ lớn ảnh hưởng ${describeEffect(khkt.gain.d)}.` : 'Chưa đủ bằng chứng thống kê về khác biệt (p ≥ 0,05).'}
-              </p>
             </>
           )}
-        </div>
-      )}
+          {tab === 'mistakes' && <>{filters}<MistakesView rows={real} lessonName={pName} /></>}
+          {tab === 'growth' && <>{filters}<GrowthView rows={real} /></>}
 
-      {tab === 'tools' && (
-        <div className="space-y-4">
-          <section>
-            <h3 className="mb-1 font-bold">Bài học</h3>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <button className="btn justify-start" onClick={() => st().openModal('cms')} title="Sửa lời dẫn, câu hỏi trắc nghiệm, khoảng thông số — học sinh thấy ngay sau khi lưu"><PencilRuler size={16} /> Sửa đề, câu hỏi, thông số</button>
-              <button className="btn justify-start" onClick={() => st().openModal('wizard')} title="Tạo bài thí nghiệm mới theo 5 bước: chọn mẫu cảnh 3D, thông số, công thức, câu hỏi"><FilePlus2 size={16} /> Tạo bài mới không cần code</button>
-              <button className="btn justify-start" onClick={() => st().openModal('assets')} title="Thay ảnh tiêu bản kính hiển vi hoặc mô hình 3D (.glb) bằng file của trường"><ImagePlus size={16} /> Ảnh tiêu bản / mô hình .glb</button>
-              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-700 p-2 text-sm sm:col-span-2" title="Khi bật, học sinh trên máy này không dùng được nút Đo lặp ×3/×5 mà phải bấm đo từng lần">
+          {tab === 'data' && (
+            <div className="space-y-4">
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <button className="btn-primary min-h-[72px] text-base" onClick={() => st().openModal('scanner')}><QrCode size={24} /> Quét mã QR thu bài</button>
+                <button className="btn min-h-[72px] text-base" onClick={() => void syncLan()}><RefreshCw size={24} /> Đồng bộ mạng LAN</button>
+                <button className="btn min-h-[72px] text-base" onClick={exportCsv} disabled={filtered.length === 0}><Download size={24} /> Xuất Excel/CSV ({filtered.length} bài)</button>
+                <button className="btn min-h-[72px] text-base" onClick={() => void loadSeed()}><Database size={24} /> Nạp dữ liệu mẫu demo</button>
+              </div>
+              <p className="text-xs text-slate-400">File xuất ra đúng danh sách đang lọc ở “Tổng quan lớp”.</p>
+              <div className="card p-3">
+                <h3 className="mb-2 font-bold">Số liệu KHKT: 10T1 (thực nghiệm) và 10T2 (đối chứng)</h3>
+                <KhktView mine={mine} onLoadSeed={() => void loadSeed()} onClearSeed={() => void clearSeed()} />
+              </div>
+            </div>
+          )}
+
+          {tab === 'lessons' && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <button className="btn" onClick={() => st().openModal('wizard')}><FilePlus2 size={16} /> Tạo bài mới không cần code</button>
+                <button className="btn" onClick={() => st().openModal('assets')}><ImagePlus size={16} /> Ảnh tiêu bản / mô hình .glb</button>
+              </div>
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-700 p-2 text-sm">
                 <input type="checkbox" className="mt-0.5 h-4 w-4" checked={manualOnly} onChange={(e) => { st().updateSettings({ requireManualMeasure: e.target.checked }); void audit('setting', `requireManualMeasure=${e.target.checked}`); }} />
                 <span>
                   <b>Bắt buộc tự đo từng lần</b>
-                  <span className="block text-xs text-slate-400">Ẩn nút "Đo lặp ×3/×5" để học sinh tự quan sát mỗi lần đo, không bấm cho nhanh đủ số lần. Áp dụng trên máy này.</span>
+                  <span className="block text-xs text-slate-400">Ẩn nút "Đo lặp ×3/×5" để học sinh tự quan sát mỗi lần đo. Áp dụng trên máy này.</span>
                 </span>
               </label>
+              <CmsEditorModal inline />
             </div>
-          </section>
+          )}
 
-          {me && <MyPinForm teachers={teachers} me={me} onChange={setTeachers} />}
-          {isAdmin && <TeacherAccounts teachers={teachers} onChange={(list) => { setTeachers(list); setViewAs(''); }} />}
-
-          {isAdmin && (
-            <section>
-              <h3 className="mb-1 font-bold">Dữ liệu trên máy này</h3>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <button className="btn justify-start" onClick={() => void backup()}><Download size={16} /> Sao lưu JSON toàn bộ</button>
-                <label className="btn cursor-pointer justify-start">
-                  <Upload size={16} /> Khôi phục từ file sao lưu
-                  <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && void restore(e.target.files[0])} />
-                </label>
-                <button className="btn justify-start" onClick={() => void pushBackup()}><RefreshCw size={16} /> Gửi sao lưu lên máy chủ</button>
-                <button className="btn-danger justify-start" onClick={clearAll}><Trash2 size={16} /> Xóa toàn bộ bài nộp trên máy này</button>
-              </div>
-            </section>
+          {tab === 'account' && (
+            <div className="space-y-4">
+              {me && <MyPinForm teachers={teachers} me={me} onChange={setTeachers} />}
+              {isAdmin && <TeacherAccounts teachers={teachers} onChange={(list) => { setTeachers(list); setViewAs(''); }} />}
+              {isAdmin && (
+                <section>
+                  <h3 className="mb-1 font-bold">Dữ liệu trên máy này</h3>
+                  <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                    <button className="btn justify-start" onClick={() => void backup()}><Download size={16} /> Sao lưu JSON toàn bộ</button>
+                    <label className="btn cursor-pointer justify-start">
+                      <Upload size={16} /> Khôi phục từ file sao lưu
+                      <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && void restore(e.target.files[0])} />
+                    </label>
+                    <button className="btn justify-start" onClick={() => void pushBackup()}><RefreshCw size={16} /> Gửi sao lưu lên máy chủ</button>
+                    <button className="btn-danger justify-start" onClick={clearAll}><Trash2 size={16} /> Xóa toàn bộ bài nộp trên máy này</button>
+                  </div>
+                </section>
+              )}
+            </div>
           )}
         </div>
+      </div>
+
+      {opened && (
+        <SubmissionDrawer
+          record={opened}
+          plugin={plugins.find((p) => p.id === opened.pluginId)}
+          schoolName={schoolName}
+          onClose={() => setOpenUid(null)}
+          onShowEvents={(uid) => { setOpenUid(null); setEventsUid(uid); }}
+        />
       )}
     </PortalFrame>
   );
 }
 
-/** Khung chứa: toàn trang trong Khu vực giáo viên (/giao-vien), hoặc hộp thoại như trước */
+/** Khung chứa: nằm dưới đầu trang Khu vực giáo viên, hoặc phủ kín màn hình khi mở từ Phòng Lab */
 function PortalFrame({ page, onClose, children }: { page?: boolean; onClose: () => void; children: ReactNode }) {
-  if (page) return <section className="mx-auto w-full max-w-6xl p-3 sm:p-5" aria-label="Cổng giáo viên">{children}</section>;
+  if (page) return <section className="flex w-full flex-1 flex-col lg:flex-row" aria-label="Cổng giáo viên">{children}</section>;
   return (
-    <ModalShell title="Cổng giáo viên" onClose={onClose} wide icon={<Users size={18} />}>
-      {children}
-    </ModalShell>
+    <div className="fixed inset-0 z-[60] flex flex-col bg-slate-950" role="dialog" aria-modal="true" aria-label="Cổng giáo viên">
+      <header className="flex items-center gap-2 border-b border-slate-800 px-3 py-2">
+        <Users size={18} aria-hidden="true" />
+        <b className="flex-1">Cổng giáo viên</b>
+        <button type="button" className="btn" onClick={onClose}>
+          <ArrowLeft size={16} /> Quay lại phòng Lab
+        </button>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">{children}</div>
+    </div>
   );
 }

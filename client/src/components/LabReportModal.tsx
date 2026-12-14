@@ -127,7 +127,8 @@ export default function LabReportModal() {
         seed: session?.seed,
         preAnswered: s.plugin.preQuiz.length === 0 || s.preAnswers.some((a) => a >= 0),
         postAnswered: s.plugin.postQuiz.length === 0 || s.postAnswers.every((a) => a >= 0),
-        events: getActionLog().slice(-200)
+        events: getActionLog().slice(-200),
+        sheet: { conclusion: s.conclusion, criteria: report.criteria, trials: s.trials }
       };
       const qrText = encodeQrPayload({
         classCode: rec.classCode,

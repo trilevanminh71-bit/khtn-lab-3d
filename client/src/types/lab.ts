@@ -365,6 +365,8 @@ export interface StudentSession {
 
 /** Bài nộp (lưu IndexedDB, đồng bộ LAN, mã hóa QR) */
 export interface SubmissionRecord {
+  /** Nội dung phiếu để giáo viên in lại (chỉ có ở bài nộp từ máy này / đồng bộ còn giữ được; QR không mang theo) */
+  sheet?: { conclusion: string; criteria: GradeCriterion[]; trials: TrialRecord[] };
   id?: number;
   uid: string;
   pluginId: string;

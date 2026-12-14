@@ -8,7 +8,7 @@
  * Học sinh không thấy khu vực này trong Phòng Lab.
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { FlaskConical, GraduationCap, LogOut, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, FlaskConical, GraduationCap, LogOut, Moon, Sun } from 'lucide-react';
 import { useLabStore } from './store/useLabStore';
 import { useIsLight } from './utils/theme';
 import { APP_CONFIG } from './config/appConfig';
@@ -78,6 +78,17 @@ export default function TeacherApp() {
         </div>
         <button className="btn min-h-[44px] px-2.5" onClick={() => st().updateSettings({ theme: light ? 'dark' : 'light' })} aria-label={light ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng'} title={light ? 'Giao diện tối' : 'Giao diện sáng'}>
           {light ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
+        <button
+          className="btn min-h-[44px] px-2.5"
+          aria-label="Quay lại phòng Lab"
+          onClick={() =>
+            profile?.role === 'teacher'
+              ? st().askConfirm({ title: 'Về phòng Lab?', message: 'Phòng Lab dành cho học sinh, nên tài khoản giáo viên sẽ đăng xuất trên máy này.', confirmLabel: 'Đăng xuất và về', onConfirm: toStudentArea })
+              : toStudentArea()
+          }
+        >
+          <ArrowLeft size={18} /> <span className="hidden sm:inline">Quay lại phòng Lab</span>
         </button>
         {profile?.role === 'teacher' && (
           <button className="btn min-h-[44px] px-2.5 text-red-400" onClick={() => st().logout()} aria-label="Đăng xuất">

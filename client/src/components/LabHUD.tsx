@@ -346,7 +346,7 @@ export function LabHUD() {
   // Bảng thu gọn: chỉ còn một dải hẹp với nút mở lại và nút chính của bước → cảnh 3D chiếm gần hết màn hình
   if (hudCollapsed && !sandboxOn) {
     return (
-      <aside className="panel no-print m-1 flex items-center gap-1.5 p-1.5 landscape:w-auto landscape:flex-col lg:w-auto lg:flex-col" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm (đang thu gọn)">
+      <aside className="panel no-print m-1 flex items-center lg:m-0 lg:rounded-none gap-1.5 p-1.5 landscape:w-auto landscape:flex-col lg:w-auto lg:flex-col" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm (đang thu gọn)">
         <button className="btn min-h-[44px] px-2.5" onClick={() => st().setHudCollapsed(false)} aria-label="Mở bảng điều khiển" title="Mở bảng điều khiển">
           <PanelRightOpen size={18} />
         </button>
@@ -356,7 +356,7 @@ export function LabHUD() {
   }
 
   return (
-    <aside className="panel no-print m-1 flex min-h-0 flex-col landscape:w-[380px] lg:w-[400px] lg:max-w-[40vw] portrait:max-h-[54vh]" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
+    <aside className="panel no-print m-1 flex min-h-0 flex-col landscape:w-[380px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh]" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
       {sandboxOn ? (
         <SandboxPanel />
       ) : (
@@ -372,9 +372,6 @@ export function LabHUD() {
           </button>
           <button className="btn min-h-[44px] px-2" onClick={() => st().setHudCollapsed(true)} aria-label="Thu gọn bảng điều khiển" title="Thu gọn bảng để xem cảnh 3D rộng hơn">
             <PanelRightClose size={17} />
-          </button>
-          <button className="btn min-h-[44px] px-2.5" onClick={() => st().openLobby('student')} aria-label="Thông tin học sinh" title={session ? `${session.studentName} · ${session.classCode}/${session.studentCode}` : 'Nhập tên và lớp'}>
-            <UserRound size={17} /> {!session && <span className="text-xs">Nhập tên</span>}
           </button>
         </div>
         <div className="grid grid-cols-3 gap-1" role="tablist">

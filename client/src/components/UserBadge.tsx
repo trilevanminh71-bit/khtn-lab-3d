@@ -52,7 +52,7 @@ export function UserBadge() {
     if (!teacher && hasUnsavedWork()) {
       st().askConfirm({
         title: 'Đăng xuất?',
-        message: 'Bài đang làm dở đã được tự lưu nháp. Đăng xuất sẽ xóa thông tin học sinh trên máy này.',
+        message: 'Bài đang làm dở đã được tự lưu nháp. Tên em vẫn nằm ở mục “Vào lại nhanh” ngoài sảnh; bấm × ở đó nếu dùng máy chung.',
         confirmLabel: 'Đăng xuất',
         onConfirm: () => st().logout()
       });

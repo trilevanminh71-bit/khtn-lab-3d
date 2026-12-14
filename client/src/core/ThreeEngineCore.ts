@@ -291,7 +291,7 @@ export class ThreeEngineCore {
   /** Ẩn/hiện mọi vệt chuyển động; sàn phòng đổi màu theo giao diện (tối: xanh than, sáng: xám nhạt) */
   private applyTrail(root: THREE.Object3D): void {
     const on = this.opts.showTrail !== false;
-    const floor = this.opts.light && !this.opts.highContrast ? '#b8c4d3' : '#1e293b';
+    const floor = this.opts.light && !this.opts.highContrast ? '#8fa1b8' : '#1e293b';
     root.traverse((o) => {
       if (o.userData.isTrail) o.visible = on;
       if (o.userData.isFloor && o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) o.material.color.set(floor);

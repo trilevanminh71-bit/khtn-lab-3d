@@ -2,12 +2,11 @@
  * components/LoginForms.tsx — Hai thẻ đăng nhập dùng ở Sảnh (Lobby) ngoài Phòng Lab.
  *  - StudentForm: Họ tên (chống ký tự rác), Lớp (gợi ý nhanh), Mã HS (tùy chọn – tự sinh nếu trống)
  *    → lưu `atomix_user_profile`, đồng bộ phiên học sinh (Phiếu báo cáo A4 + dữ liệu nộp bài) → vào Lab, màn chọn 3 chế độ.
- *    Nút phụ: Vào nhanh bàn thí nghiệm tự do (không cần đăng nhập).
  *  - TeacherForm: có tài khoản giáo viên → bấm chọn tên mình (hoặc Quản trị) rồi nhập PIN; chưa có → Tên (tùy chọn) +
  *    PIN quản trị. PIN kiểm bằng băm SHA-256 (sai 5 lần → khóa 30 giây). Đúng → mở thẳng Cổng giáo viên.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, FlaskConical, KeyRound, LogIn } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LogIn } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { verifyPin } from '../utils/cryptoPin';
 import { audit } from '../offline/db';
@@ -82,13 +81,6 @@ export function StudentForm() {
         onConfirm: run
       });
     } else run();
-  };
-
-  const tryFree = (): void => {
-    st().closeLobby();
-    st().setModeChooser(false);
-    st().setSandbox(true);
-    st().toast('info', 'Đang dùng thử Thí nghiệm tự do — không cần đăng nhập, không chấm điểm.');
   };
 
   return (
@@ -183,9 +175,6 @@ export function StudentForm() {
       <p className="text-xs text-slate-400">Họ tên và lớp sẽ in lên phiếu báo cáo của em.</p>
       <button type="submit" className="btn-emerald min-h-[48px] w-full text-base">
         <LogIn size={18} /> Vào phòng thí nghiệm
-      </button>
-      <button type="button" className="btn min-h-[44px] w-full" onClick={tryFree}>
-        <FlaskConical size={17} /> Vào nhanh bàn thí nghiệm tự do
       </button>
     </form>
   );

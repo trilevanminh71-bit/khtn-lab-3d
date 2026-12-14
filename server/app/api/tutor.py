@@ -166,6 +166,27 @@ def requester_id(body: TutorIn, request: Request) -> str:
     return f"ip:{host}"[:80]
 
 
+@router.get("/models")
+async def available_models() -> dict:
+    """Chẩn đoán: tên các model Gemini mà khóa của máy chủ gọi được (chỉ tên model, không lộ khóa)."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return {"ai": False, "models": []}
+    try:
+        from google import genai
+
+        client = genai.Client(api_key=api_key)
+        names: list[str] = []
+        pager = await asyncio.wait_for(client.aio.models.list(), timeout=15.0)
+        async for m in pager:
+            actions = getattr(m, "supported_actions", None) or []
+            if "generateContent" in actions and "flash" in (m.name or ""):
+                names.append(m.name)
+        return {"ai": True, "models": names[:60]}
+    except Exception as exc:  # pragma: no cover - phụ thuộc mạng
+        return {"ai": True, "error": type(exc).__name__}
+
+
 @router.post("/analyze", response_model=TutorOut)
 async def analyze(body: TutorIn, request: Request, session: AsyncSession = Depends(get_session)) -> TutorOut:
     # Lời từ chối của guardrail không tính lượt; mọi câu hỏi khác (kể cả trả từ cache) đều trừ lượt ở máy chủ

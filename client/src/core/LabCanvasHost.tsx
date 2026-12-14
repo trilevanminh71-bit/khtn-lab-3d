@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ThreeEngineCore } from './ThreeEngineCore';
 import { useLabStore } from '../store/useLabStore';
-import { applyAssetOverrides, buildSceneForPlugin } from '../engines/sceneFactory';
+import { applyAssetOverrides, buildEmptyBenchScene, buildSceneForPlugin } from '../engines/sceneFactory';
 import { buildSandboxScene, type SandboxSceneHandle } from '../engines/sandboxSceneBuilder';
 import { equipmentById } from '../data/equipmentCatalog';
 import { EQUIP_DRAG_TYPE, takeOut } from '../components/SandboxPanel';
@@ -40,6 +40,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   const plugins = useLabStore((s) => s.plugins);
   const light = useIsLight();
   const sceneNonce = useLabStore((s) => s.sceneNonce);
+  const lessonPicked = useLabStore((s) => s.lessonPicked);
   const paused = useLabStore((s) => s.simPaused);
   const stepNonce = useLabStore((s) => s.simStepNonce);
   const cameraView = useLabStore((s) => s.cameraView);
@@ -146,6 +147,11 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     const engine = engineRef.current;
     if (!engine || sandboxOn) return;
     wasSandbox.current = false;
+    // Chưa chọn bài → chỉ bàn trống
+    if (!lessonPicked) {
+      engine.setMainScene(buildEmptyBenchScene());
+      return;
+    }
     const handle = buildSceneForPlugin(plugin);
     engine.setMainScene(handle);
     reactedRef.current = new Set();
@@ -161,7 +167,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
       alive = false;
       cleanup?.();
     };
-  }, [plugin, sceneNonce, sandboxOn]);
+  }, [plugin, sceneNonce, sandboxOn, lessonPicked]);
 
   // Cảnh so sánh (split-screen)
   useEffect(() => {

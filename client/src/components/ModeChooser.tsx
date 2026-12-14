@@ -29,6 +29,8 @@ export function ModeChooser() {
         st().setSandbox(false);
         // Làm bài tập bắt buộc có họ tên + lớp (để tự điền Phiếu báo cáo A4)
         if (!st().session) st().openLobby('student');
+        // Vừa vào chưa chọn bài → mở ngay danh sách bài
+        else if (!st().lessonPicked) st().openLessons(st().subject);
       },
       cls: 'border-sky-500/70 hover:bg-sky-900/30'
     }

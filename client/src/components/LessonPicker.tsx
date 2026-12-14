@@ -19,7 +19,7 @@ const lessonNo = (p: LabPluginDef): number => Number(p.shortTitle.match(/^Bài (
 
 export function LessonPicker() {
   const plugins = useLabStore((s) => s.plugins);
-  const currentId = useLabStore((s) => s.plugin.id);
+  const currentId = useLabStore((s) => (s.lessonPicked ? s.plugin.id : ''));
   const subject = useLabStore((s) => s.pickerSubject);
   const [drafts, setDrafts] = useState<string[]>([]);
   const st = useLabStore.getState;
@@ -34,10 +34,10 @@ export function LessonPicker() {
 
   const choose = (id: string): void => {
     const go = (): void => {
-      if (id !== st().plugin.id) st().loadPlugin(id);
+      if (id !== st().plugin.id || !st().lessonPicked) st().loadPlugin(id);
       st().closeModal();
     };
-    if (id !== currentId && hasUnsavedWork()) {
+    if (currentId && id !== currentId && hasUnsavedWork()) {
       st().askConfirm({ title: 'Chuyển sang bài khác?', message: 'Bài đang làm đã được lưu nháp, em có thể quay lại làm tiếp.', confirmLabel: 'Chuyển bài', onConfirm: go });
     } else go();
   };

@@ -23,12 +23,23 @@ async function asStudent(page: Page): Promise<void> {
   }, PROFILE);
 }
 
-/** Chờ Phòng Lab (tải lười) hiện hộp "Chọn cách làm" rồi chọn "Làm bài tập" */
-async function enterExercise(page: Page): Promise<void> {
+/** Chờ Phòng Lab (tải lười) hiện hộp "Chọn cách làm" rồi chọn "Làm bài tập".
+ *  Vừa đăng nhập chưa có bài nào được mở → danh sách bài tự hiện; chọn bài (mặc định Bài 6) hoặc lesson = null để đóng danh sách. */
+async function enterExercise(page: Page, lesson: { subject?: string; title: string } | null = { title: 'Bài 6 – Thực hành: Đo tốc độ' }): Promise<void> {
   const chooser = page.locator('[role="dialog"][aria-labelledby="mode-title"]');
   await expect(chooser).toBeVisible({ timeout: 30_000 });
   await chooser.getByRole('button', { name: /Làm bài tập/ }).click();
   await expect(chooser).toHaveCount(0);
+  const picker = page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' });
+  await expect(picker).toBeVisible();
+  if (!lesson) {
+    await picker.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await expect(picker).toHaveCount(0);
+    return;
+  }
+  if (lesson.subject) await picker.getByRole('tab', { name: lesson.subject }).click();
+  await picker.getByText(lesson.title, { exact: true }).click();
+  await expect(picker).toHaveCount(0);
   await closePretest(page);
 }
 
@@ -51,7 +62,7 @@ test('Sảnh nhẹ (không tải 3D) → đăng nhập học sinh → Phòng Lab
   await page.locator('#lg-name').fill('Nguyễn Văn An');
   await page.locator('#lg-class').fill('10A1');
   await page.getByRole('button', { name: /Vào phòng thí nghiệm/ }).click();
-  await enterExercise(page);
+  await enterExercise(page, null);
   // Lần đầu vào: tour hướng dẫn hiện ra, có ô "Không hiển thị lại" → bấm Bỏ qua
   const tour = page.getByRole('dialog', { name: 'Hướng dẫn nhanh' });
   await expect(tour).toBeVisible();
@@ -79,10 +90,7 @@ test('Trợ lý dự phòng Bài 6 gợi ý đúng v = s/t (không còn g = 2s/t
 test('Cổng bảo hộ: hiện tiến độ và bấm "Chỉ cho em" làm thanh bảo hộ nhấp nháy', async ({ page }) => {
   await asStudent(page);
   await page.goto('/');
-  await enterExercise(page);
-  await page.getByRole('navigation', { name: 'Chọn môn học' }).getByRole('button', { name: 'Sinh học' }).click();
-  await page.getByText('Bài 18 – Nguyên phân, giảm phân').click();
-  await closePretest(page);
+  await enterExercise(page, { subject: 'Sinh học', title: 'Bài 18 – Nguyên phân, giảm phân' });
   const banner = page.getByRole('status').filter({ hasText: /Bảo hộ 0\/\d/ });
   await expect(banner).toBeVisible();
   await banner.click();

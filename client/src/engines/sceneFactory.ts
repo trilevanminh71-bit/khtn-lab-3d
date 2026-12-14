@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { LabPluginDef } from '../types/lab';
-import type { SceneHandle } from './sceneKit';
+import { disposeObject, makeBench, type SceneHandle } from './sceneKit';
 import { buildCircuitScene, buildTrackScene } from './physics/physicsSceneBuilder';
 import { buildBeakerScene, buildTitrationScene } from './chemistry/chemistrySceneBuilder';
 import { buildMicroscopeScene } from './biology/biologySceneBuilder';
@@ -13,6 +13,22 @@ import { buildCellScene, buildMembraneScene, buildSignalScene } from './biology/
 import { buildMoleculeScene } from './chemistry/moleculeSceneBuilder';
 import { buildAirtrackScene, buildForceScene, buildFreeFall2Scene, buildMc964Scene } from './physics/practicalSceneBuilder';
 import { getAsset } from '../offline/db';
+
+/** Bàn thí nghiệm trống — hiện khi học sinh chưa chọn bài (không có dụng cụ, không hoạt cảnh) */
+export function buildEmptyBenchScene(): SceneHandle {
+  const root = new THREE.Group();
+  root.add(makeBench());
+  return {
+    root,
+    interactive: [],
+    snapPoints: [],
+    cameraPosition: new THREE.Vector3(0, 2.2, 3.4),
+    cameraTarget: new THREE.Vector3(0, 0.2, 0),
+    update: () => undefined,
+    tick: () => undefined,
+    dispose: () => disposeObject(root)
+  };
+}
 
 export function buildSceneForPlugin(plugin: LabPluginDef): SceneHandle {
   switch (plugin.sceneTemplate) {

@@ -8,7 +8,7 @@
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
+import { Bot, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { currentAccountId, useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
@@ -220,7 +220,8 @@ export function LabHUD() {
   // (bài làm dở đã có số liệu thì không che). Khóa theo bài + thời điểm bắt đầu lượt làm.
   const startedAt = useLabStore((s) => s.startedAt);
   // Chờ màn hình chọn chế độ / sảnh / hướng dẫn đóng rồi mới hiện bài kiểm tra đầu giờ (không che lên nhau); Thí nghiệm tự do thì không hiện
-  const blockedByOverlay = useLabStore((s) => s.modeChooser || s.lobbyOpen || s.settings.showOnboarding || s.sandboxOn);
+  const blockedByOverlay = useLabStore((s) => s.modeChooser || s.lobbyOpen || s.settings.showOnboarding || s.sandboxOn || !s.lessonPicked);
+  const lessonPicked = useLabStore((s) => s.lessonPicked);
   useEffect(() => {
     const key = `${plugin.id}:${startedAt}`;
     if (lastPluginId.current === key) return;
@@ -359,6 +360,17 @@ export function LabHUD() {
     <aside className="panel no-print m-1 flex min-h-0 flex-col landscape:w-[380px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh]" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
       {sandboxOn ? (
         <SandboxPanel />
+      ) : !lessonPicked ? (
+        <div className="flex flex-1 flex-col justify-center gap-3 p-4">
+          <h2 className="text-base font-semibold">Em chưa chọn bài</h2>
+          <p className="text-sm text-slate-400">Chọn một bài thực hành để bắt đầu, hoặc mở tủ dụng cụ để tự làm thử.</p>
+          <button className="btn-primary min-h-[48px]" onClick={() => st().openLessons(subject)}>
+            <ListChecks size={18} /> Chọn bài
+          </button>
+          <button className="btn min-h-[44px]" onClick={() => st().setSandbox(true)}>
+            <Boxes size={17} /> Mở tủ dụng cụ
+          </button>
+        </div>
       ) : (
       <>
       <div className="space-y-1.5 border-b border-slate-700 p-2">

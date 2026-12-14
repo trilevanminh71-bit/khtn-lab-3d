@@ -200,6 +200,8 @@ export interface LabState {
   pickerSubject: SubjectId;
   /** Chế độ Tự do thí nghiệm (tủ dụng cụ) — tách hẳn khỏi bài chính thức */
   sandboxOn: boolean;
+  /** Học sinh đã tự chọn bài chưa — vừa đăng nhập/đăng xuất thì chưa (bàn trống, không mở sẵn bài của tài khoản trước) */
+  lessonPicked: boolean;
   /** Dụng cụ đang đặt trên bàn tự do (theo thứ tự chỗ) */
   sandboxItems: string[];
   /** Trạng thái mô phỏng các dụng cụ trên bàn tự do (van, lửa, nhiệt độ…) — KHÔNG dùng cho bài nộp */
@@ -418,6 +420,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   cameraView: { kind: 'overview', tag: null, nonce: 0 },
   pickerSubject: BUILTIN_PLUGINS[0].subject,
   sandboxOn: false,
+  lessonPicked: false,
   sandboxItems: [],
   sandboxWorld: createWorld([]),
   sandboxSel: null,
@@ -532,6 +535,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     set({
       profile: null,
       session: null,
+      lessonPicked: false,
       ...freshLabState(get().plugin, null),
       sceneNonce: get().sceneNonce + 1,
       pinUntil: 0,
@@ -600,7 +604,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     const p = get().plugins.find((x) => x.id === id);
     if (!p) return;
     logAction('load-plugin', id);
-    set({ ...withSavedProcess(freshLabState(p, get().session), get().session), sandboxOn: false, cameraResetNonce: get().cameraResetNonce + 1, sceneNonce: get().sceneNonce + 1 });
+    set({ ...withSavedProcess(freshLabState(p, get().session), get().session), sandboxOn: false, lessonPicked: true, cameraResetNonce: get().cameraResetNonce + 1, sceneNonce: get().sceneNonce + 1 });
   },
   setSession(s) {
     try {
@@ -609,7 +613,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       /* bỏ qua */
     }
     logAction('session', `${s.classCode}/${s.studentCode}`);
-    set({ session: s, ...withSavedProcess(freshLabState(get().plugin, s), s), sceneNonce: get().sceneNonce + 1 });
+    set({ session: s, ...withSavedProcess(freshLabState(get().plugin, s), s), lessonPicked: false, sceneNonce: get().sceneNonce + 1 });
   },
   setParam(key, value) {
     const st = get();
@@ -906,7 +910,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   resumeDraft(d) {
     const p = get().plugins.find((x) => x.id === d.pluginId);
     if (!p) return;
-    if (get().plugin.id !== p.id) get().loadPlugin(p.id);
+    if (get().plugin.id !== p.id || !get().lessonPicked) get().loadPlugin(p.id);
     const ok = get().restoreDraft(d);
     get().toast(ok ? 'success' : 'warning', ok ? `Đã mở lại bài "${p.shortTitle}".` : 'Bản nháp thuộc phiên bản bài cũ nên không khôi phục được.');
   },

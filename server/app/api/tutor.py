@@ -65,6 +65,10 @@ def cache_key(plugin_id: str, question: str, context: str = "", history_sig: str
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:64]
 
 
+# Tóm tắt lỗi Gemini gần nhất (không chứa khóa) — trả trong trường reason để chẩn đoán từ xa
+_last_error = {"text": ""}
+
+
 def gemini_configured() -> bool:
     """Máy chủ đã đặt GEMINI_API_KEY chưa (dùng cho /api/health và lí do trả gợi ý offline)."""
     return bool(os.getenv("GEMINI_API_KEY", "").strip())
@@ -108,8 +112,11 @@ async def ask_gemini(question: str, context: str, history: list[tuple[str, str]]
             if text:
                 return text
             logger.warning("Gemini %s trả về rỗng", model)
+            _last_error["text"] = f"{model}: trả về rỗng"
         except Exception as exc:  # pragma: no cover - phụ thuộc mạng
             logger.warning("Gemini %s lỗi: %s", model, exc)
+            msg = str(exc).replace(api_key, "***") if api_key else str(exc)
+            _last_error["text"] = f"{model}: {type(exc).__name__}: {msg}"[:240]
     return None
 
 
@@ -163,7 +170,7 @@ async def analyze(body: TutorIn, request: Request, session: AsyncSession = Depen
     answer = await ask_gemini(body.question, body.context, history)
     if answer is None:
         hint = OFFLINE_HINTS.get(body.subject, OFFLINE_HINTS["physics"])
-        reason = "ai_error" if gemini_configured() else "no_key"
+        reason = f"ai_error | {_last_error['text']}" if gemini_configured() else "no_key"
         return TutorOut(answer=f"{hint}\n\n(Gợi ý offline từ máy chủ lớp)", source="offline", reason=reason)
     session.add(TutorCache(key=key, answer=answer))
     await session.commit()

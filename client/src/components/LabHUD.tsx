@@ -363,12 +363,9 @@ export function LabHUD() {
       ) : !lessonPicked ? (
         <div className="flex flex-1 flex-col justify-center gap-3 p-4">
           <h2 className="text-base font-semibold">Em chưa chọn bài</h2>
-          <p className="text-sm text-slate-400">Chọn một bài thực hành để bắt đầu, hoặc mở tủ dụng cụ để tự làm thử.</p>
+          <p className="text-sm text-slate-400">Chọn một bài thực hành để bắt đầu.</p>
           <button className="btn-primary min-h-[48px]" onClick={() => st().openLessons(subject)}>
             <ListChecks size={18} /> Chọn bài
-          </button>
-          <button className="btn min-h-[44px]" onClick={() => st().setSandbox(true)}>
-            <Boxes size={17} /> Mở tủ dụng cụ
           </button>
         </div>
       ) : (

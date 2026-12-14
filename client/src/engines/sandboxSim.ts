@@ -19,7 +19,7 @@
 import type { PpeItem } from '../types/lab';
 import { equipmentById } from '../data/equipmentCatalog';
 import { hostHeatW, hostStirs, proAction, proAdvance, proAlerts, proControlMessage, proControls, proInit, proReadouts, tubeEnzymeFactor } from './sandboxPro';
-import { inSterileHood, plusAction, plusAdvance, plusAlerts, plusControlMessage, plusControls, plusInit, plusReadouts } from './sandboxPlus';
+import { inSterileHood, interp, plusAction, plusAdvance, plusAlerts, plusControlMessage, plusControls, plusInit, plusReadouts } from './sandboxPlus';
 import { addToBeaker, addWater, BOTTLE_SPECIES, hasFlammable, initMix, mixLook, pourBetween, reactOverTime, takeFrom, amount, SPECIES_NAME, MIX_SPECIES } from './sandboxMixing';
 
 /** Trạng thái một dụng cụ (giá trị số; công tắc = 0/1) */
@@ -162,7 +162,15 @@ export function placeItem(
 
 export type SbControl =
   | { kind: 'toggle'; key: string; label: string; on: string; off: string }
-  | { kind: 'steps'; key: string; label: string; options: number[]; names?: string[] }
+  | {
+      kind: 'steps';
+      key: string;
+      label: string;
+      options: number[];
+      names?: string[];
+      /** Cho phép chỉnh tự do trong khoảng [min, max] (các nấc options chỉ là giá trị gợi ý nhanh) */
+      free?: { min: number; max: number; step: number; unit: string };
+    }
   | { kind: 'range'; key: string; label: string; min: number; max: number; step: number; unit: string }
   | { kind: 'action'; key: string; label: string };
 
@@ -333,7 +341,38 @@ export function removeFromWorld(world: SandboxWorld, index: number): SandboxWorl
 }
 
 /** Bảng điều khiển của từng dụng cụ */
+/**
+ * Thông số số chỉnh TỰ DO (thanh trượt + ô nhập), các nấc cũ giữ làm nút chọn nhanh.
+ * Khóa `mãDụngCụ:khóaĐiềuKhiển`. Chỉ dùng cho đại lượng liên tục; nấc có tên (chế độ, vật kính, thang đo…) vẫn rời rạc như máy thật.
+ */
+const FREE_STEPS: Record<string, { min: number; max: number; step: number; unit: string }> = {
+  'mang-nghieng:angle': { min: 1, max: 45, step: 1, unit: '°' },
+  'coc-thuy-tinh:ml': { min: 1, max: 250, step: 1, unit: 'mL' },
+  'coc-thuy-tinh:bml': { min: 1, max: 100, step: 1, unit: 'mL' },
+  'binh-non:add': { min: 0.5, max: 50, step: 0.5, unit: 'mL' },
+  'dia-petri:temp': { min: 0, max: 60, step: 1, unit: '°C' },
+  'pheu-loc:ml': { min: 1, max: 150, step: 1, unit: 'mL' },
+  'chen-su:ml': { min: 1, max: 30, step: 1, unit: 'mL' },
+  'may-phat-am:f': { min: 20, max: 20000, step: 1, unit: 'Hz' },
+  'may-quang-pho:nm': { min: 400, max: 850, step: 1, unit: 'nm' },
+  'may-ly-tam:rpm': { min: 500, max: 6000, step: 100, unit: 'vòng/phút' }
+};
+
+/** Danh sách điều khiển của dụng cụ (đã gắn khoảng chỉnh tự do cho đại lượng liên tục) */
 export function controlsFor(id: string): SbControl[] {
+  return baseControls(id).map((c) => {
+    const free = c.kind === 'steps' ? FREE_STEPS[`${id}:${c.key}`] : undefined;
+    return free ? { ...c, free } : c;
+  });
+}
+
+/** Làm tròn theo bước và kẹp trong khoảng (tránh sai số dấu phẩy động) */
+export function snapTo(v: number, min: number, max: number, step: number): number {
+  const r = Math.round(v / step) * step;
+  return Number(Math.min(max, Math.max(min, r)).toFixed(6));
+}
+
+function baseControls(id: string): SbControl[] {
   switch (id) {
     case 'mang-nghieng':
       return [
@@ -536,8 +575,12 @@ export function setControl(
   const w = cloneWorld(world);
   const s = w.states[slot];
   let v = value;
-  if (ctl.kind === 'range') v = Math.min(ctl.max, Math.max(ctl.min, Math.round(value / ctl.step) * ctl.step));
-  if (ctl.kind === 'steps' && !ctl.options.includes(v)) return { world, ok: false, message: 'Nấc không hợp lệ.' };
+  if (!Number.isFinite(value)) return { world, ok: false, message: 'Giá trị không hợp lệ.' };
+  if (ctl.kind === 'range') v = snapTo(value, ctl.min, ctl.max, ctl.step);
+  if (ctl.kind === 'steps') {
+    if (ctl.free) v = snapTo(value, ctl.free.min, ctl.free.max, ctl.free.step);
+    else if (!ctl.options.includes(v)) return { world, ok: false, message: 'Nấc không hợp lệ.' };
+  }
   if (ctl.kind === 'toggle') v = v ? 1 : 0;
   let msg = '';
   switch (`${id}:${key}`) {
@@ -943,7 +986,8 @@ export function advanceWorld(world: SandboxWorld, items: string[], dt: number): 
         s.s3 = s.s3 * Math.exp((-dt / 300) * tubeEnzymeFactor(w, items, i));
         break;
       case 'dia-petri': {
-        const r = ({ 20: 0.15, 30: 0.35, 37: 0.5, 45: 0.05 } as Record<number, number>)[s.temp] ?? 0.3;
+        // Tốc độ sinh trưởng theo nhiệt độ (nội suy): tối ưu ~37 °C, ngừng dưới 5 °C và trên 50 °C
+        const r = interp([[5, 0], [20, 0.15], [30, 0.35], [37, 0.5], [42, 0.3], [45, 0.05], [50, 0]], s.temp);
         const k = r / 3600;
         s.cover = 100 / (1 + ((100 - s.cover) / Math.max(0.01, s.cover)) * Math.exp(-k * dt));
         if (!s.lid && !inSterileHood(w, items, i)) s.contam = Math.min(100, s.contam + dt * 0.05);
@@ -1126,7 +1170,8 @@ export function sandboxAlerts(world: SandboxWorld, items: string[], ppe: Record<
         break;
       case 'dia-petri':
         if (!s.lid && !inSterileHood(world, items, i)) add('warn', 'Đĩa petri đang mở nắp ngoài tủ cấy vô trùng — dễ nhiễm khuẩn, không đưa gần mặt.');
-        if (s.temp >= 45) add('info', '45 °C cao hơn nhiệt độ thích hợp của đa số vi khuẩn — sinh trưởng chậm.');
+        if (s.temp >= 45) add('info', `${s.temp} °C cao hơn nhiệt độ thích hợp của đa số vi khuẩn — sinh trưởng chậm.`);
+        else if (s.temp < 15) add('info', `${s.temp} °C quá lạnh — vi khuẩn gần như không sinh trưởng (như trong tủ lạnh).`);
         break;
       default:
         if (BOTTLES.includes(id) && s.open) {

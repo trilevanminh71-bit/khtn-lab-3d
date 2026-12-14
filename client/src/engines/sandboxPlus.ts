@@ -72,6 +72,19 @@ const LIQUIDS = [
 export const SOUND_F = [100, 256, 440, 512, 1000, 2000];
 const SOUND_V = 340;
 /** ε (L·mol⁻¹·cm⁻¹) theo bước sóng (nm) */
+/** Nội suy tuyến tính theo bảng điểm (x tăng dần) */
+export function interp(points: Array<[number, number]>, x: number): number {
+  if (x <= points[0][0]) return points[0][1];
+  for (let k = 1; k < points.length; k++) {
+    const [x1, y1] = points[k];
+    if (x <= x1) {
+      const [x0, y0] = points[k - 1];
+      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+  }
+  return points[points.length - 1][1];
+}
+
 const EPSILON: Record<number, { kmno4: number; cuso4: number }> = {
   430: { kmno4: 250, cuso4: 0 },
   525: { kmno4: 2455, cuso4: 0.5 },
@@ -138,7 +151,12 @@ export function compassHeading(w: SandboxWorld, items: string[], slot: number): 
 }
 /** Độ hấp thụ quang A của dung dịch trong cốc ở bước sóng nm (cuvet 1 cm) */
 export function absorbance(s: SbState, nm: number): number {
-  const e = EPSILON[nm] ?? EPSILON[525];
+  // Hệ số hấp thụ ở bước sóng bất kì: nội suy giữa các bước sóng đã biết trong bảng EPSILON
+  const keys = Object.keys(EPSILON).map(Number).sort((a, b) => a - b);
+  const e = {
+    kmno4: interp(keys.map((k): [number, number] => [k, EPSILON[k].kmno4]), nm),
+    cuso4: interp(keys.map((k): [number, number] => [k, EPSILON[k].cuso4]), nm)
+  };
   const L = Math.max(1, s.vol);
   const cK = (amount(s, 'kmno4') * 0.02) / L;
   const cCu = (amount(s, 'cuso4') * 0.1) / L;

@@ -2,10 +2,11 @@
  * components/SandboxControls.tsx — Điều khiển dụng cụ trong chế độ "Tự do thí nghiệm".
  *  - SandboxTimeBar: Chạy/Dừng thời gian, Từng bước, Đặt lại, tốc độ thời gian theo nấc (×1 … ×600), đồng hồ mô phỏng.
  *  - SandboxItemControls: công tắc / nấc / thanh trượt / nút thao tác của dụng cụ đang chọn, số đọc thời gian thực, xem cận cảnh.
+ *    Mọi đại lượng số chỉnh linh hoạt: kéo thanh trượt, gõ số chính xác vào ô (Enter), bấm −/+ từng bước; nấc cũ là nút chọn nhanh.
  *  - SandboxAlerts: cảnh báo tràn đổ, quá nhiệt, quá giới hạn đo, thiếu bảo hộ (nhắc nhẹ, không chặn).
  * Mọi thao tác chỉ đổi store.sandboxWorld — không tạo lần đo, không ghi bảng số liệu, không ảnh hưởng bài nộp chấm điểm.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Eraser,
@@ -19,6 +20,8 @@ import {
   RotateCcw,
   StepForward,
   Undo2,
+  Minus,
+  Plus,
   Beaker,
   FlaskConical,
   BookOpenText
@@ -46,6 +49,72 @@ const st = useLabStore.getState;
 function say(r: { ok: boolean; message: string }): void {
   if (r.message)
     st().toast(r.ok ? (/Nguy hiểm|Tràn|Quá giới hạn/.test(r.message) ? 'warning' : 'info') : 'warning', r.message);
+}
+
+/** Số hiển thị gọn theo bước (bỏ số 0 thừa) */
+function fmtNum(v: number, step: number): string {
+  const dec = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step)));
+  return Number(v.toFixed(dec)).toLocaleString('vi-VN', { maximumFractionDigits: dec });
+}
+
+/**
+ * Ô nhập số + nút −/+ cho một đại lượng (theo đơn vị hiển thị).
+ * Gõ số rồi Enter / rời ô để áp dụng; giá trị ngoài khoảng được kẹp về [min, max]. Nhận cả dấu phẩy thập phân.
+ */
+function NumberField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  onCommit
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  onCommit: (v: number) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const commit = (raw: string): void => {
+    setText(null);
+    const n = Number(raw.replace(',', '.').trim());
+    if (raw.trim() === '' || !Number.isFinite(n)) {
+      st().toast('warning', `Nhập một số từ ${fmtNum(min, step)} đến ${fmtNum(max, step)} ${unit}.`);
+      return;
+    }
+    if (n < min || n > max) st().toast('info', `Giới hạn của dụng cụ: ${fmtNum(min, step)}–${fmtNum(max, step)} ${unit} — đã lấy giá trị gần nhất.`);
+    onCommit(Math.min(max, Math.max(min, n)));
+  };
+  const bump = (dir: number): void => onCommit(Math.min(max, Math.max(min, Number((value + dir * step).toFixed(6)))));
+  return (
+    <div className="flex items-center gap-1">
+      <button className="btn min-h-[30px] px-1.5" onClick={() => bump(-1)} disabled={value <= min} aria-label={`Giảm ${label}`} title={`Giảm ${fmtNum(step, step)} ${unit}`}>
+        <Minus size={12} />
+      </button>
+      <input
+        className="input w-20 py-1 text-center font-mono text-xs"
+        inputMode="decimal"
+        value={text ?? fmtNum(value, step)}
+        onChange={(e) => setText(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onBlur={(e) => text !== null && commit(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit((e.target as HTMLInputElement).value);
+          if (e.key === 'Escape') setText(null);
+        }}
+        aria-label={`${label} (${unit}) — gõ số rồi Enter`}
+        title={`Gõ số từ ${fmtNum(min, step)} đến ${fmtNum(max, step)} rồi Enter`}
+      />
+      <span className="text-[11px] text-slate-400">{unit}</span>
+      <button className="btn min-h-[30px] px-1.5" onClick={() => bump(1)} disabled={value >= max} aria-label={`Tăng ${label}`} title={`Tăng ${fmtNum(step, step)} ${unit}`}>
+        <Plus size={12} />
+      </button>
+    </div>
+  );
 }
 
 function fmtClock(t: number): string {
@@ -237,6 +306,41 @@ export function SandboxItemControls({ slot }: { slot: number }) {
             </div>
           );
         }
+        if (c.kind === 'steps' && c.free) {
+          const f = c.free;
+          const v = state[c.key];
+          return (
+            <div key={c.key} className="space-y-1 rounded border border-slate-700/70 p-1.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-slate-300">{c.label}</span>
+                <NumberField label={c.label} value={v} min={f.min} max={f.max} step={f.step} unit={f.unit} onCommit={(n) => say(st().sandboxControl(slot, c.key, n))} />
+              </div>
+              <input
+                type="range"
+                className="w-full"
+                min={f.min}
+                max={f.max}
+                step={f.step}
+                value={v}
+                onChange={(e) => say({ ...st().sandboxControl(slot, c.key, Number(e.target.value)), message: '' })}
+                onPointerUp={() => say(st().sandboxControl(slot, c.key, st().sandboxWorld.states[slot]?.[c.key] ?? v))}
+                aria-label={`${c.label} — thanh trượt`}
+              />
+              <div className="flex flex-wrap items-center gap-1" aria-label={`Chọn nhanh ${c.label}`}>
+                <span className="text-[10px] text-slate-500">Chọn nhanh:</span>
+                {c.options.map((o) => (
+                  <button
+                    key={o}
+                    className={`btn min-h-[26px] px-1.5 text-[11px] ${v === o ? 'border-lab-400 bg-lab-700 text-white' : ''}`}
+                    onClick={() => say(st().sandboxControl(slot, c.key, o))}
+                  >
+                    {fmtNum(o, f.step)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        }
         if (c.kind === 'steps') {
           return (
             <div key={c.key} className="text-xs">
@@ -259,15 +363,23 @@ export function SandboxItemControls({ slot }: { slot: number }) {
         }
         if (c.kind === 'range') {
           if (id === 'mang-nghieng' && c.key === 'gate' && !items.includes('cong-quang-dien')) return null;
+          // Hiển thị mét theo cm cho dễ đọc; ô nhập dùng cùng đơn vị hiển thị
+          const k = c.unit === 'm' ? 100 : 1;
+          const unit = c.unit === 'm' ? 'cm' : c.unit;
           return (
-            <label key={c.key} className="block text-xs">
-              <span className="flex justify-between">
-                <span>{c.label}</span>
-                <b className="font-mono text-amber-200">
-                  {(state[c.key] * (c.unit === 'm' ? 100 : 1)).toFixed(c.unit === 'm' ? 0 : 1)}{' '}
-                  {c.unit === 'm' ? 'cm' : c.unit}
-                </b>
-              </span>
+            <div key={c.key} className="space-y-1 rounded border border-slate-700/70 p-1.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-slate-300">{c.label}</span>
+                <NumberField
+                  label={c.label}
+                  value={Number((state[c.key] * k).toFixed(6))}
+                  min={c.min * k}
+                  max={c.max * k}
+                  step={Number((c.step * k).toFixed(6))}
+                  unit={unit}
+                  onCommit={(n) => say(st().sandboxControl(slot, c.key, n / k))}
+                />
+              </div>
               <input
                 type="range"
                 className="w-full"
@@ -276,9 +388,9 @@ export function SandboxItemControls({ slot }: { slot: number }) {
                 step={c.step}
                 value={state[c.key]}
                 onChange={(e) => say({ ...st().sandboxControl(slot, c.key, Number(e.target.value)), message: '' })}
-                aria-label={c.label}
+                aria-label={`${c.label} — thanh trượt`}
               />
-            </label>
+            </div>
           );
         }
         return null;
@@ -436,11 +548,19 @@ function PositionControls({ slot }: { slot: number }) {
         · x {pos[0].toFixed(2)} · z {pos[2].toFixed(2)} m
       </p>
       {link < 0 && (
-        <label className="block">
-          <span className="flex justify-between">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-1">
             <span>Độ cao (Shift + kéo trong 3D)</span>
-            <b className="font-mono text-amber-200">{Math.round(pos[1] * 100)} cm</b>
-          </span>
+            <NumberField
+              label="Độ cao dụng cụ"
+              value={Math.round(pos[1] * 100)}
+              min={0}
+              max={100}
+              step={1}
+              unit="cm"
+              onCommit={(n) => st().sandboxPlace(slot, pos[0], n / 100, pos[2])}
+            />
+          </div>
           <input
             type="range"
             className="w-full"
@@ -449,9 +569,9 @@ function PositionControls({ slot }: { slot: number }) {
             step={0.01}
             value={pos[1]}
             onChange={(e) => st().sandboxPlace(slot, pos[0], Number(e.target.value), pos[2])}
-            aria-label="Độ cao dụng cụ"
+            aria-label="Độ cao dụng cụ — thanh trượt"
           />
-        </label>
+        </div>
       )}
       <div className="flex flex-wrap gap-1">
         {opts

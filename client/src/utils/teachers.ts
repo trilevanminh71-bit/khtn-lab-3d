@@ -86,6 +86,11 @@ export function saveTeachers(list: TeacherAccount[]): boolean {
   }
 }
 
+/** Chia danh sách bài thành nhóm môn Lí → Hóa → Sinh (giữ thứ tự bài trong nhóm, bỏ nhóm rỗng) */
+export function groupBySubject<T extends { subject: SubjectId }>(list: T[]): Array<{ subject: SubjectId; label: string; items: T[] }> {
+  return SUBJECT_IDS.map((subject) => ({ subject, label: SUBJECT_LABEL[subject], items: list.filter((x) => x.subject === subject) })).filter((g) => g.items.length > 0);
+}
+
 /** teacher = null là quản trị (thấy tất cả) */
 export function inTeacherScope(r: ScopedRow, teacher: TeacherAccount | null, subjectOf: SubjectOf): boolean {
   if (!teacher) return true;

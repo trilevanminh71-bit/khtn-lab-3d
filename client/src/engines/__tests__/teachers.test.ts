@@ -1,6 +1,6 @@
 /** Kiểm thử tài khoản giáo viên: chuẩn hóa lớp, kiểm tra hợp lệ, phạm vi môn/lớp, thẻ tổng hợp. */
 import { describe, expect, it } from 'vitest';
-import { classCards, inTeacherScope, matchStudent, parseClasses, validateTeacher, type TeacherAccount } from '../../utils/teachers';
+import { classCards, groupBySubject, inTeacherScope, matchStudent, parseClasses, validateTeacher, type TeacherAccount } from '../../utils/teachers';
 import type { SubjectId } from '../../types/lab';
 
 const subjectOf = (id: string): SubjectId | undefined => ({ p: 'physics', c: 'chemistry' }) [id] as SubjectId | undefined;
@@ -48,6 +48,14 @@ describe('Tài khoản giáo viên', () => {
     ]);
     const admin = classCards([row('10A2', 'c')], null, subjectOf);
     expect(admin.map((g) => g.subject)).toEqual(['chemistry']);
+  });
+
+  it('chia danh sách bài thành nhóm môn theo thứ tự Lí → Hóa → Sinh, bỏ nhóm rỗng', () => {
+    const list = [{ id: 1, subject: 'biology' as const }, { id: 2, subject: 'physics' as const }, { id: 3, subject: 'biology' as const }];
+    expect(groupBySubject(list).map((g) => [g.label, g.items.map((x) => x.id)])).toEqual([
+      ['Vật lí', [2]],
+      ['Sinh học', [1, 3]]
+    ]);
   });
 
   it('tìm học sinh không phân biệt dấu, theo tên hoặc mã', () => {

@@ -5,7 +5,7 @@
  *  - Xuất / Nhập gói .json (chia sẻ đồng nghiệp, đưa lên GitHub/Drive làm gói cập nhật từ xa).
  *  - Kiểm tra gói cập nhật từ xa ngay.
  */
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Download, FilePlus2, RefreshCcw, Save, Upload, Undo2 } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { BUILTIN_PLUGINS } from '../plugins/pluginRegistry';
@@ -16,7 +16,7 @@ import { parseBundle, RemoteSyncManager } from '../offline/RemoteSyncManager';
 import { reloadPlugins } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import { ModalShell } from './ModalShell';
-import { loadTeachers } from '../utils/teachers';
+import { groupBySubject, loadTeachers } from '../utils/teachers';
 import type { LabPluginDef, LessonBundle, QuizQuestion } from '../types/lab';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -163,13 +163,18 @@ export default function CmsEditorModal() {
     >
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
         <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
-          {visible.map((p) => (
-            <li key={p.id}>
-              <button className={`w-full rounded-lg px-2 py-1.5 text-left text-sm ${p.id === selId ? 'bg-lab-700' : 'hover:bg-slate-800'}`} onClick={() => select(p.id)}>
-                {p.shortTitle}
-                {p.source !== 'builtin' && <span className="ml-1 text-xs text-amber-300">({p.source === 'remote' ? 'từ xa' : 'đã sửa'})</span>}
-              </button>
-            </li>
+          {groupBySubject(visible).map((g) => (
+            <Fragment key={g.subject}>
+              <li className="sticky top-0 bg-slate-900 px-2 py-1 text-xs font-bold uppercase text-slate-400">{g.label}</li>
+              {g.items.map((p) => (
+                <li key={p.id}>
+                  <button className={`w-full rounded-lg px-2 py-1.5 text-left text-sm ${p.id === selId ? 'bg-lab-700' : 'hover:bg-slate-800'}`} onClick={() => select(p.id)}>
+                    {p.shortTitle}
+                    {p.source !== 'builtin' && <span className="ml-1 text-xs text-amber-300">({p.source === 'remote' ? 'từ xa' : 'đã sửa'})</span>}
+                  </button>
+                </li>
+              ))}
+            </Fragment>
           ))}
         </ul>
         <div className="space-y-3">

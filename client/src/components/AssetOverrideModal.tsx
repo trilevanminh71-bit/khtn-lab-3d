@@ -10,6 +10,7 @@ import { useLabStore } from '../store/useLabStore';
 import { audit, db, deleteAsset, saveAsset } from '../offline/db';
 import { assetKey } from '../engines/sceneFactory';
 import { ModalShell } from './ModalShell';
+import { groupBySubject } from '../utils/teachers';
 import type { CustomAssetRecord } from '../types/lab';
 
 const LIMIT = { image: 3 * 1024 * 1024, glb: 8 * 1024 * 1024 };
@@ -60,8 +61,10 @@ export default function AssetOverrideModal() {
         <div>
           <label className="label">Áp dụng cho bài</label>
           <select className="input" value={pluginId} onChange={(e) => setPluginId(e.target.value)}>
-            {plugins.map((p) => (
-              <option key={p.id} value={p.id}>{p.shortTitle}</option>
+            {groupBySubject(plugins).map((g) => (
+              <optgroup key={g.subject} label={g.label}>
+                {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+              </optgroup>
             ))}
           </select>
         </div>

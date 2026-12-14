@@ -23,7 +23,7 @@ import { flagLabel, FLAG_LABELS } from '../utils/integrityFlags';
 import { IntegrityPanel, type RejectedRow } from './IntegrityPanel';
 import { ClassCards } from './ClassCards';
 import { MyPinForm, TeacherAccounts } from './TeacherAccounts';
-import { classCards, inTeacherScope, loadTeachers, matchStudent, SUBJECT_LABEL, type SubjectOf } from '../utils/teachers';
+import { classCards, groupBySubject, inTeacherScope, loadTeachers, matchStudent, SUBJECT_LABEL, type SubjectOf } from '../utils/teachers';
 import type { SubjectId } from '../types/lab';
 
 type Tab = 'classes' | 'analysis' | 'tools';
@@ -421,7 +421,11 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
           </select>
           <select className="input w-auto max-w-full" value={pluginFilter} onChange={(e) => setPluginFilter(e.target.value)} aria-label="Lọc theo bài">
             <option value="Tất cả">{subject ? `Tất cả bài ${SUBJECT_LABEL[subject]}` : 'Tất cả bài'}</option>
-            {myPlugins.filter((p) => !subject || p.subject === subject).map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+            {groupBySubject(myPlugins.filter((p) => !subject || p.subject === subject)).map((g) => (
+              <optgroup key={g.subject} label={g.label}>
+                {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+              </optgroup>
+            ))}
           </select>
           {tab === 'classes' && (
             <label className="flex items-center gap-1.5 text-sm" title="Chỉ hiện bài có cờ nghi vấn hoặc bị máy chủ từ chối">

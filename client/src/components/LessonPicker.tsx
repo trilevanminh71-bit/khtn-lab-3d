@@ -71,7 +71,7 @@ export function LessonPicker() {
                     Khoảng {p.durationMin} phút{p.source !== 'builtin' ? ' · bài của giáo viên' : ''}
                   </span>
                 </span>
-                {p.id === currentId ? <span className="chip bg-lab-700 text-white">Đang mở</span> : drafts.includes(p.id) ? <span className="chip bg-amber-500 text-slate-950">Đang làm dở</span> : null}
+                {p.id === currentId ? <span className="chip bg-lab-700 text-white">Đang mở</span> : drafts.includes(p.id) ? <span className="chip bg-amber-500 text-slate-950">Làm bài</span> : null}
                 <ChevronRight size={18} className="shrink-0 text-slate-500" />
               </button>
             </li>

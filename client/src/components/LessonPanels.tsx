@@ -71,9 +71,9 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
   if (!p) return null;
   const st = useLabStore.getState;
   return (
-    <section className="rounded-xl border-2 border-amber-400 bg-amber-950/60 p-3 shadow-lg" aria-label="Tiếp tục bài đang làm dở">
+    <section className="rounded-xl border-2 border-amber-400 bg-amber-950/60 p-3 shadow-lg" aria-label="Làm bài">
       <h3 className="flex items-center gap-2 text-base font-bold text-amber-200">
-        <History size={18} /> Tiếp tục bài đang làm dở
+        <History size={18} /> Làm bài
       </h3>
       <p className="mt-0.5 text-sm text-slate-200">
         <b>{p.shortTitle}</b> · bước {Math.min(draft.completedSteps.length + 1, p.steps.length)}/{p.steps.length} · {draft.trials.length} lần đo

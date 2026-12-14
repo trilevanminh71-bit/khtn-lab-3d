@@ -1,7 +1,7 @@
 """
 api/tutor.py — Trợ lý AI Socratic: POST /api/tutor/analyze
 
-Luồng: Guardrail (chặn xin đáp án / nội dung không phù hợp) → Cache CSDL → Gemini 2.5 Flash, dự phòng 2.0 Flash (timeout 12 giây, kèm lịch sử hội thoại)
+Luồng: Guardrail (chặn xin đáp án / nội dung không phù hợp) → Cache CSDL → Gemini Flash mới nhất (có dự phòng) (timeout 12 giây, kèm lịch sử hội thoại)
 → nếu không có GEMINI_API_KEY hoặc lỗi mạng: trả gợi ý Socratic offline theo môn học.
 Nguyên tắc sư phạm: không đưa đáp án số; đặt câu hỏi dẫn dắt; dùng danh pháp IUPAC theo SGK 2018.
 """
@@ -96,7 +96,13 @@ async def ask_gemini(question: str, context: str, history: list[tuple[str, str]]
         contents.append(types.Content(role=role, parts=[types.Part(text=text)]))
     contents.append(types.Content(role="user", parts=[types.Part(text=question)]))
     client = genai.Client(api_key=api_key)
-    models = [os.getenv("GEMINI_MODEL", "gemini-2.5-flash"), os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.0-flash")]
+    # "gemini-flash-latest" luôn trỏ tới bản Flash mới nhất (Google đã ngừng 2.0-flash); các bản sau là dự phòng
+    models = [
+        os.getenv("GEMINI_MODEL", "gemini-flash-latest"),
+        os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash"),
+        "gemini-2.5-flash",
+    ]
+    errors: list[str] = []
     for model in dict.fromkeys(m for m in models if m):
         try:
             extra = {"thinking_config": types.ThinkingConfig(thinking_budget=0)} if "2.5" in model else {}
@@ -104,19 +110,21 @@ async def ask_gemini(question: str, context: str, history: list[tuple[str, str]]
                 client.aio.models.generate_content(
                     model=model,
                     contents=contents,
-                    config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.5, max_output_tokens=700, **extra),
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.5, max_output_tokens=2048, **extra),
                 ),
                 timeout=12.0,
             )
             text = (response.text or "").strip()
             if text:
+                _last_error["text"] = ""
                 return text
             logger.warning("Gemini %s trả về rỗng", model)
-            _last_error["text"] = f"{model}: trả về rỗng"
+            errors.append(f"{model}: trả về rỗng")
         except Exception as exc:  # pragma: no cover - phụ thuộc mạng
             logger.warning("Gemini %s lỗi: %s", model, exc)
             msg = str(exc).replace(api_key, "***") if api_key else str(exc)
-            _last_error["text"] = f"{model}: {type(exc).__name__}: {msg}"[:240]
+            errors.append(f"{model}: {type(exc).__name__}: {msg[:160]}")
+    _last_error["text"] = " || ".join(errors)[:600]
     return None
 
 

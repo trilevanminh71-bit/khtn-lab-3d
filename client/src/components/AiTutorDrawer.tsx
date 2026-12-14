@@ -255,7 +255,7 @@ export default function AiTutorDrawer() {
                   ...history.map((h) => ({ role: h.role, parts: [{ text: h.text }] })),
                   { role: 'user', parts: [{ text: q }] }
                 ],
-                generationConfig: { temperature: 0.5, maxOutputTokens: 700, thinkingConfig: { thinkingBudget: 0 } }
+                generationConfig: { temperature: 0.5, maxOutputTokens: 2048 }
               }),
               signal
             }),

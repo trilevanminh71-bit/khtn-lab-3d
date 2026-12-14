@@ -1,6 +1,6 @@
 /**
  * components/ProcessStepper.tsx — Thanh "Quy trình thực hành 5 bước" ở đầu bảng điều khiển bài (chế độ Làm bài tập):
- * 1) Pre-test → 2) PPE Gate → 3) Mô phỏng 3D → 4) Xử lí số liệu & sai số → 5) Post-test & báo cáo PDF A4.
+ * 1) bài kiểm tra đầu giờ → 2) PPE Gate → 3) Mô phỏng 3D → 4) Xử lí số liệu & sai số → 5) bài kiểm tra cuối giờ & báo cáo PDF A4.
  * - 4 trạng thái: Đang làm (nổi bật), Đã hoàn thành (dấu tick), Đã bỏ qua (gạch ngang + nhãn "Bỏ qua"), Chưa tới.
  * - Dưới thanh là khung hướng dẫn của bước đang xem: việc cần làm, nút làm bước, nút "Bỏ qua bước này".
  * - Bấm ô bước bất kì để xem / quay lại bước đó (bổ sung bước lỡ bỏ qua).
@@ -85,11 +85,11 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
   const skip = (id: ProcessStepId): void => {
     const title = PROCESS_STEPS.find((x) => x.id === id)?.title ?? '';
     const messages: Record<ProcessStepId, string> = {
-      pretest: 'Pre-test sẽ ghi là "Đã bỏ qua" trên phiếu báo cáo và không so sánh được mức tiến bộ. Em vẫn làm thí nghiệm bình thường.',
+      pretest: 'Kiểm tra đầu giờ sẽ ghi là "Đã bỏ qua" trên phiếu báo cáo và không so sánh được mức tiến bộ. Em vẫn làm thí nghiệm bình thường.',
       ppe: `Bỏ qua kiểm tra bảo hộ sẽ bị TRỪ ĐIỂM AN TOÀN trong phiếu báo cáo (nếu đeo đủ trước lần đo đầu tiên thì không bị trừ). Nút Đo ở bước cần bảo hộ vẫn khóa tới khi em đeo đủ${missing.length ? `: ${missing.map((k) => PPE_LABEL[k]).join(', ')}` : ''}.`,
       simulate: 'Bước mô phỏng sẽ ghi là "Đã bỏ qua". Thiếu số liệu đo thì điểm quy trình và số lần đo sẽ thấp.',
       data: 'Bước xử lí số liệu sẽ ghi là "Đã bỏ qua". Em vẫn quay lại ghi kết quả và kết luận được.',
-      report: 'Bước 5 sẽ ghi là "Đã bỏ qua". Em vẫn mở lại để làm Post-test và in phiếu được.'
+      report: 'Bước 5 sẽ ghi là "Đã bỏ qua". Em vẫn mở lại để làm bài kiểm tra cuối giờ và in phiếu được.'
     };
     st().askConfirm({
       title: `Bỏ qua: ${title}?`,
@@ -130,7 +130,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
 
   const reopenPretest = (): void => {
     if (s.trials.length > 0) {
-      st().toast('info', 'Em đã bắt đầu đo nên không làm lại Pre-test được nữa (Pre-test phải làm TRƯỚC thí nghiệm để đo đúng mức tiến bộ).');
+      st().toast('info', 'Em đã bắt đầu đo nên không làm lại bài kiểm tra đầu giờ được nữa (bài này phải làm trước khi đo thì mới so được mức tiến bộ).');
       return;
     }
     st().reopenPretest();
@@ -155,19 +155,19 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
             ? 'Bài này không có câu hỏi đầu vào.'
             : s.preSubmitted
               ? viewState === 'skipped'
-                ? 'Em đã bỏ qua Pre-test.'
-                : `Đã nộp Pre-test (${s.preAnswers.filter((a, i) => a === plugin.preQuiz[i]?.correctIndex).length}/${plugin.preQuiz.length} câu đúng).`
-              : `Trả lời nhanh ${plugin.preQuiz.length} câu trắc nghiệm đầu vào rồi bấm "Nộp Pre-test" — không tính vào điểm bài, dùng để đo mức tiến bộ.`,
+                ? 'Em đã bỏ qua bài kiểm tra đầu giờ.'
+                : `Đã nộp bài kiểm tra đầu giờ (${s.preAnswers.filter((a, i) => a === plugin.preQuiz[i]?.correctIndex).length}/${plugin.preQuiz.length} câu đúng).`
+              : `Trả lời nhanh ${plugin.preQuiz.length} câu trắc nghiệm đầu vào rồi bấm "Nộp bài kiểm tra". Phần này không tính điểm, chỉ để so với cuối giờ xem em tiến bộ bao nhiêu.`,
           actions: (
             <>
               {!s.preSubmitted && plugin.preQuiz.length > 0 && (
                 <button type="button" className={small} onClick={onPretest}>
-                  <Play size={12} aria-hidden="true" /> Làm Pre-test
+                  <Play size={12} aria-hidden="true" /> Làm bài kiểm tra
                 </button>
               )}
               {viewState === 'skipped' && (
                 <button type="button" className={small} onClick={reopenPretest}>
-                  Làm bổ sung Pre-test
+                  Làm bổ sung bài kiểm tra
                 </button>
               )}
               {!s.preSubmitted && plugin.preQuiz.length > 0 && skipBtn('pretest')}
@@ -236,11 +236,11 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
         };
       case 'report':
         return {
-          hint: 'Làm Post-test củng cố (bỏ qua được), xem điểm tổng kết và biểu đồ, rồi bấm "In / Lưu PDF" để xuất Phiếu báo cáo A4.',
+          hint: 'Làm bài kiểm tra cuối giờ (bỏ qua được), xem điểm tổng kết và biểu đồ, rồi bấm "In / Lưu PDF" để xuất Phiếu báo cáo A4.',
           actions: (
             <>
               <button type="button" className="btn-primary min-h-[32px] px-2 text-xs" onClick={() => st().openModal('report')}>
-                <FileText size={12} aria-hidden="true" /> Post-test &amp; phiếu PDF A4
+                <FileText size={12} aria-hidden="true" /> Kiểm tra cuối giờ &amp; in phiếu
               </button>
               {skipBtn('report')}
             </>

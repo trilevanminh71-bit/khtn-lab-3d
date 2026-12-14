@@ -29,7 +29,7 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
 }
 
 describe('Quy trình thực hành 5 bước — trạng thái', () => {
-  it('bắt đầu ở Pre-test, các bước sau chưa tới', () => {
+  it('bắt đầu ở bài kiểm tra đầu giờ, các bước sau chưa tới', () => {
     const r = processStatus(base);
     expect(r.current).toBe(0);
     expect(r.states).toEqual(['current', 'todo', 'todo', 'todo', 'todo']);
@@ -58,7 +58,7 @@ describe('Quy trình thực hành 5 bước — trạng thái', () => {
   it('bỏ qua PPE Gate rồi mới đeo vẫn ghi "đã bỏ qua" (trung thực)', () => {
     expect(processStatus({ ...base, missingPpe: 0, skipped: ['ppe'] }).states[1]).toBe('skipped');
   });
-  it('bài không có Pre-test / không cần bảo hộ thì bước đó tự xong', () => {
+  it('bài không có bài kiểm tra đầu giờ / không cần bảo hộ thì bước đó tự xong', () => {
     expect(processStatus({ ...base, hasPreQuiz: false, missingPpe: 0 }).current).toBe(2);
   });
 });
@@ -83,18 +83,18 @@ describe('Lưu theo tài khoản + bài', () => {
 
 describe('Phiếu báo cáo A4 ghi trung thực', () => {
   const scores = { pre: { score: 2, max: 3 }, post: { score: 3, max: 3 }, postSkipped: false, validTrials: 4 };
-  it('làm đủ: ghi điểm Pre-test / Post-test', () => {
+  it('làm đủ: ghi điểm bài kiểm tra đầu giờ / bài kiểm tra cuối giờ', () => {
     const lines = processReportLines({ ...base, preSubmitted: true, preAnswered: true, missingPpe: 0, simDone: true, hasResult: true, submitted: true, postSubmitted: true }, scores);
     expect(lines[0].value).toBe('2/3');
     expect(lines[2].value).toContain('4 lần đo');
-    expect(lines[4].value).toBe('Post-test: 3/3');
+    expect(lines[4].value).toBe('Kiểm tra cuối giờ: 3/3');
     expect(lines.some((l) => l.skipped)).toBe(false);
   });
   it('bỏ qua: ghi "Đã bỏ qua" và nhắc trừ điểm an toàn', () => {
     const lines = processReportLines({ ...base, preSubmitted: true, postSubmitted: true, skipped: ['pretest', 'ppe'] }, { ...scores, postSkipped: true });
     expect(lines[0].value).toBe('Đã bỏ qua');
     expect(lines[1].value).toContain('trừ điểm an toàn');
-    expect(lines[4].value).toBe('Post-test: Đã bỏ qua');
+    expect(lines[4].value).toBe('Kiểm tra cuối giờ: Đã bỏ qua');
   });
 });
 
@@ -123,7 +123,7 @@ describe('Luồng trong kho trạng thái — một bài Lý, Hóa, Sinh', () =>
       const st = useLabStore.getState;
       useLabStore.setState({ plugins: BUILTIN_PLUGINS });
       st().loadPlugin(plugin.id);
-      st().submitQuiz('pre'); // bỏ qua Pre-test (nộp trống)
+      st().submitQuiz('pre'); // bỏ qua bài kiểm tra đầu giờ (nộp trống)
       for (const id of ['ppe', 'simulate', 'data', 'report'] as const) st().skipProcessStep(id);
       const r = processStatus(processInputOf(st()));
       const expectPpe = plugin.ppeRequired.length ? 'skipped' : 'done';
@@ -164,7 +164,7 @@ describe('Luồng trong kho trạng thái — một bài Lý, Hóa, Sinh', () =>
     st().loadPlugin(BUILTIN_PLUGINS[0].id);
     expect(st().processSkipped).toEqual([]);
   });
-  it('lỡ bỏ qua PPE nhưng đeo đủ trước lần đo đầu → không tính bỏ qua; mở lại Pre-test khi chưa đo', () => {
+  it('lỡ bỏ qua PPE nhưng đeo đủ trước lần đo đầu → không tính bỏ qua; mở lại bài kiểm tra đầu giờ khi chưa đo', () => {
     const st = useLabStore.getState;
     const plugin = BUILTIN_PLUGINS.find((p) => p.ppeRequired.length > 0)!;
     useLabStore.setState({ plugins: BUILTIN_PLUGINS });

@@ -2,7 +2,7 @@
  * components/LabHUD.tsx — Bảng điều khiển thí nghiệm, TỰ THÍCH ỨNG màn hình ngang/dọc:
  *  - Mỗi lúc chỉ một hành động chính theo bước; nội dung phụ nằm trong các mục mở rộng.
  *  - Ngang / máy tính: cột bên phải; Dọc / điện thoại: ngăn dưới cảnh 3D, chia tab.
- *  - Thanh Quy trình thực hành 5 bước (Pre-test → Bảo hộ → Mô phỏng → Số liệu → Báo cáo), làm theo thứ tự, bỏ qua được.
+ *  - Thanh Quy trình thực hành 5 bước (Kiểm tra đầu giờ → Bảo hộ → Mô phỏng → Số liệu → Báo cáo), làm theo thứ tự, bỏ qua được.
  *  - Chọn bài, phiên học sinh, Pre-Quiz, quy trình các bước, thông số, nút Đo (chống bấm đúp),
  *    bảng số liệu + thống kê, kết quả & kết luận, nút Về góc nhìn chuẩn, Làm lại (xác nhận), Nộp bài.
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
@@ -73,18 +73,18 @@ export function QuizPanel({ phase, questions, onDone }: { phase: 'pre' | 'post';
               className="btn-ghost"
               onClick={() =>
                 useLabStore.getState().askConfirm({
-                  title: phase === 'pre' ? 'Bỏ qua Pre-test?' : 'Bỏ qua Post-test?',
+                  title: phase === 'pre' ? 'Bỏ qua bài kiểm tra đầu giờ?' : 'Bỏ qua bài kiểm tra cuối giờ?',
                   message:
                     phase === 'pre'
-                      ? 'Pre-test sẽ ghi là "Đã bỏ qua" trên phiếu báo cáo, không so sánh được mức tiến bộ, và giáo viên sẽ thấy em đã bỏ qua.'
-                      : 'Post-test sẽ ghi là "Đã bỏ qua" trên phiếu báo cáo. Em vẫn xem điểm tổng kết và in phiếu PDF A4 được.',
+                      ? 'Kiểm tra đầu giờ sẽ ghi là "Đã bỏ qua" trên phiếu báo cáo, không so sánh được mức tiến bộ, và giáo viên sẽ thấy em đã bỏ qua.'
+                      : 'Kiểm tra cuối giờ sẽ ghi là "Đã bỏ qua" trên phiếu báo cáo. Em vẫn xem điểm tổng kết và in phiếu PDF A4 được.',
                   confirmLabel: 'Bỏ qua bước này',
                   onConfirm: () => {
                     const st = useLabStore.getState();
                     // Bỏ qua = nộp trống: xóa lựa chọn dở dang để phiếu ghi đúng "Đã bỏ qua"
                     useLabStore.setState(phase === 'pre' ? { preAnswers: questions.map(() => -1) } : { postAnswers: questions.map(() => -1) });
                     st.submitQuiz(phase);
-                    st.toast('info', phase === 'pre' ? 'Đã bỏ qua Pre-test — chuyển sang Bước 2: kiểm tra bảo hộ.' : 'Đã bỏ qua Post-test.');
+                    st.toast('info', phase === 'pre' ? 'Đã bỏ qua bài kiểm tra đầu giờ — chuyển sang Bước 2: kiểm tra bảo hộ.' : 'Đã bỏ qua bài kiểm tra cuối giờ.');
                     onDone();
                   }
                 })
@@ -93,7 +93,7 @@ export function QuizPanel({ phase, questions, onDone }: { phase: 'pre' | 'post';
               Bỏ qua bước này
             </button>
             <button className="btn-primary" disabled={!all} onClick={() => useLabStore.getState().submitQuiz(phase)}>
-              {phase === 'pre' ? 'Nộp Pre-test' : 'Nộp Post-test'}
+              Nộp bài kiểm tra
             </button>
           </>
         ) : (
@@ -216,10 +216,10 @@ export function LabHUD() {
   const currentStep = plugin.steps[stepIdx];
   const lastPluginId = useRef<string>('');
 
-  // Mở bài / bắt đầu lượt mới ("Làm lại", khôi phục nháp): đi đúng thứ tự quy trình — bước 1 Pre-test tự mở nếu chưa làm
+  // Mở bài / bắt đầu lượt mới ("Làm lại", khôi phục nháp): đi đúng thứ tự quy trình — bước 1 bài kiểm tra đầu giờ tự mở nếu chưa làm
   // (bài làm dở đã có số liệu thì không che). Khóa theo bài + thời điểm bắt đầu lượt làm.
   const startedAt = useLabStore((s) => s.startedAt);
-  // Chờ màn hình chọn chế độ / sảnh / hướng dẫn đóng rồi mới hiện Pre-test (không che lên nhau); Thí nghiệm tự do thì không hiện
+  // Chờ màn hình chọn chế độ / sảnh / hướng dẫn đóng rồi mới hiện bài kiểm tra đầu giờ (không che lên nhau); Thí nghiệm tự do thì không hiện
   const blockedByOverlay = useLabStore((s) => s.modeChooser || s.lobbyOpen || s.settings.showOnboarding || s.sandboxOn);
   useEffect(() => {
     const key = `${plugin.id}:${startedAt}`;
@@ -405,11 +405,11 @@ export function LabHUD() {
 
       <div key={`${plugin.id}-${tab}`} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2">
         <ResumeCard />
-        {/* Bước 1 Pre-test: hộp thoại GIỮA màn hình (portal ra body để không bị khung panel cắt) — học sinh thấy ngay khi vào bài */}
+        {/* Bước 1 bài kiểm tra đầu giờ: hộp thoại GIỮA màn hình (portal ra body để không bị khung panel cắt) — học sinh thấy ngay khi vào bài */}
         {quizOpen &&
           !blockedByOverlay &&
           createPortal(
-            <ModalShell center title={`Bước 1/5 · Pre-test — ${plugin.title}`} icon={<ClipboardCheck size={18} className="text-lab-400" />} onClose={() => setQuizOpen(false)}>
+            <ModalShell center title={`Bước 1/5 · Kiểm tra đầu giờ — ${plugin.title}`} icon={<ClipboardCheck size={18} className="text-lab-400" />} onClose={() => setQuizOpen(false)}>
               <QuizPanel phase="pre" questions={plugin.preQuiz} onDone={() => setQuizOpen(false)} />
             </ModalShell>,
             document.body

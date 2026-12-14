@@ -51,7 +51,7 @@ export function ModeChooser() {
         </button>
         <h1 id="mode-title" className="text-center text-xl font-bold">
           <FlaskConical size={22} className="mr-1.5 inline align-[-3px] text-emerald-500" aria-hidden="true" />
-          Em muốn làm gì hôm nay?
+          Chọn cách làm
         </h1>
         <p className="mb-4 text-center text-sm text-slate-400">
           Có thể đổi chế độ bất cứ lúc nào bằng nút "Chế độ" ở góc trên.

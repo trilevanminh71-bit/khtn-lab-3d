@@ -89,7 +89,7 @@ export default function LabReportModal() {
   const check = checkSubmission({ plugin: s.plugin, trials: s.trials, studentValue: s.studentValue, conclusion: s.conclusion, startedAt: s.startedAt, preAnswers: s.preAnswers, ctx: s.solveContext(), sandbox: s.sandboxOn });
   const preSkipped = s.plugin.preQuiz.length > 0 && s.preAnswers.every((a) => a < 0);
   const postSkipped = s.plugin.postQuiz.length > 0 && s.postSubmitted && s.postAnswers.every((a) => a < 0);
-  // Trạng thái quy trình 5 bước in trung thực trên phiếu (Hoàn thành / Đã bỏ qua / điểm Pre-test, Post-test)
+  // Trạng thái quy trình 5 bước in trung thực trên phiếu (Hoàn thành / Đã bỏ qua / điểm bài kiểm tra đầu giờ, bài kiểm tra cuối giờ)
   const processLines = processReportLines(processInputOf(s), { pre, post, postSkipped, validTrials: check.validCount });
   // Câu trắc nghiệm sau thí nghiệm làm sai: in kèm đáp án đúng và lời giải thích để học sinh tự sửa
   const wrongPost = s.plugin.postQuiz.map((q, i) => ({ q, chosen: s.postAnswers[i] ?? -1 })).filter((x) => x.chosen !== x.q.correctIndex);
@@ -260,7 +260,7 @@ export default function LabReportModal() {
                 Tiến bộ!
               </span>
             )}
-            {(preSkipped || postSkipped) && <span className="block text-xs">Không so sánh tiến bộ vì đã bỏ qua {preSkipped ? 'Pre-test' : 'Post-test'}.</span>}
+            {(preSkipped || postSkipped) && <span className="block text-xs">Không so sánh tiến bộ vì đã bỏ qua {preSkipped ? 'bài kiểm tra đầu giờ' : 'bài kiểm tra cuối giờ'}.</span>}
           </p>
           {!postSkipped && wrongPost.length > 0 && (
             <div className="mt-1 rounded border border-slate-400 p-2 text-xs">

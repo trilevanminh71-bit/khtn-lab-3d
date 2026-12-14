@@ -1,11 +1,11 @@
 /**
  * utils/processSteps.ts — QUY TRÌNH THỰC HÀNH 5 BƯỚC của mỗi bài (hàm thuần, test được).
- * Đầu vào : tình trạng bài đang làm (đã nộp Pre-test chưa, bảo hộ, các bước mô phỏng, kết quả, Post-test)
+ * Đầu vào : tình trạng bài đang làm (đã nộp bài kiểm tra đầu giờ chưa, bảo hộ, các bước mô phỏng, kết quả, bài kiểm tra cuối giờ)
  *           và các bước học sinh đã chủ động bỏ qua.
  * Đầu ra  : trạng thái từng bước (xong / bỏ qua / đang làm / chưa tới) và bước hiện tại — làm theo thứ tự 1 → 5,
  *           bước nào cũng bỏ qua được; bước đã bỏ qua vẫn quay lại làm được.
- * Ý nghĩa : 1) Pre-test kiểm tra kiến thức đầu vào → 2) PPE Gate kiểm tra trang bị bảo hộ → 3) Thực hành mô phỏng 3D
- *           → 4) Xử lí số liệu và tính sai số → 5) Post-test và xuất báo cáo PDF A4.
+ * Ý nghĩa : 1) bài kiểm tra đầu giờ kiểm tra kiến thức đầu vào → 2) PPE Gate kiểm tra trang bị bảo hộ → 3) Thực hành mô phỏng 3D
+ *           → 4) Xử lí số liệu và tính sai số → 5) bài kiểm tra cuối giờ và xuất báo cáo PDF A4.
  * Lưu trữ: trạng thái bỏ qua / hoàn thành của từng bước được lưu riêng theo tài khoản + bài + lượt làm (startedAt)
  *          trong localStorage, để tải lại trang vẫn giữ và Phiếu báo cáo A4 ghi trung thực.
  */
@@ -22,18 +22,18 @@ export interface ProcessStepDef {
 }
 
 export const PROCESS_STEPS: ProcessStepDef[] = [
-  { id: 'pretest', short: 'Pre-test', title: 'Pre-test – Kiểm tra kiến thức đầu vào' },
+  { id: 'pretest', short: 'Đầu giờ', title: 'Kiểm tra đầu giờ' },
   { id: 'ppe', short: 'Bảo hộ', title: 'Kiểm tra đồ bảo hộ' },
   { id: 'simulate', short: 'Mô phỏng', title: 'Thực hành mô phỏng 3D' },
   { id: 'data', short: 'Số liệu', title: 'Xử lí số liệu và tính sai số' },
-  { id: 'report', short: 'Báo cáo', title: 'Post-test và xuất báo cáo PDF A4' }
+  { id: 'report', short: 'Báo cáo', title: 'Kiểm tra cuối giờ và in phiếu báo cáo' }
 ];
 
 export interface ProcessInput {
   /** Bài có câu hỏi trước thí nghiệm không */
   hasPreQuiz: boolean;
   preSubmitted: boolean;
-  /** Đã trả lời ít nhất một câu Pre-test (nộp mà không trả lời câu nào = bỏ qua) */
+  /** Đã trả lời ít nhất một câu bài kiểm tra đầu giờ (nộp mà không trả lời câu nào = bỏ qua) */
   preAnswered: boolean;
   /** Số món bảo hộ bài yêu cầu còn thiếu */
   missingPpe: number;
@@ -182,7 +182,7 @@ export function saveProcess(store: KeyValueStore | null, accountId: string, less
   }
 }
 
-/** Dòng trạng thái từng bước in trên Phiếu báo cáo A4 (ví dụ "Pre-test: 2/3" hoặc "Pre-test: Đã bỏ qua") */
+/** Dòng trạng thái từng bước in trên Phiếu báo cáo A4 (ví dụ "Kiểm tra đầu giờ: 2/3" hoặc "Kiểm tra đầu giờ: Đã bỏ qua") */
 export function processReportLines(
   p: ProcessInput,
   scores: { pre: { score: number; max: number }; post: { score: number; max: number }; postSkipped: boolean; validTrials: number }
@@ -195,7 +195,7 @@ export function processReportLines(
     if (s.id === 'pretest' && p.hasPreQuiz && states[i] === 'done') value = `${scores.pre.score}/${scores.pre.max}`;
     if (s.id === 'ppe' && states[i] === 'skipped') value = 'Đã bỏ qua (trừ điểm an toàn)';
     if (s.id === 'simulate') value += ` — ${scores.validTrials} lần đo hợp lệ`;
-    if (s.id === 'report' && p.hasPostQuiz) value = scores.postSkipped ? 'Post-test: Đã bỏ qua' : p.postSubmitted ? `Post-test: ${scores.post.score}/${scores.post.max}` : `Post-test: ${st(i)}`;
+    if (s.id === 'report' && p.hasPostQuiz) value = scores.postSkipped ? 'Kiểm tra cuối giờ: Đã bỏ qua' : p.postSubmitted ? `Kiểm tra cuối giờ: ${scores.post.score}/${scores.post.max}` : `Kiểm tra cuối giờ: ${st(i)}`;
     return { label: label(i), value, skipped: states[i] === 'skipped' || value.includes('Đã bỏ qua') };
   });
 }

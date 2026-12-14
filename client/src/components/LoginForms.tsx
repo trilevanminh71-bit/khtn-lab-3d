@@ -68,7 +68,7 @@ export function StudentForm() {
       soundEngine.play('success');
       st().toast(
         'success',
-        `Xin chào ${p.name} (${p.classCode}, mã ${p.studentCode})! Thông số thí nghiệm đã được sinh riêng cho em.`
+        `Xin chào ${p.name} (${p.classCode}, mã ${p.studentCode})! Mỗi em có bộ số liệu riêng, không trùng với bạn.`
       );
     };
     const s = st().session;

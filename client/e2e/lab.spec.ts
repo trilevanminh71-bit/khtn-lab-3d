@@ -23,7 +23,7 @@ async function asStudent(page: Page): Promise<void> {
   }, PROFILE);
 }
 
-/** Chờ Phòng Lab (tải lười) hiện hộp "Em muốn làm gì hôm nay?" rồi chọn "Làm bài tập" */
+/** Chờ Phòng Lab (tải lười) hiện hộp "Chọn cách làm" rồi chọn "Làm bài tập" */
 async function enterExercise(page: Page): Promise<void> {
   const chooser = page.locator('[role="dialog"][aria-labelledby="mode-title"]');
   await expect(chooser).toBeVisible({ timeout: 30_000 });
@@ -32,9 +32,9 @@ async function enterExercise(page: Page): Promise<void> {
   await closePretest(page);
 }
 
-/** Vào bài, hộp "Bước 1/5 · Pre-test" tự hiện giữa màn hình → đóng (làm sau) để thao tác Phòng Lab */
+/** Vào bài, hộp "Bước 1/5 · Kiểm tra đầu giờ" tự hiện giữa màn hình → đóng (làm sau) để thao tác Phòng Lab */
 async function closePretest(page: Page): Promise<void> {
-  const pre = page.locator('[role="dialog"][aria-label^="Bước 1/5 · Pre-test"]');
+  const pre = page.locator('[role="dialog"][aria-label^="Bước 1/5 · Kiểm tra đầu giờ"]');
   await pre.waitFor({ state: 'visible', timeout: 25_000 }).catch(() => undefined);
   if (await pre.count()) {
     await pre.getByRole('button', { name: 'Đóng', exact: true }).click();

@@ -1,5 +1,6 @@
 /**
- * components/SceneDock.tsx — Thanh chỉnh nhanh đặt ngay trên cảnh 3D.
+ * components/SceneDock.tsx — Thanh chỉnh nhanh đặt ngay trên cảnh 3D, CHỈ khi bảng bên phải đang thu gọn
+ * (bảng mở thì thanh trượt đã nằm trong bảng — không hiện hai bộ giống nhau).
  * Kéo thanh trượt tới đâu, dụng cụ trong cảnh di chuyển / đổi trạng thái tới đó (store.setParam → solver.preview → cảnh 3D).
  * Chỉ hiện các thông số dạng thanh trượt đang áp dụng; thông số đang bị khóa ở bước hiện tại thì mờ đi.
  */
@@ -16,6 +17,7 @@ export function SceneDock() {
   const submitted = useLabStore((s) => s.submitted);
   const sandboxOn = useLabStore((s) => s.sandboxOn);
   const lessonPicked = useLabStore((s) => s.lessonPicked);
+  const hudCollapsed = useLabStore((s) => s.hudCollapsed);
   // Màn hình hẹp (< 640 px, điện thoại): thu gọn thành nút "Chỉnh thông số" để không che cảnh 3D.
   // Theo dõi cả khi xoay máy / đổi cỡ cửa sổ (không chỉ lúc tải trang).
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 640);
@@ -27,7 +29,7 @@ export function SceneDock() {
     return () => mq.removeEventListener('change', on);
   }, []);
   const sliders = plugin.params.filter((p) => !p.options && matchShowIf(p.showIf, params));
-  if (!sliders.length || submitted || sandboxOn || !lessonPicked) return null;
+  if (!hudCollapsed || !sliders.length || submitted || sandboxOn || !lessonPicked) return null;
   const locked = plugin.steps.find((s) => !completed.includes(s.id))?.lockParams ?? [];
   if (!open) {
     return (

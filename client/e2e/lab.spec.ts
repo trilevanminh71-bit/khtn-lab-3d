@@ -136,6 +136,9 @@ test.describe('Điện thoại 375 px', () => {
     await asStudent(page);
     await page.goto('/');
     await enterExercise(page);
+    // Bảng mở: thanh trượt nằm trong bảng, không có bộ thứ hai trên cảnh 3D
+    await expect(page.getByRole('button', { name: /Chỉnh thông số/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Thu gọn bảng điều khiển' }).click();
     await expect(page.getByRole('button', { name: /Chỉnh thông số/ })).toBeVisible();
     await expect(page.getByLabel('Chỉnh nhanh thí nghiệm')).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

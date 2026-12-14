@@ -102,7 +102,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
           st().submitQuiz('pre');
           onPreSkipped();
         } else st().skipProcessStep(id);
-        st().toast(id === 'ppe' ? 'warning' : 'info', id === 'ppe' ? 'Đã bỏ qua PPE Gate — phiếu báo cáo sẽ trừ điểm an toàn.' : 'Đã bỏ qua bước này — bấm vào ô bước để quay lại khi cần.');
+        st().toast(id === 'ppe' ? 'warning' : 'info', id === 'ppe' ? 'Đã bỏ qua bước kiểm tra bảo hộ — phiếu báo cáo sẽ trừ điểm an toàn.' : 'Đã bỏ qua bước này — bấm vào ô bước để quay lại khi cần.');
         advanceFrom(id);
       }
     });
@@ -181,7 +181,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
             : missing.length
               ? `Bấm các nút bảo hộ trên thanh phía trên: còn thiếu ${missing.map((k) => PPE_LABEL[k]).join(', ')}. Đeo đủ sẽ tự mở Bước 3.`
               : viewState === 'skipped'
-                ? 'Đã đeo đủ bảo hộ, nhưng em đã bỏ qua PPE Gate sau khi bắt đầu đo → vẫn trừ điểm an toàn.'
+                ? 'Đã đeo đủ bảo hộ, nhưng em đã bỏ qua bước kiểm tra bảo hộ sau khi bắt đầu đo → vẫn trừ điểm an toàn.'
                 : 'Đã đeo đủ bảo hộ cho bài này.',
           actions: (
             <>

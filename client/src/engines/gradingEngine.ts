@@ -113,7 +113,7 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   const incScore = Math.max(0, 5 - Math.round(input.incidentCount * 2.5));
   const safetyParts: string[] = [];
   if (missingPpe.length) safetyParts.push(`thiếu ${missingPpe.map((k) => PPE_NAMES[k]).join(', ')} (−${10 - wornScore}đ)`);
-  if (gateSkipped && ppeScore < wornScore) safetyParts.push(`bỏ qua bước kiểm tra bảo hộ (PPE Gate) trước khi thao tác (−${wornScore - ppeScore}đ)`);
+  if (gateSkipped && ppeScore < wornScore) safetyParts.push(`bỏ qua bước kiểm tra bảo hộ trước khi thao tác (−${wornScore - ppeScore}đ)`);
   if (input.incidentCount) safetyParts.push(`gây ${input.incidentCount} sự cố trong lúc làm (−${5 - incScore}đ)`);
   criteria.push({
     id: 'safety',

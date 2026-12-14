@@ -23,7 +23,7 @@ export interface ProcessStepDef {
 
 export const PROCESS_STEPS: ProcessStepDef[] = [
   { id: 'pretest', short: 'Pre-test', title: 'Pre-test – Kiểm tra kiến thức đầu vào' },
-  { id: 'ppe', short: 'Bảo hộ', title: 'PPE Gate – Kiểm tra trang bị bảo hộ' },
+  { id: 'ppe', short: 'Bảo hộ', title: 'Kiểm tra đồ bảo hộ' },
   { id: 'simulate', short: 'Mô phỏng', title: 'Thực hành mô phỏng 3D' },
   { id: 'data', short: 'Số liệu', title: 'Xử lí số liệu và tính sai số' },
   { id: 'report', short: 'Báo cáo', title: 'Post-test và xuất báo cáo PDF A4' }

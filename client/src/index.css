@@ -196,10 +196,9 @@ html.theme-light .border-slate-500 { border-color: #94a3b8 !important; }
 html.theme-light .bg-lab-700 { background-color: #0f766e !important; color: #ffffff !important; }
 html.theme-light .bg-lab-700 * { color: #ffffff !important; }
 /* Sảnh: nền sáng có sắc xanh nhẹ thay cho nền tối */
-html.theme-light .lobby-bg { background: linear-gradient(135deg, #ecfdf5 0%, #f8fafc 45%, #eff6ff 100%) !important; }
+html.theme-light .lobby-bg { background: #f8fafc !important; }
 html.theme-light .lobby-bg .panel { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
 /* Chữ tiêu đề chuyển màu: dùng sắc đậm hơn để đọc rõ trên nền trắng */
-html.theme-light .lobby-title-grad { background-image: linear-gradient(90deg, #047857, #1d4ed8) !important; }
 html.theme-light .lobby-bg .card { box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1); }
 
 /* Hộp thoại: nền ĐẶC (không để khung 3D / bảng bên dưới lộ ra gây xám nhòe) */

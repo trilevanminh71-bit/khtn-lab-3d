@@ -53,7 +53,7 @@ export function Navbar() {
 
   return (
     <header className="no-print flex items-center gap-1.5 border-b border-slate-800 bg-slate-950 px-2 py-1.5 sm:gap-2 sm:px-3" data-tour="navbar">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#10B981] to-[#3B82F6] text-white" aria-hidden="true"><FlaskConical size={20} /></span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white" aria-hidden="true"><FlaskConical size={20} /></span>
       <span className="hidden text-sm font-bold md:block">{APP_CONFIG.appName}</span>
       <button className="btn min-h-[44px] px-2.5" onClick={() => st().setModeChooser(true)} aria-label="Chọn chế độ" title="Quay lại chọn chế độ: Thí nghiệm tự do / Làm bài tập">
         <LayoutGrid size={18} /> <span className="hidden text-xs lg:inline">Chế độ</span>

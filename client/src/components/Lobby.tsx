@@ -1,12 +1,12 @@
 /**
  * components/Lobby.tsx — Tầng 1: Sảnh đăng nhập ngoài Phòng Lab (toàn màn hình, KHÔNG tải cảnh 3D → vào trang rất nhanh).
- *  - Cột trái: giới thiệu Atomix 3D, 3 điểm nổi bật, nút Sáng/Tối.
+ *  - Cột trái: giới thiệu Atomix 3D bằng vài dòng ngắn, nút Sáng/Tối.
  *  - Cột phải: thẻ đăng nhập 2 tab Học sinh / Giáo viên (components/LoginForms.tsx), cùng một địa chỉ trang chính.
  *    Học sinh → Phòng Lab (Làm bài tập + Thí nghiệm tự do). Giáo viên (đúng PIN) → Khu vực giáo viên riêng
  *    (TeacherApp: chỉ có Cổng giáo viên, không có Phòng Lab). Trong Phòng Lab học sinh không có lối vào Cổng giáo viên.
  *  - Đã có phiên (bấm "Ra sảnh" từ trong Lab): hiện thẻ "Quay lại Phòng Lab" và "Đăng xuất".
  */
-import { BookOpenCheck, Bot, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
+import { Bot, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { profileBadge } from '../utils/userProfile';
@@ -18,25 +18,12 @@ const ROLE_TABS = [
   { key: 'teacher' as const, label: 'Giáo viên', Icon: GraduationCap, on: 'border-[#3B82F6] bg-[#3B82F6]/15 text-blue-500' }
 ];
 
-const HIGHLIGHTS = [
-  {
-    Icon: BookOpenCheck,
-    title: '23 bài thực hành chuẩn SGK',
-    text: 'Vật lí, Hóa học, Sinh học 10 – bộ Kết nối tri thức với cuộc sống (GDPT 2018).',
-    tone: 'text-emerald-500 bg-[#10B981]/15'
-  },
-  {
-    Icon: ShieldCheck,
-    title: 'Cổng an toàn PPE Gate',
-    text: 'Phải đeo kính, găng tay và đọc nhãn hóa chất trước khi thao tác.',
-    tone: 'text-amber-500 bg-amber-500/15'
-  },
-  {
-    Icon: Bot,
-    title: 'Trợ lý AI Socratic & phiếu A4',
-    text: 'AI chỉ gợi mở bằng câu hỏi, không giải hộ; tự xuất Phiếu báo cáo A4 có biểu đồ, sai số.',
-    tone: 'text-blue-500 bg-[#3B82F6]/15'
-  }
+/** Vài dòng giới thiệu viết như lời người thật, không dựng thành thẻ tính năng */
+const FACTS = [
+  '23 bài thực hành Vật lí, Hóa học, Sinh học 10 theo sách Kết nối tri thức.',
+  'Bài có hóa chất phải đeo kính, găng tay và đọc nhãn chai trước khi làm.',
+  'Làm xong in được phiếu báo cáo A4 có bảng số liệu, đồ thị và sai số.',
+  'Bí chỗ nào thì hỏi trợ lý — trợ lý chỉ gợi ý bằng câu hỏi, không làm hộ.'
 ];
 
 /** Trạng thái máy chủ AI: đang đánh thức (gói miễn phí ngủ khi không dùng) / sẵn sàng / ngoại tuyến */
@@ -76,28 +63,18 @@ export function Lobby() {
 
   return (
     <div className="lobby-bg relative min-h-screen overflow-x-hidden bg-slate-950">
-      {/* Nền tối mờ nhẹ: hai quầng sáng màu nhấn, không dùng WebGL */}
-      <div
-        className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#10B981]/20 blur-3xl"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-40 right-0 h-[28rem] w-[28rem] rounded-full bg-[#3B82F6]/20 blur-3xl"
-        aria-hidden="true"
-      />
-
       <main className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:py-10">
         {/* Cột trái: giới thiệu */}
         <section aria-labelledby="lobby-title">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#10B981] to-[#3B82F6] text-2xl shadow-lg"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600"
                 aria-hidden="true"
               >
-                <FlaskConical size={24} className="text-white" />
+                <FlaskConical size={22} className="text-white" />
               </span>
-              <span className="text-lg font-extrabold tracking-tight">Atomix 3D</span>
+              <span className="text-lg font-bold">Atomix 3D</span>
             </div>
             <button
               className="btn min-h-[44px] rounded-full px-3"
@@ -109,40 +86,25 @@ export function Lobby() {
               <span className="text-xs">{light ? 'Tối' : 'Sáng'}</span>
             </button>
           </div>
-          <h1 id="lobby-title" className="text-2xl font-extrabold leading-tight sm:text-4xl">
-            Phòng thí nghiệm ảo{' '}
-            <span className="lobby-title-grad bg-gradient-to-r from-[#10B981] to-[#3B82F6] bg-clip-text text-transparent">
-              Khoa học Tự nhiên lớp 10
-            </span>
+          <h1 id="lobby-title" className="text-2xl font-bold leading-snug sm:text-3xl">
+            Phòng thí nghiệm ảo
+            <br />
+            Khoa học Tự nhiên lớp 10
           </h1>
-          <p className="mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
-            Làm thí nghiệm 3D ngay trên trình duyệt, máy yếu và không có mạng vẫn chạy được. Đăng nhập một lần, số liệu
-            và phiếu báo cáo luôn mang đúng tên em.
+          <p className="mt-3 max-w-lg text-sm text-slate-300 sm:text-base">
+            Làm thí nghiệm ngay trên trình duyệt, máy yếu hay mất mạng vẫn chạy. Số liệu và phiếu báo cáo lưu theo tên từng em.
           </p>
-          <ul className="mt-5 grid gap-3">
-            {HIGHLIGHTS.map(({ Icon, title, text, tone }) => (
-              <li key={title} className="panel flex items-start gap-3 p-3">
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}
-                  aria-hidden="true"
-                >
-                  <Icon size={20} />
-                </span>
-                <span>
-                  <b className="block text-sm">{title}</b>
-                  <span className="text-xs text-slate-400">{text}</span>
-                </span>
-              </li>
+          <ul className="mt-5 max-w-lg list-disc space-y-1.5 pl-5 text-sm text-slate-400 marker:text-slate-600">
+            {FACTS.map((fact) => (
+              <li key={fact}>{fact}</li>
             ))}
           </ul>
         </section>
 
         {/* Cột phải: thẻ đăng nhập */}
-        <section className="card overflow-hidden rounded-2xl" aria-label="Đăng nhập">
-          <div className="h-1.5 bg-gradient-to-r from-[#10B981] to-[#3B82F6]" aria-hidden="true" />
+        <section className="card overflow-hidden" aria-label="Đăng nhập">
           <div className="p-4 sm:p-6">
-            <h2 className="text-lg font-bold">Bước vào Phòng Lab</h2>
-            <p className="mb-2 text-xs text-slate-400">Chọn vai trò để bắt đầu.</p>
+            <h2 className="mb-3 text-lg font-bold">Đăng nhập</h2>
             <ServerPill />
 
             {profile && (

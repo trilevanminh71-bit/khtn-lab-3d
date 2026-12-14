@@ -108,7 +108,7 @@ describe('Bỏ qua PPE Gate trừ điểm an toàn (barem)', () => {
   it('đeo đủ, không bỏ qua → đủ 15đ; bỏ qua → còn 10đ, có giải thích', () => {
     expect(g(false).earned).toBe(15);
     expect(g(true).earned).toBe(10);
-    expect(g(true).explanation).toContain('PPE Gate');
+    expect(g(true).explanation).toContain('kiểm tra bảo hộ');
   });
 });
 

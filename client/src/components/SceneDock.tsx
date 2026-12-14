@@ -15,6 +15,7 @@ export function SceneDock() {
   const completed = useLabStore((s) => s.completedSteps);
   const submitted = useLabStore((s) => s.submitted);
   const sandboxOn = useLabStore((s) => s.sandboxOn);
+  const lessonPicked = useLabStore((s) => s.lessonPicked);
   // Màn hình hẹp (< 640 px, điện thoại): thu gọn thành nút "Chỉnh thông số" để không che cảnh 3D.
   // Theo dõi cả khi xoay máy / đổi cỡ cửa sổ (không chỉ lúc tải trang).
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 640);
@@ -26,7 +27,7 @@ export function SceneDock() {
     return () => mq.removeEventListener('change', on);
   }, []);
   const sliders = plugin.params.filter((p) => !p.options && matchShowIf(p.showIf, params));
-  if (!sliders.length || submitted || sandboxOn) return null;
+  if (!sliders.length || submitted || sandboxOn || !lessonPicked) return null;
   const locked = plugin.steps.find((s) => !completed.includes(s.id))?.lockParams ?? [];
   if (!open) {
     return (

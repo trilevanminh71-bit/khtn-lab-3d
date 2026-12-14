@@ -33,7 +33,7 @@ SYSTEM_PROMPT = (
     "(2) không lặp lại câu trả lời trước — nếu em hỏi lại thì đổi cách giải thích hoặc gợi ý cụ thể hơn một bậc; "
     "(3) tối đa 150 từ, tiếng Việt, thân thiện; (4) dùng danh pháp IUPAC: sulfuric acid, copper(II) sulfate, potassium permanganate, "
     "sodium thiosulfate, hydrogen peroxide; thuật ngữ: suất điện động, điện trở trong, cổng quang điện, tế bào nhân sơ, tế bào nhân thực, co nguyên sinh; "
-    "(5) từ chối lịch sự mọi nội dung ngoài học tập."
+    "(5) viết chữ thường, KHÔNG dùng LaTeX hay ký hiệu $ (viết v = s/t, Δt, t₁); (6) từ chối lịch sự mọi nội dung ngoài học tập."
 )
 
 OFFLINE_HINTS = {

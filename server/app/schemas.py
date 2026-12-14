@@ -155,11 +155,19 @@ class PluginOut(BaseModel):
 
 
 # ---------------------------- Trợ lý AI -----------------------------
+class TutorTurn(BaseModel):
+    """Một lượt hội thoại trước đó: role = "user" (học sinh) hoặc "model" (trợ lý)."""
+    role: Literal["user", "model"]
+    text: str = Field(max_length=800)
+
+
 class TutorIn(BaseModel):
     plugin_id: str = Field(max_length=80)
     subject: str = Field(default="physics", max_length=20)
     question: str = Field(min_length=1, max_length=800)
-    context: str = Field(default="", max_length=1500)
+    context: str = Field(default="", max_length=4000)
+    # Tối đa 8 lượt gần nhất — giúp AI hiểu câu hỏi nối tiếp và không lặp lại câu trả lời cũ
+    history: list[TutorTurn] = Field(default_factory=list, max_length=8)
     # Định danh để tính hạn mức AI theo học sinh (không có → tính theo địa chỉ IP)
     student_code: str = Field(default="", max_length=16)
     class_code: str = Field(default="", max_length=16)
@@ -168,3 +176,5 @@ class TutorIn(BaseModel):
 class TutorOut(BaseModel):
     answer: str
     source: Literal["ai", "cache", "offline", "guardrail"]
+    # Lí do trả gợi ý offline: "no_key" (máy chủ chưa đặt GEMINI_API_KEY) hoặc "ai_error" (Gemini lỗi/quá giờ)
+    reason: str = ""

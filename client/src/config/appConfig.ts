@@ -25,7 +25,7 @@ export const APP_CONFIG = {
   /** Số lượt hỏi AI tối đa mỗi ngày cho mỗi máy (tiết kiệm hạn mức Gemini miễn phí) */
   aiDailyQuota: 30,
   /** Thời gian chờ AI tối đa (ms) trước khi chuyển sang kho gợi mở offline */
-  aiTimeoutMs: 8000,
+  aiTimeoutMs: 15000,
   /** Chờ tối đa khi máy chủ cloud đang được đánh thức sau khi ngủ */
   aiWakeTimeoutMs: 40000,
   /** Mô hình Gemini dùng khi học sinh/giáo viên nhập API key riêng */

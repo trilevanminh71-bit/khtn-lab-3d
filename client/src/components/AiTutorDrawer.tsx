@@ -11,7 +11,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Bot, Lightbulb, Mic, MicOff, Send, TriangleAlert, Volume2, WifiOff, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
-import { genericHints, guardrailCheck, kbForSubject, offlineTutorReply } from '../data/offlineTutorKB';
+import { genericHints, guardrailCheck, kbForSubject } from '../data/offlineTutorKB';
+import { aiContext, processStage, smartTutorReply, suggestedQuestions, type TutorSituation } from '../engines/tutorBrain';
 import { bumpAiQuota, getAiCache, getAiQuotaUsed, setAiCache } from '../offline/db';
 import { createGuard } from '../utils/debounceGuard';
 import { hashString } from '../utils/randomizer';
@@ -61,9 +62,27 @@ async function readQuota(): Promise<number> {
 }
 
 const SYSTEM_PROMPT =
-  'Bạn là trợ lý dạy học Khoa học tự nhiên lớp 10 (SGK Kết nối tri thức) theo phương pháp Socratic. ' +
-  'KHÔNG đưa đáp án số cuối cùng; đặt 1–2 câu hỏi gợi mở, nêu công thức hoặc khái niệm liên quan, tối đa 120 từ, tiếng Việt, ' +
-  'dùng danh pháp IUPAC (sulfuric acid, copper(II) sulfate, potassium permanganate...). Từ chối nội dung ngoài học tập.';
+  'Bạn là gia sư Khoa học tự nhiên lớp 10 (SGK Kết nối tri thức, GDPT 2018), dạy theo phương pháp Socratic, xưng "mình", gọi học sinh là "em". ' +
+  'Dựa vào NGỮ CẢNH (bài, bước đang làm, số liệu thật của em) để trả lời ĐÚNG tình huống: chỉ rõ việc cần làm tiếp, nhận xét số liệu cụ thể (lần đo lệch, đơn vị sai), ' +
+  'giải thích hiện tượng ngắn gọn rồi đặt 1 câu hỏi gợi mở. KHÔNG đưa đáp án số cuối cùng của đại lượng cần tìm. ' +
+  'Không lặp lại câu trả lời trước; nếu em hỏi lại thì đổi cách giải thích hoặc gợi ý cụ thể hơn một bậc. ' +
+  'Tối đa 150 từ, tiếng Việt, danh pháp IUPAC (sulfuric acid, copper(II) sulfate, potassium permanganate...). Từ chối nội dung ngoài học tập.';
+
+/** Tình huống học tập hiện tại lấy từ store */
+function currentSituation(): TutorSituation {
+  const s = useLabStore.getState();
+  return {
+    plugin: s.plugin,
+    stepIndex: s.currentStepIndex(),
+    ppe: s.ppe,
+    preSubmitted: s.preSubmitted,
+    postSubmitted: s.postSubmitted,
+    submitted: s.submitted,
+    trials: s.trials,
+    studentValue: s.studentValue,
+    conclusion: s.conclusion
+  };
+}
 
 /** Gọi với thời gian chờ */
 async function withTimeout<T>(p: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
@@ -76,12 +95,20 @@ async function withTimeout<T>(p: (signal: AbortSignal) => Promise<T>, ms: number
   }
 }
 
-const BADGE: Record<TutorMessage['source'], string> = { ai: 'AI', offline: 'Gợi ý cục bộ', cache: 'Bộ nhớ đệm', guardrail: 'Bảo vệ', student: '', system: '' };
+/** Hiển thị **đậm** (trợ lý cục bộ và Gemini đều dùng cú pháp này) — không dùng innerHTML */
+function RichText({ text }: { text: string }) {
+  const parts = text.split(/\*\*(.+?)\*\*/g);
+  return <>{parts.map((x, i) => (i % 2 === 1 ? <b key={i} className="text-white">{x}</b> : <span key={i}>{x}</span>))}</>;
+}
+
+const BADGE: Record<TutorMessage['source'], string> = { ai: 'AI Gemini', offline: 'Trợ lý cục bộ', cache: 'Bộ nhớ đệm', guardrail: 'Bảo vệ', student: '', system: '' };
 
 export default function AiTutorDrawer() {
   const plugin = useLabStore((s) => s.plugin);
   const online = useLabStore((s) => s.online);
-  const trials = useLabStore((s) => s.trials);
+  // Đăng kí theo dõi tiến độ (bước, Pre-test, bảo hộ, số lần đo) để câu hỏi nhanh đổi theo đúng bước em đang ở
+  useLabStore((s) => `${s.completedSteps.length}|${s.preSubmitted}|${Object.values(s.ppe).filter(Boolean).length}|${s.trials.length}|${s.studentValue !== ''}`);
+  const chips = suggestedQuestions(currentSituation());
   const geminiKey = useLabStore((s) => s.settings.geminiApiKey);
   const [msgs, setMsgs] = useState<TutorMessage[]>([
     { role: 'tutor', text: `Chào em! Mình là trợ lý Socratic cho bài "${plugin.shortTitle}". Em đang vướng ở đâu? Mình sẽ gợi ý bằng câu hỏi để em tự tìm ra lời giải.`, source: 'system', at: Date.now() }
@@ -92,7 +119,11 @@ export default function AiTutorDrawer() {
   const [listening, setListening] = useState(false);
   const [quota, setQuota] = useState(0);
   const [cooldown, setCooldown] = useState(false);
+  /** false khi máy chủ báo chưa bật AI (thiếu khóa) và cũng không có khóa riêng → dùng trợ lý cục bộ */
+  const [aiReady, setAiReady] = useState(true);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const msgsRef = useRef<TutorMessage[]>([]);
+  msgsRef.current = msgs;
   const endRef = useRef<HTMLDivElement>(null);
   const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -161,16 +192,22 @@ export default function AiTutorDrawer() {
   const answer = async (q: string): Promise<TutorMessage> => {
     const g = guardrailCheck(q);
     if (!g.allowed) return { role: 'tutor', text: g.reply ?? '', source: 'guardrail', at: Date.now() };
-    const key = `${plugin.id}:${hashString(normalizeVi(q.trim()))}`;
+    const sit = currentSituation();
+    // Khóa đệm gắn với bước đang ở + số lần đo: cùng câu hỏi ở tình huống khác sẽ được trả lời lại cho đúng
+    const key = `${plugin.id}:${processStage(sit)}:${sit.stepIndex}:${sit.trials.length}:${hashString(normalizeVi(q.trim()))}`;
     const cached = await getAiCache(key).catch(() => undefined);
     if (cached) return { role: 'tutor', text: cached, source: 'cache', at: Date.now() };
-    // Ngữ cảnh: bước đang làm, thông số đang chọn, lần đo gần nhất, kết quả em nhập (không gửi đáp án thật)
     const s = useLabStore.getState();
-    const step = s.plugin.steps[s.currentStepIndex()];
     const paramText = s.plugin.params.map((d) => `${d.label} = ${d.options?.find((o) => o.value === s.params[d.key])?.label ?? s.params[d.key]}${d.unit ? ` ${d.unit}` : ''}`).join('; ');
-    const last = s.trials[s.trials.length - 1];
-    const lastText = last ? Object.entries(last.values).map(([k, v]) => `${s.plugin.measurements.find((m) => m.key === k)?.label ?? k} = ${v}`).join('; ') : 'chưa có';
-    const context = `Bài: ${plugin.title} (${SUBJECT_LABELS[plugin.subject]}). Đại lượng cần tìm: ${plugin.result.label}. Bước đang làm: ${step ? step.title : 'đã xong các bước'}. Thông số: ${paramText}. Đã ghi ${trials.length}/${plugin.minTrials} lần đo; lần gần nhất: ${lastText}. Kết quả học sinh nhập: ${s.studentValue || 'chưa nhập'}.`;
+    const context = aiContext(sit, paramText);
+    // Lịch sử hội thoại gần nhất (6 lượt) để AI không lặp lại và hiểu câu hỏi nối tiếp
+    const prior = msgsRef.current.filter((m) => m.source !== 'system');
+    // Câu hỏi hiện tại có thể đã được vẽ vào danh sách — bỏ nó khỏi lịch sử để không gửi trùng
+    if (prior.length && prior[prior.length - 1].role === 'student' && prior[prior.length - 1].text === q) prior.pop();
+    const history = prior
+      .slice(-6)
+      .map((m) => ({ role: m.role === 'student' ? 'user' : 'model', text: m.text.slice(0, 600) }));
+    const tutorTurns = msgsRef.current.filter((m) => m.role === 'tutor').length;
     const started = Date.now();
     // Máy chủ còn đang được đánh thức (gói miễn phí ngủ khi không dùng) → chờ lâu hơn thay vì bỏ cuộc sau 8 giây
     const limit = useLabStore.getState().serverStatus === 'waking' ? APP_CONFIG.aiWakeTimeoutMs : APP_CONFIG.aiTimeoutMs;
@@ -182,15 +219,17 @@ export default function AiTutorDrawer() {
           fetch(`${currentApiUrl()}/api/tutor/analyze`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ plugin_id: plugin.id, subject: plugin.subject, question: q, context, student_code: useLabStore.getState().session?.studentCode ?? '', class_code: useLabStore.getState().session?.classCode ?? '' }),
+            body: JSON.stringify({ plugin_id: plugin.id, subject: plugin.subject, question: q, context, history, student_code: useLabStore.getState().session?.studentCode ?? '', class_code: useLabStore.getState().session?.classCode ?? '' }),
             signal
           }),
         remaining()
       );
       if (res.status === 429) startCooldown();
       if (res.ok) {
-        const data = (await res.json()) as { answer?: unknown; source?: unknown } | null;
+        const data = (await res.json()) as { answer?: unknown; source?: unknown; reason?: unknown } | null;
         const reply = typeof data?.answer === 'string' ? data.answer.trim() : '';
+        if (data?.source === 'offline' && data?.reason === 'no_key' && !geminiKey) setAiReady(false);
+        if (data?.source === 'ai') setAiReady(true);
         if (reply && data?.source !== 'offline') {
           if (data?.source === 'ai') await recordAiUse(key, reply);
           const source: TutorMessage['source'] = data?.source === 'cache' || data?.source === 'guardrail' ? data.source : 'ai';
@@ -210,8 +249,13 @@ export default function AiTutorDrawer() {
               headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
               body: JSON.stringify({
                 systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-                contents: [{ role: 'user', parts: [{ text: `${context}\nCâu hỏi của học sinh: ${q}` }] }],
-                generationConfig: { temperature: 0.4, maxOutputTokens: 400 }
+                contents: [
+                  { role: 'user', parts: [{ text: `NGỮ CẢNH:\n${context}` }] },
+                  { role: 'model', parts: [{ text: 'Mình đã nắm tình huống của em.' }] },
+                  ...history.map((h) => ({ role: h.role, parts: [{ text: h.text }] })),
+                  { role: 'user', parts: [{ text: q }] }
+                ],
+                generationConfig: { temperature: 0.5, maxOutputTokens: 700, thinkingConfig: { thinkingBudget: 0 } }
               }),
               signal
             }),
@@ -230,7 +274,7 @@ export default function AiTutorDrawer() {
         /* hết thời gian hoặc lỗi mạng → gợi ý cục bộ */
       }
     }
-    return { role: 'tutor', text: `${offlineTutorReply(plugin.id, plugin.subject, q)}\n\n(AI chưa phản hồi được nên mình dùng gợi ý có sẵn.)`, source: 'offline', at: Date.now() };
+    return { role: 'tutor', text: smartTutorReply(currentSituation(), q, tutorTurns), source: 'offline', at: Date.now() };
   };
 
   const send = (q: string): void => {
@@ -289,7 +333,7 @@ export default function AiTutorDrawer() {
       const synth = window.speechSynthesis;
       if (!synth || typeof synth.speak !== 'function' || typeof window.SpeechSynthesisUtterance !== 'function') return;
       if (typeof synth.cancel === 'function') synth.cancel();
-      const u = new SpeechSynthesisUtterance(t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
+      const u = new SpeechSynthesisUtterance(t.replace(/\*\*/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
       u.lang = 'vi-VN';
       const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
       const vi = voices.find((v) => v.lang.startsWith('vi'));
@@ -307,7 +351,7 @@ export default function AiTutorDrawer() {
         <div className="flex-1">
           <h2 className="text-sm font-bold">Trợ lý AI Socratic</h2>
           <p className={`text-xs ${blocked ? 'text-warn' : 'text-slate-400'}`}>
-            {!online ? 'Offline' : outOfQuota ? 'Hết hạn mức' : cooldown ? 'AI đang quá tải' : 'Sẵn sàng'} · Hạn mức hôm nay: {quota}/{APP_CONFIG.aiDailyQuota}
+            {!online ? 'Offline' : outOfQuota ? 'Hết hạn mức' : cooldown ? 'AI đang quá tải' : aiReady ? 'Sẵn sàng' : 'Trợ lý cục bộ (AI máy chủ chưa bật)'} · Hạn mức hôm nay: {quota}/{APP_CONFIG.aiDailyQuota}
           </p>
         </div>
         <button className="btn-ghost p-1.5" onClick={() => useLabStore.getState().setTutorOpen(false)} aria-label="Đóng trợ lý">
@@ -325,7 +369,7 @@ export default function AiTutorDrawer() {
       <div className="flex-1 space-y-2 overflow-y-auto p-3">
         {msgs.map((m, i) => (
           <div key={i} className={`max-w-[88%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${m.role === 'student' ? 'ml-auto bg-lab-700 text-white' : 'bg-slate-800 text-slate-100'}`}>
-            {m.text}
+            <RichText text={m.text} />
             {m.role === 'tutor' && (
               <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
                 {BADGE[m.source] && <span className="chip bg-slate-700">{BADGE[m.source]}</span>}
@@ -338,7 +382,7 @@ export default function AiTutorDrawer() {
         ))}
         {busy && (
           <div className="text-xs text-slate-400" role="status">
-            {serverStatus === 'waking' ? 'Đang đánh thức máy chủ AI (lần đầu trong ngày có thể mất tới 40 giây)…' : 'Trợ lý đang suy nghĩ… (tối đa 8 giây)'}
+            {serverStatus === 'waking' ? 'Đang đánh thức máy chủ AI (lần đầu trong ngày có thể mất tới 40 giây)…' : 'Trợ lý đang suy nghĩ…'}
           </div>
         )}
         {blocked && localHints.length === 0 && (
@@ -379,7 +423,7 @@ export default function AiTutorDrawer() {
         </p>
       ) : (
         <div className="flex flex-wrap gap-1 px-3">
-          {['Em nên bắt đầu từ đâu?', 'Công thức nào cần dùng?', 'Vì sao kết quả của em bị lệch?'].map((s) => (
+          {chips.map((s) => (
             <button key={s} className="chip bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-40" disabled={busy} onClick={() => send(s)}>
               {s}
             </button>

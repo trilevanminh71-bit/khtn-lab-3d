@@ -73,7 +73,10 @@ app.add_middleware(
 
 @app.get("/api/health", tags=["Hệ thống"])
 async def health() -> dict:
-    return {"status": "ok", "database": database.database_kind(), "time": datetime.now(timezone.utc).isoformat()}
+    from .api.tutor import gemini_configured
+
+    # "ai": máy chủ đã đặt GEMINI_API_KEY chưa (chỉ báo có/không, không lộ khóa)
+    return {"status": "ok", "database": database.database_kind(), "ai": gemini_configured(), "time": datetime.now(timezone.utc).isoformat()}
 
 
 @app.get("/", tags=["Hệ thống"])

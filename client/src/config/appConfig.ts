@@ -29,7 +29,7 @@ export const APP_CONFIG = {
   /** Chờ tối đa khi máy chủ cloud đang được đánh thức sau khi ngủ */
   aiWakeTimeoutMs: 40000,
   /** Mô hình Gemini dùng khi học sinh/giáo viên nhập API key riêng */
-  geminiModel: 'gemini-3.8-flash',
+  geminiModel: 'gemini-3.5-flash-lite',
   /** Chu kỳ tự lưu nháp (ms) */
   autosaveMs: 5000,
   /** Link gói cập nhật bài học JSON (GitHub raw/Drive). Rỗng = tắt */

@@ -1,7 +1,7 @@
 """
 api/tutor.py — Trợ lý AI Socratic: POST /api/tutor/analyze
 
-Luồng: Guardrail (chặn xin đáp án / nội dung không phù hợp) → Cache CSDL → Gemini Flash mới nhất (có dự phòng) (timeout 20 giây, kèm lịch sử hội thoại)
+Luồng: Guardrail (chặn xin đáp án / nội dung không phù hợp) → Cache CSDL → Gemini Flash mới nhất (có dự phòng) (timeout 10 giây mỗi lần thử, kèm lịch sử hội thoại)
 → nếu không có GEMINI_API_KEY hoặc lỗi mạng: trả gợi ý Socratic offline theo môn học.
 Nguyên tắc sư phạm: không đưa đáp án số; đặt câu hỏi dẫn dắt; dùng danh pháp IUPAC theo SGK 2018.
 """
@@ -78,7 +78,7 @@ async def ask_gemini(question: str, context: str, history: list[tuple[str, str]]
     """Gọi Gemini (google-genai) kèm ngữ cảnh + lịch sử hội thoại.
     Thử lần lượt model chính (GEMINI_MODEL) rồi model dự phòng (GEMINI_FALLBACK_MODEL).
     Đặt mức suy nghĩ thấp (thinking_level=low): model mới mặc định suy nghĩ lâu, dễ quá thời gian chờ.
-    Trả None nếu chưa cấu hình khóa, thiếu thư viện, lỗi hoặc quá 20 giây mỗi lần thử."""
+    Trả None nếu chưa cấu hình khóa, thiếu thư viện, lỗi hoặc quá 10 giây mỗi lần thử."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         return None
@@ -96,8 +96,13 @@ async def ask_gemini(question: str, context: str, history: list[tuple[str, str]]
         contents.append(types.Content(role=role, parts=[types.Part(text=text)]))
     contents.append(types.Content(role="user", parts=[types.Part(text=question)]))
     client = genai.Client(api_key=api_key)
-    # Google đã ngừng gemini-2.0/2.5-flash → mặc định gemini-3.8-flash; "gemini-flash-latest" là dự phòng
-    models = [os.getenv("GEMINI_MODEL", "gemini-3.8-flash"), os.getenv("GEMINI_FALLBACK_MODEL", "gemini-flash-latest")]
+    # Google đã ngừng gemini-2.0/2.5-flash. Bản "lite" trả lời nhanh (vài giây) — đủ cho câu gợi mở ngắn;
+    # 3.8-flash mạnh hơn nhưng hay quá tải / chậm nên để cuối. Đổi được bằng GEMINI_MODEL / GEMINI_FALLBACK_MODEL.
+    models = [
+        os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite"),
+        "gemini-3.8-flash",
+    ]
     # Model mới mặc định "suy nghĩ" lâu → thử mức suy nghĩ thấp trước, không được thì gọi không cấu hình
     try:
         low_thinking = {"thinking_config": types.ThinkingConfig(thinking_level="low")}
@@ -117,7 +122,7 @@ async def ask_gemini(question: str, context: str, history: list[tuple[str, str]]
                     contents=contents,
                     config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.5, max_output_tokens=2048, **extra),
                 ),
-                timeout=20.0,
+                timeout=10.0,
             )
             text = (response.text or "").strip()
             if text:

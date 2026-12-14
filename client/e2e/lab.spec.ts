@@ -50,7 +50,7 @@ test('Sảnh nhẹ (không tải 3D) → đăng nhập học sinh → Phòng Lab
   await expect(page.getByTestId('server-status')).toHaveAttribute('data-status', 'offline');
   await page.locator('#lg-name').fill('Nguyễn Văn An');
   await page.locator('#lg-class').fill('10A1');
-  await page.getByRole('button', { name: /Bước vào Phòng Lab/ }).click();
+  await page.getByRole('button', { name: /Vào phòng thí nghiệm/ }).click();
   await enterExercise(page);
   // Lần đầu vào: tour hướng dẫn hiện ra, có ô "Không hiển thị lại" → bấm Bỏ qua
   const tour = page.getByRole('dialog', { name: 'Hướng dẫn nhanh' });
@@ -70,7 +70,7 @@ test('Trợ lý dự phòng Bài 6 gợi ý đúng v = s/t (không còn g = 2s/t
   await enterExercise(page);
   await page.getByRole('button', { name: 'Công cụ' }).click();
   await page.getByRole('button', { name: /Hỏi trợ lý AI/ }).click();
-  const drawer = page.getByRole('dialog', { name: 'Trợ lý AI Socratic' });
+  const drawer = page.getByRole('dialog', { name: 'Trợ lý gợi ý' });
   await drawer.getByRole('button', { name: 'Công thức nào cần dùng?' }).click();
   await expect(drawer).toContainText('v = s/t', { timeout: 20_000 });
   await expect(drawer).not.toContainText('2s/t²');

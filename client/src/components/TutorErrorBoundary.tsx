@@ -1,5 +1,5 @@
 /**
- * components/TutorErrorBoundary.tsx — Error Boundary RIÊNG cho Trợ lý AI Socratic.
+ * components/TutorErrorBoundary.tsx — Error Boundary RIÊNG cho Trợ lý gợi ý.
  * Lỗi phát sinh trong khung trợ lý (render, effect, tải chunk lười) chỉ hiện thông báo trong khung này;
  * cảnh 3D, số liệu đo và phần còn lại của ứng dụng vẫn hoạt động bình thường.
  */

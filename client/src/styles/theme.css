@@ -1,0 +1,152 @@
+/*
+ * styles/theme.css — Bảng màu "phòng thí nghiệm" và cảm giác bấm thật, nạp SAU index.css nên ghi đè được.
+ *  - Sáng (mặc định): nền #F8FAFC, thẻ trắng viền mảnh #E2E8F0, bóng rất nhẹ, chữ #0F172A, màu nhấn xanh cổ vịt #0F766E, cảnh báo hổ phách #D97706.
+ *  - Tối: nền xám đá phiến #111827, thẻ #1F2937, viền #374151 (các tông slate-700…950 đã đổi trong tailwind.config.js).
+ *  - Số dùng chữ số đều bề ngang (tabular-nums) để đồng hồ, nhiệt độ, bảng số liệu không nhảy khi chạy.
+ *  - Nút nảy nhẹ khi nhấn, biểu tượng nét mảnh 1,75.
+ */
+
+:root {
+  --surface-page: #111827;
+  --surface-card: #1f2937;
+  --line: #374151;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --amber: #d97706;
+}
+
+body {
+  background-color: var(--surface-page);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Biểu tượng Lucide nét mảnh, đồng nhất */
+svg.lucide {
+  stroke-width: 1.75;
+}
+
+/* Số liệu: chữ số đều bề ngang */
+.font-mono,
+table,
+input[type='number'],
+input[inputmode='decimal'],
+output {
+  font-variant-numeric: tabular-nums;
+}
+.font-mono {
+  font-family: 'JetBrains Mono', 'Cascadia Mono', Consolas, 'SFMono-Regular', Menlo, monospace;
+}
+
+/* Nhãn ô nhập: chữ thường như sổ sách, không viết hoa giãn chữ */
+.label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+
+/* Bóng thẻ ở giao diện tối: nhẹ, không quầng */
+.card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+.panel {
+  backdrop-filter: none;
+}
+
+/* Nút nảy nhẹ khi nhấn */
+button:not(:disabled),
+.btn:not(:disabled),
+[role='tab'],
+[role='radio'] {
+  transition-property: background-color, border-color, color, transform, box-shadow;
+  transition-duration: 120ms;
+}
+button:not(:disabled):active,
+.btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+.reduced-motion button:active,
+.reduced-motion .btn:active {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active,
+  .btn:active {
+    transform: none;
+  }
+}
+
+/* Nút chính: xanh cổ vịt trầm thay cho xanh lá tươi */
+.btn-emerald,
+.btn-primary {
+  background-color: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #ffffff !important;
+}
+.btn-emerald:not(:disabled):hover,
+.btn-primary:not(:disabled):hover {
+  background-color: var(--accent-hover) !important;
+}
+
+/* Thanh trượt: rãnh rõ, núm cùng màu nhấn */
+input[type='range'] {
+  accent-color: #14b8a6;
+  cursor: pointer;
+}
+
+/* ---------- Giao diện sáng ---------- */
+html.theme-light {
+  --surface-page: #f8fafc;
+  --surface-card: #ffffff;
+  --line: #e2e8f0;
+}
+html.theme-light body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+html.theme-light .bg-slate-950:not(.input),
+html.theme-light .lobby-bg {
+  background-color: #f8fafc !important;
+}
+html.theme-light .card,
+html.theme-light .panel,
+html.theme-light .modal-card {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+html.theme-light [role='menu'].card {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+html.theme-light .border-slate-800,
+html.theme-light .border-slate-700,
+html.theme-light .border-slate-700\/70 {
+  border-color: #e2e8f0 !important;
+}
+html.theme-light .border-slate-600,
+html.theme-light .btn,
+html.theme-light .input {
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .btn-emerald,
+html.theme-light .btn-primary,
+html.theme-light .btn.bg-lab-700,
+html.theme-light .bg-lab-700 {
+  background-color: #0f766e !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+}
+html.theme-light .btn-emerald:not(:disabled):hover,
+html.theme-light .btn-primary:not(:disabled):hover {
+  background-color: #115e59 !important;
+}
+html.theme-light input[type='range'] {
+  accent-color: #0f766e;
+}
+html.theme-light .text-amber-300,
+html.theme-light .text-amber-400 {
+  color: #b45309 !important;
+}
+html.theme-light .border-amber-500,
+html.theme-light .border-amber-500\/50 {
+  border-color: #d97706 !important;
+}

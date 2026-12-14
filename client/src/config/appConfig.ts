@@ -73,7 +73,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   remoteUpdateUrl: APP_CONFIG.remoteUpdateUrl,
   showOnboarding: true,
   showTrail: true,
-  theme: 'dark'
+  theme: 'light'
 };
 
 /** Tên môn học hiển thị */

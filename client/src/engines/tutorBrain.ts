@@ -126,7 +126,7 @@ function nextAction(s: TutorSituation): string {
     case 5:
       return `Em đang ở **Bước 5/5 – Post-test & báo cáo**. Hãy bấm "Nộp bài", làm Post-test để so sánh với Pre-test, rồi xem phiếu báo cáo A4 và "In / Lưu PDF".`;
     default:
-      return 'Em đã hoàn thành cả 5 bước của bài này 🎉. Em có thể thử thay đổi thông số trong chế độ Tự do thí nghiệm để kiểm tra dự đoán của mình.';
+      return 'Em đã hoàn thành cả 5 bước của bài này. Em có thể thử thay đổi thông số trong chế độ Tự do thí nghiệm để kiểm tra dự đoán của mình.';
   }
 }
 
@@ -175,9 +175,9 @@ export function analyzeTrials(plugin: LabPluginDef, trials: TrialRecord[]): stri
     }
   }
   if (worst && worst.dev > Math.max(0.05, 3 * worst.othersRel)) {
-    lines.push(`⚠️ Lần đo ${worst.t.index} lệch khoảng ${fmt(worst.dev * 100, 0)}% so với các lần còn lại — có thể là sai số thô (thao tác nhầm, đọc sai). Em xem lại lần đó; nếu đúng là đo lỗi thì bấm "Đánh dấu lần ${worst.t.index} đo lỗi" để loại khỏi tính toán.`);
+    lines.push(`Chú ý: Lần đo ${worst.t.index} lệch khoảng ${fmt(worst.dev * 100, 0)}% so với các lần còn lại — có thể là sai số thô (thao tác nhầm, đọc sai). Em xem lại lần đó; nếu đúng là đo lỗi thì bấm "Đánh dấu lần ${worst.t.index} đo lỗi" để loại khỏi tính toán.`);
   } else if (rel <= 2) {
-    lines.push('Các lần đo khá sát nhau ✅ — phép đo của em có độ lặp lại tốt.');
+    lines.push('Các lần đo khá sát nhau — phép đo của em có độ lặp lại tốt.');
   } else if (rel <= 8) {
     lines.push('Các lần đo dao động vừa phải — đó là sai số ngẫu nhiên, vì vậy cần lấy trung bình nhiều lần.');
   } else {
@@ -199,14 +199,14 @@ export function smartTutorReply(s: TutorSituation, question: string, turn: numbe
   const parts: string[] = [];
   switch (intent) {
     case 'next':
-      parts.push(nextAction(s), `🤔 ${ask}`);
+      parts.push(nextAction(s), ask);
       break;
     case 'formula':
       parts.push(
         `${p.shortTitle} — đại lượng cần tìm: **${p.result.label}**${p.result.unit ? ` (đơn vị ${p.result.unit})` : ''}.`,
         p.equation ? `Công thức chính: ${p.equation}` : '',
         `Gợi ý: ${hint}`,
-        `🤔 ${ask}`
+        ask
       );
       break;
     case 'error':
@@ -214,11 +214,11 @@ export function smartTutorReply(s: TutorSituation, question: string, turn: numbe
         analyzeTrials(p, s.trials),
         'Nhớ phân biệt: sai số **ngẫu nhiên** (giảm bằng cách đo nhiều lần, lấy trung bình) và sai số **hệ thống** (do dụng cụ/cách bố trí — đo nhiều lần không hết).',
         `Gợi ý: ${p.result.hint}`,
-        '🤔 Theo em, trong bài này nguyên nhân nào gây sai số lớn nhất, và cách nào làm nó nhỏ đi?'
+        'Theo em, trong bài này nguyên nhân nào gây sai số lớn nhất, và cách nào làm nó nhỏ đi?'
       );
       break;
     case 'data':
-      parts.push(analyzeTrials(p, s.trials), `🤔 ${ask}`);
+      parts.push(analyzeTrials(p, s.trials), ask);
       break;
     case 'safety': {
       const missing = p.ppeRequired.filter((k) => !s.ppe[k]).map((k) => PPE_NAMES[k]);
@@ -227,10 +227,10 @@ export function smartTutorReply(s: TutorSituation, question: string, turn: numbe
         p.ppeRequired.length
           ? missing.length
             ? `Bài này yêu cầu: ${p.ppeRequired.map((k) => PPE_NAMES[k]).join(', ')}. Em còn thiếu: **${missing.join(', ')}**.`
-            : 'Em đã trang bị đủ bảo hộ cho bài này ✅.'
+            : 'Em đã trang bị đủ bảo hộ cho bài này.'
           : 'Bài này không dùng hóa chất nguy hiểm, nhưng em vẫn cần thao tác cẩn thận với dụng cụ (đèn, nguồn điện, vật nặng).',
         chem,
-        '🤔 Nếu chẳng may hóa chất bắn vào mắt hoặc da, việc đầu tiên em cần làm là gì?'
+        'Nếu chẳng may hóa chất bắn vào mắt hoặc da, việc đầu tiên em cần làm là gì?'
       );
       break;
     }
@@ -239,7 +239,7 @@ export function smartTutorReply(s: TutorSituation, question: string, turn: numbe
         `Yêu cầu kết luận của bài: ${p.conclusionPrompt}`,
         p.conclusionKeywords.length ? `Một kết luận tốt nên nói tới: ${p.conclusionKeywords.join(', ')}.` : '',
         'Cấu trúc gợi ý: (1) Kết quả đo dạng giá trị trung bình ± sai số kèm đơn vị; (2) So sánh với lí thuyết/dự đoán; (3) Nguyên nhân sai số và cách khắc phục.',
-        s.conclusion.trim() ? '🤔 Đọc lại kết luận của em: đã có đủ 3 ý trên chưa?' : '🤔 Kết quả của em lớn hơn hay nhỏ hơn em dự đoán ban đầu? Vì sao?'
+        s.conclusion.trim() ? 'Đọc lại kết luận của em: đã có đủ 3 ý trên chưa?' : 'Kết quả của em lớn hơn hay nhỏ hơn em dự đoán ban đầu? Vì sao?'
       );
       break;
     case 'unit': {
@@ -247,21 +247,21 @@ export function smartTutorReply(s: TutorSituation, question: string, turn: numbe
       parts.push(
         `Kết quả cần ghi theo đơn vị **${p.result.unit || 'không có đơn vị'}**.`,
         units.length ? `Thông số trên bảng điều khiển: ${units.join('; ')}.` : '',
-        '🤔 Trong công thức, đại lượng nào đang ở đơn vị chưa phải SI (cm, g, mL, °C...)? Em đổi nó thế nào?'
+        'Trong công thức, đại lượng nào đang ở đơn vị chưa phải SI (cm, g, mL, °C...)? Em đổi nó thế nào?'
       );
       break;
     }
     case 'goal':
-      parts.push(`Mục tiêu của ${p.shortTitle}:\n${p.objectives.map((o) => `• ${o}`).join('\n')}`, `🤔 ${ask}`);
+      parts.push(`Mục tiêu của ${p.shortTitle}:\n${p.objectives.map((o) => `• ${o}`).join('\n')}`, ask);
       break;
     case 'theory':
-      parts.push(firstSentences(p.theory, 2), `Gợi ý: ${hint}`, `🤔 ${ask}`);
+      parts.push(firstSentences(p.theory, 2), `Gợi ý: ${hint}`, ask);
       break;
     case 'thanks':
-      parts.push('Rất vui được giúp em 😊', nextAction(s));
+      parts.push(nextAction(s));
       break;
     default:
-      parts.push(nextAction(s), `🤔 ${ask}`, `Gợi ý: ${hint}`);
+      parts.push(nextAction(s), ask, `Gợi ý: ${hint}`);
   }
   return parts.filter((x) => x.trim().length > 0).join('\n\n');
 }

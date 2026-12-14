@@ -367,7 +367,7 @@ export function LabHUD() {
             <span className="truncate font-semibold">{plugin.shortTitle}</span>
             <span className="shrink-0 text-xs text-lab-400">Đổi bài</span>
           </button>
-          <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Tủ dụng cụ – Tự do thí nghiệm" title="Tủ dụng cụ: tự chọn dụng cụ để khám phá (không tính vào bài nộp)">
+          <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Tủ dụng cụ – Tự do thí nghiệm" title="Tủ dụng cụ: tự lấy dụng cụ ra làm thử (không tính vào bài nộp)">
             <Boxes size={17} /> <span className="hidden text-xs sm:inline">Tủ dụng cụ</span>
           </button>
           <button className="btn min-h-[44px] px-2" onClick={() => st().setHudCollapsed(true)} aria-label="Thu gọn bảng điều khiển" title="Thu gọn bảng để xem cảnh 3D rộng hơn">

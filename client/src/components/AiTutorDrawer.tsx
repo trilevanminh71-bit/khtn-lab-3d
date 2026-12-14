@@ -1,5 +1,5 @@
 /**
- * components/AiTutorDrawer.tsx — Trợ lý AI Socratic.
+ * components/AiTutorDrawer.tsx — Trợ lý gợi ý (hỏi gợi mở theo kiểu Socratic, không giải hộ).
  * Luồng trả lời: Guardrail → Cache IndexedDB → Máy chủ (/api/tutor/analyze, Gemini 2.5 Flash)
  *   → (nếu có API key riêng) gọi trực tiếp Gemini → KHO GỢI MỞ CỤC BỘ khi API lỗi. Tổng thời gian chờ tối đa 8 giây.
  * CHẶN GỬI khi: mất mạng, hết hạn mức trong ngày, hoặc API báo quá tải (429, tạm nghỉ 60 giây).
@@ -66,7 +66,7 @@ const SYSTEM_PROMPT =
   'Dựa vào NGỮ CẢNH (bài, bước đang làm, số liệu thật của em) để trả lời ĐÚNG tình huống: chỉ rõ việc cần làm tiếp, nhận xét số liệu cụ thể (lần đo lệch, đơn vị sai), ' +
   'giải thích hiện tượng ngắn gọn rồi đặt 1 câu hỏi gợi mở. KHÔNG đưa đáp án số cuối cùng của đại lượng cần tìm. ' +
   'Không lặp lại câu trả lời trước; nếu em hỏi lại thì đổi cách giải thích hoặc gợi ý cụ thể hơn một bậc. ' +
-  'Tối đa 150 từ, tiếng Việt, danh pháp IUPAC (sulfuric acid, copper(II) sulfate, potassium permanganate...). Từ chối nội dung ngoài học tập.';
+  'Trả lời ngắn: 2–4 câu, kết thúc bằng 1–2 câu hỏi gợi mở đúng trọng tâm, không rào đón hay khen xã giao, không dùng emoji. Tiếng Việt, danh pháp IUPAC (sulfuric acid, copper(II) sulfate, potassium permanganate...). Từ chối nội dung ngoài học tập.';
 
 /** Tình huống học tập hiện tại lấy từ store */
 function currentSituation(): TutorSituation {
@@ -111,7 +111,7 @@ export default function AiTutorDrawer() {
   const chips = suggestedQuestions(currentSituation());
   const geminiKey = useLabStore((s) => s.settings.geminiApiKey);
   const [msgs, setMsgs] = useState<TutorMessage[]>([
-    { role: 'tutor', text: `Chào em! Mình là trợ lý Socratic cho bài "${plugin.shortTitle}". Em đang vướng ở đâu? Mình sẽ gợi ý bằng câu hỏi để em tự tìm ra lời giải.`, source: 'system', at: Date.now() }
+    { role: 'tutor', text: `Bài "${plugin.shortTitle}": em đang vướng ở bước nào? Mình gợi ý bằng câu hỏi, em tự tìm ra đáp án nhé.`, source: 'system', at: Date.now() }
   ]);
   const [text, setText] = useState('');
   const serverStatus = useLabStore((s) => s.serverStatus);
@@ -345,11 +345,11 @@ export default function AiTutorDrawer() {
   };
 
   return (
-    <div className="no-print fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl" role="dialog" aria-label="Trợ lý AI Socratic">
+    <div className="no-print fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl" role="dialog" aria-label="Trợ lý gợi ý">
       <header className="flex items-center gap-2 border-b border-slate-800 p-3">
         <Bot size={22} className="text-blue-500" aria-hidden="true" />
         <div className="flex-1">
-          <h2 className="text-sm font-bold">Trợ lý AI Socratic</h2>
+          <h2 className="text-sm font-bold">Trợ lý gợi ý</h2>
           <p className={`text-xs ${blocked ? 'text-warn' : 'text-slate-400'}`}>
             {!online ? 'Offline' : outOfQuota ? 'Hết hạn mức' : cooldown ? 'AI đang quá tải' : aiReady ? 'Sẵn sàng' : 'Trợ lý cục bộ (AI máy chủ chưa bật)'} · Hạn mức hôm nay: {quota}/{APP_CONFIG.aiDailyQuota}
           </p>

@@ -2,7 +2,7 @@
  * components/LoginForms.tsx — Hai thẻ đăng nhập dùng ở Sảnh (Lobby) ngoài Phòng Lab.
  *  - StudentForm: Họ tên (chống ký tự rác), Lớp (gợi ý nhanh), Mã HS (tùy chọn – tự sinh nếu trống)
  *    → lưu `atomix_user_profile`, đồng bộ phiên học sinh (Phiếu báo cáo A4 + dữ liệu nộp bài) → vào Lab, màn chọn 3 chế độ.
- *    Nút phụ: Trải nghiệm nhanh không cần đăng nhập (Thí nghiệm tự do).
+ *    Nút phụ: Vào nhanh bàn thí nghiệm tự do (không cần đăng nhập).
  *  - TeacherForm: có tài khoản giáo viên → bấm chọn tên mình (hoặc Quản trị) rồi nhập PIN; chưa có → Tên (tùy chọn) +
  *    PIN quản trị. PIN kiểm bằng băm SHA-256 (sai 5 lần → khóa 30 giây). Đúng → mở thẳng Cổng giáo viên.
  */
@@ -95,7 +95,7 @@ export function StudentForm() {
     <form className="space-y-3" onSubmit={start} noValidate>
       <div>
         <label className="label" htmlFor="lg-name">
-          Họ và tên học sinh <span className="text-red-400">*</span>
+          Họ và tên <span className="text-red-400">*</span>
         </label>
         <input
           ref={nameRef}
@@ -130,7 +130,7 @@ export function StudentForm() {
               setTouched((t) => ({ ...t, cls: true }));
               if (cls.trim()) setCls(normalizeClass(cls));
             }}
-            placeholder="10A1"
+            placeholder="VD: 10T2"
             list="lg-class-list"
             autoComplete="off"
             maxLength={10}
@@ -180,15 +180,12 @@ export function StudentForm() {
           </p>
         </div>
       </div>
-      <p className="rounded-lg bg-[#10B981]/10 px-3 py-2 text-xs text-slate-300">
-        Họ tên, lớp và mã HS được tự điền vào <b>Phiếu báo cáo thí nghiệm A4</b>. Mỗi học sinh nhận bộ thông số ẩn riêng
-        để tự đo.
-      </p>
+      <p className="text-xs text-slate-400">Họ tên và lớp sẽ in lên phiếu báo cáo của em.</p>
       <button type="submit" className="btn-emerald min-h-[48px] w-full text-base">
-        <LogIn size={18} /> Bước vào Phòng Lab
+        <LogIn size={18} /> Vào phòng thí nghiệm
       </button>
       <button type="button" className="btn min-h-[44px] w-full" onClick={tryFree}>
-        <FlaskConical size={17} /> Trải nghiệm nhanh không cần đăng nhập (Thí nghiệm tự do)
+        <FlaskConical size={17} /> Vào nhanh bàn thí nghiệm tự do
       </button>
     </form>
   );

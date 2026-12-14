@@ -54,7 +54,7 @@ export function guardrailCheck(question: string): GuardrailResult {
   }
   const direct = ['cho em dap an', 'dap an la', 'ket qua la bao nhieu', 'giai ho', 'lam ho', 'cho dap an', 'dap so'];
   if (direct.some((w) => q.includes(w))) {
-    return { allowed: false, reply: 'Thầy/cô AI không đưa đáp án trực tiếp 😊 — nhưng mình cùng suy luận nhé: em đã có những số liệu nào, và công thức nào nối chúng với đại lượng cần tìm?' };
+    return { allowed: false, reply: 'Thầy/cô AI không đưa đáp án trực tiếp — nhưng mình cùng suy luận nhé: em đã có những số liệu nào, và công thức nào nối chúng với đại lượng cần tìm?' };
   }
   if (q.trim().length < 3) return { allowed: false, reply: 'Em hãy viết rõ hơn câu hỏi về thí nghiệm nhé.' };
   return { allowed: true };

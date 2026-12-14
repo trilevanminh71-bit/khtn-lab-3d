@@ -726,7 +726,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     vibrate(step.action === 'snap' ? 'snap' : 'tap');
     logAction('step', step.id);
     set({ completedSteps: [...st.completedSteps, step.id] });
-    return { ok: true, message: `✓ Xong: ${step.title}` };
+    return { ok: true, message: `Xong: ${step.title}` };
   },
   takeMeasurement() {
     if (get().sandboxOn) return { ok: false, message: 'Đang ở chế độ Tự do thí nghiệm — bấm "Quay lại bài" để đo và ghi số liệu chính thức.' };
@@ -793,7 +793,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     const trial = { ...st.pendingTrial, index: st.trials.length + 1, ...(changed ? { paramChanged: true } : {}) };
     logAction('commit-trial', String(trial.index));
     set({ trials: [...st.trials, trial], pendingTrial: null });
-    return { ok: true, message: `✓ Đã ghi lần ${trial.index} vào bảng.` };
+    return { ok: true, message: `Đã ghi lần ${trial.index} vào bảng.` };
   },
   discardPending: () => set({ pendingTrial: null }),
   addManualTrial(values) {
@@ -802,7 +802,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     const trial: TrialRecord = { index: st.trials.length + 1, params: { ...st.params }, values, at: Date.now(), manual: true };
     logAction('manual-trial', JSON.stringify(values));
     set({ trials: [...st.trials, trial] });
-    st.toast('success', `✓ Đã thêm hàng ${trial.index} (nhập tay).`);
+    st.toast('success', `Đã thêm hàng ${trial.index} (nhập tay).`);
   },
   autoMeasure(n) {
     if (get().settings.requireManualMeasure) return { ok: false, message: 'Giáo viên yêu cầu tự đo từng lần — hãy bấm Đo cho mỗi lần.' };

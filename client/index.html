@@ -2,19 +2,57 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f766e" />
-    <meta name="description" content="KHTN-Lab 3D — Phòng thí nghiệm 3D ảo siêu nhẹ Vật lí, Hóa học, Sinh học Lớp 10 (SGK Kết nối tri thức)." />
+    <meta name="description" content="KHTN-Lab 3D — Phòng thí nghiệm 3D ảo siêu nhẹ Vật lí, Hóa học, Sinh học Lớp 10 (SGK Kết nối tri thức), chạy được cả khi không có mạng." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="KHTN-Lab 3D" />
+    <link rel="canonical" href="https://khtn-lab-3d.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KHTN-Lab 3D" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:url" content="https://khtn-lab-3d.vercel.app/" />
+    <meta property="og:title" content="KHTN-Lab 3D — Phòng thí nghiệm ảo Lớp 10" />
+    <meta property="og:description" content="Phòng thí nghiệm ảo 3D – Vật lí, Hóa học, Sinh học lớp 10. Làm thí nghiệm, ghi số liệu và nộp báo cáo ngay trên trình duyệt, chạy được offline." />
+    <meta property="og:image" content="https://khtn-lab-3d.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KHTN-Lab 3D — Phòng thí nghiệm ảo 3D lớp 10" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="KHTN-Lab 3D — Phòng thí nghiệm ảo Lớp 10" />
+    <meta name="twitter:description" content="Phòng thí nghiệm ảo 3D – Vật lí, Hóa học, Sinh học lớp 10." />
+    <meta name="twitter:image" content="https://khtn-lab-3d.vercel.app/og-image.png" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <title>KHTN-Lab 3D — Phòng thí nghiệm ảo Lớp 10</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "KHTN-Lab 3D",
+        "url": "https://khtn-lab-3d.vercel.app/",
+        "description": "Phòng thí nghiệm ảo 3D Vật lí, Hóa học, Sinh học lớp 10 theo SGK Kết nối tri thức với cuộc sống.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "vi",
+        "image": "https://khtn-lab-3d.vercel.app/og-image.png",
+        "audience": { "@type": "EducationalAudience", "educationalRole": "student" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" }
+      }
+    </script>
   </head>
   <body class="bg-slate-950 text-slate-100">
-    <noscript>Vui lòng bật JavaScript để sử dụng KHTN-Lab 3D.</noscript>
+    <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+    <noscript>
+      <div style="padding: 24px; max-width: 560px; margin: 0 auto; font-family: system-ui, sans-serif; line-height: 1.6">
+        <h1 style="font-size: 20px; margin: 0 0 8px">KHTN-Lab 3D cần bật JavaScript</h1>
+        <p style="margin: 0 0 8px">Phòng thí nghiệm ảo 3D chạy hoàn toàn trên trình duyệt nên cần JavaScript để hoạt động.</p>
+        <p style="margin: 0">Vui lòng bật JavaScript trong phần cài đặt trình duyệt rồi tải lại trang. Nên dùng Chrome, Edge hoặc Firefox bản mới.</p>
+      </div>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
   </body>

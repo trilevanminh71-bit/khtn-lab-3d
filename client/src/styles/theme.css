@@ -150,3 +150,23 @@ html.theme-light .border-amber-500,
 html.theme-light .border-amber-500\/50 {
   border-color: #d97706 !important;
 }
+
+/* ---------- Tương phản giao diện tối (≥ 4,5 : 1 trên nền #111827 / #1f2937) ---------- */
+html:not(.theme-light) .text-slate-500,
+html:not(.theme-light) .text-gray-500 {
+  color: #9ca3af;
+}
+html:not(.theme-light) .placeholder-slate-500::placeholder,
+html:not(.theme-light) .input::placeholder {
+  color: #9ca3af;
+}
+html:not(.theme-light) .text-slate-600 {
+  color: #8b95a5;
+}
+
+/* Cỡ chữ tối thiểu 12px cho chữ phụ (thay cho text-[10px] / text-[11px] rải rác trong giao diện) */
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}

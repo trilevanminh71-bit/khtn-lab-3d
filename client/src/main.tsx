@@ -10,37 +10,43 @@ import './styles/fonts.css';
 import './styles/theme.css';
 import { installGlobalErrorCapture } from './utils/bugSnapshot';
 import { useLabStore } from './store/useLabStore';
+import { showUpdateBanner } from './utils/updateBanner';
 
 installGlobalErrorCapture();
 
-// Service Worker: tự cập nhật khi có bản mới, báo khi đã sẵn sàng chạy offline
+// Service Worker (registerType 'prompt'): báo khi có bản mới để người dùng tự chọn cập nhật, báo khi đã sẵn sàng chạy offline
 if ('serviceWorker' in navigator) {
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
-      useLabStore.getState().askConfirm({
-        title: 'Có phiên bản mới',
-        message: 'KHTN-Lab 3D vừa có bản cập nhật. Tải lại để dùng bản mới? (Bài làm đã được tự lưu nháp.)',
-        confirmLabel: 'Cập nhật ngay',
-        onConfirm: () => void updateSW(true)
-      });
+      // Thanh thông báo không chặn thao tác: học sinh tự chọn lúc cập nhật, không bị tải lại giữa lúc làm thí nghiệm
+      showUpdateBanner(() => void updateSW(true));
     },
     onOfflineReady() {
       useLabStore.getState().toast('success', 'Ứng dụng đã sẵn sàng chạy hoàn toàn offline.');
     },
-    // Tab để mở lâu vẫn nhận bản mới: hỏi máy chủ mỗi 60 giây và mỗi khi quay lại tab (bản mới tự tải lại trang)
+    // Tab để mở lâu vẫn biết có bản mới: hỏi máy chủ mỗi 15 phút và mỗi khi quay lại tab (chỉ hiện thanh thông báo, không tự tải lại)
     onRegisteredSW(_url, reg) {
       if (!reg) return;
       const check = (): void => {
         if (navigator.onLine) void reg.update().catch(() => undefined);
       };
-      setInterval(check, 60000);
+      setInterval(check, 15 * 60 * 1000);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') check();
       });
     }
   });
 }
+
+// Liên kết "Bỏ qua đến nội dung chính": đưa focus vào thẻ <main> hiện có (sảnh hoặc Phòng Lab)
+document.querySelector('.skip-link')?.addEventListener('click', (e) => {
+  const main = document.querySelector<HTMLElement>('main, [role="main"]');
+  if (!main) return;
+  e.preventDefault();
+  main.setAttribute('tabindex', '-1');
+  main.focus();
+});
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

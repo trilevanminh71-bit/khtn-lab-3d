@@ -183,6 +183,11 @@ export const rateFactorsPlugin: LabPluginDef = {
     { id: 's5', title: 'So sánh, kết luận', instruction: 'Ghi ít nhất 5 lần đo, xem biểu đồ và rút ra kết luận.', action: 'record' }
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
+  ppeNotes: {
+    goggles: 'Hydrochloric acid ăn mòn, hydrogen peroxide là chất oxi hóa, sủi bọt có thể bắn giọt vào mắt; kính là lớp chắn đầu tiên.',
+    gloves: 'Acid và hydrogen peroxide gây kích ứng, bỏng da; găng tay tránh để hóa chất dính tay khi rót và cân.',
+    labelCheck: 'Đọc nhãn để chọn đúng nồng độ 0,1 đến 1 M và nhận ra kí hiệu ăn mòn, chất oxi hóa trước khi lấy.'
+  },
   chemicals: [
     { name: 'Hydrochloric acid', formula: 'HCl', concentration: '0,1–1 M', hazards: ['Ăn mòn', 'Kích ứng hô hấp'] },
     { name: 'Hydrogen peroxide', formula: 'H₂O₂', concentration: '0,1–1 M', hazards: ['Chất oxi hóa', 'Kích ứng da, mắt'] },
@@ -245,6 +250,11 @@ export const halogenPlugin: LabPluginDef = {
     { id: 's5', title: 'Gọi tên ion trong 4 lọ', instruction: 'Thử đủ 4 lọ, kết luận và nhập Z của halogen trong lọ C.', action: 'record' }
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
+  ppeNotes: {
+    goggles: 'Silver nitrate và các muối halide có thể bắn vào mắt khi nhỏ giọt tạo kết tủa; kính bảo hộ giúp tránh kích ứng và tổn thương mắt.',
+    gloves: 'Silver nitrate để lại vết đen trên da và gây kích ứng; găng tay giúp tránh vết đen khó phai.',
+    labelCheck: 'Các chai muối halide gần giống nhau (NaF, NaCl, NaBr, NaI); đọc nhãn để không nhầm, đặc biệt NaF độc khi nuốt.'
+  },
   chemicals: [
     { name: 'Silver nitrate', formula: 'AgNO₃', concentration: '0,1 M', hazards: ['Ăn mòn', 'Làm đen da', 'Độc với thủy sinh'] },
     { name: 'Các muối sodium halide', formula: 'NaF, NaCl, NaBr, NaI', concentration: '0,1 M', hazards: ['NaF độc khi nuốt'] }

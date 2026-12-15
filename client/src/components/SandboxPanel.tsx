@@ -20,6 +20,7 @@ import {
   sandboxMissingPpe,
   type EquipmentDef
 } from '../data/equipmentCatalog';
+import { PPE_INFO } from '../data/ppeInfo';
 import type { PpeItem, SubjectId } from '../types/lab';
 import { SandboxAlerts, SandboxItemControls, SandboxTimeBar } from './SandboxControls';
 import { SandboxScenarios } from './SandboxScenarios';
@@ -29,16 +30,8 @@ type Drawer = SubjectId | 'ppe';
 /** Kiểu dữ liệu kéo thả thẻ dụng cụ → khung 3D */
 export const EQUIP_DRAG_TYPE = 'application/x-khtn-equipment';
 
-const PPE_NAME: Record<PpeItem, string> = {
-  goggles: 'Kính bảo hộ',
-  gloves: 'Găng tay',
-  labelCheck: 'Đọc nhãn hóa chất'
-};
-const PPE_DESC: Record<PpeItem, string> = {
-  goggles: 'Bảo vệ mắt khi đun nóng, dùng acid, chất oxi hóa.',
-  gloves: 'Tránh hóa chất, thuốc nhuộm, vi sinh vật dính tay.',
-  labelCheck: 'Đọc tên, nồng độ, kí hiệu nguy hiểm trước khi dùng.'
-};
+const PPE_NAME: Record<PpeItem, string> = { goggles: PPE_INFO.goggles.name, gloves: PPE_INFO.gloves.name, labelCheck: PPE_INFO.labelCheck.name };
+const PPE_DESC: Record<PpeItem, string> = { goggles: PPE_INFO.goggles.short, gloves: PPE_INFO.gloves.short, labelCheck: PPE_INFO.labelCheck.short };
 const PPE_ICON: Record<PpeItem, typeof Glasses> = { goggles: Glasses, gloves: Hand, labelCheck: Tag };
 const DRAWERS: Array<{ key: Drawer; label: string; Icon: typeof Atom }> = [
   { key: 'physics', label: 'Vật lí', Icon: Atom },

@@ -16,6 +16,7 @@ import { clearDraft } from '../offline/db';
 import { createGuard } from '../utils/debounceGuard';
 import { absError, mean } from '../engines/statistics';
 import { fmtVi } from '../services/appServices';
+import { EquipmentNotesPanel } from './EquipmentNotesPanel';
 import { InsightPanel, Mc964Console, OxidationTool, ParamControls, PrincipleBox, ResumeCard, SummaryPanel } from './LessonPanels';
 import { ManualRowForm, TrialTable } from './TrialTable';
 import { SandboxPanel } from './SandboxPanel';
@@ -539,6 +540,7 @@ export function LabHUD() {
                 </p>
               </div>
             </More>
+            <EquipmentNotesPanel />
             {plugin.tools?.includes('oxidation') && (
               <More title="Tính số oxi hóa">
                 <OxidationTool />

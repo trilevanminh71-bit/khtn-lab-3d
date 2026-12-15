@@ -47,6 +47,9 @@ export const plasmolysisPlugin: LabPluginDef = {
     { id: 's5', title: 'Phản co nguyên sinh & kết luận', instruction: 'Đo ≥ 5 nồng độ, thử lại với nước cất (C = 0) để quan sát phản co nguyên sinh.', action: 'record' }
   ],
   ppeRequired: ['gloves'],
+  ppeNotes: {
+    gloves: 'Dung dịch saccharose không độc nhưng găng tay giữ cho tay sạch, tránh làm bẩn lam kính và mẫu biểu bì vảy hành.'
+  },
   chemicals: [{ name: 'Saccharose', formula: 'C₁₂H₂₂O₁₁', concentration: '0–0,8 M', hazards: ['Không độc'] }],
   incidents: [],
   preQuiz: [

@@ -187,6 +187,17 @@ export interface IncidentDef {
 /** Tham số riêng cho template 3D (màu, nhãn, hướng...) */
 export type SceneOptions = Record<string, VisualValue>;
 
+/** Chú thích một dụng cụ: chức năng, tác dụng trong thí nghiệm, lưu ý an toàn/thao tác (tùy chọn) */
+export interface EquipmentNote {
+  name: string;
+  /** Chức năng: dụng cụ này là gì, dùng để làm gì */
+  role: string;
+  /** Tác dụng trong thí nghiệm của bài */
+  purpose: string;
+  /** Lưu ý khi dùng */
+  caution?: string;
+}
+
 /** ĐỊNH NGHĨA MỘT BÀI THÍ NGHIỆM (plugin JSON thuần) */
 export interface LabPluginDef {
   id: string;
@@ -213,6 +224,10 @@ export interface LabPluginDef {
   result: ResultTarget;
   steps: StepDef[];
   ppeRequired: PpeItem[];
+  /** Lí do riêng của bài cho từng mục bảo hộ (tùy chọn; hiện trong hộp "Giải thích" cạnh nút bảo hộ) */
+  ppeNotes?: Partial<Record<PpeItem, string>>;
+  /** Chú thích từng dụng cụ của bài (tùy chọn; thiếu thì dùng tủ dụng cụ data/equipmentCatalog.ts) */
+  equipmentNotes?: EquipmentNote[];
   chemicals: ChemicalLabel[];
   incidents: IncidentDef[];
   preQuiz: QuizQuestion[];

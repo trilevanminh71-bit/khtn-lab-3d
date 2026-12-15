@@ -48,6 +48,10 @@ export const enzymeAmylasePlugin: LabPluginDef = {
     { id: 's5', title: 'Vẽ đồ thị & kết luận', instruction: 'Đo ≥ 5 nhiệt độ, vẽ đồ thị 1/t theo T, tìm nhiệt độ tối ưu.', action: 'record' }
   ],
   ppeRequired: ['gloves', 'labelCheck'],
+  ppeNotes: {
+    gloves: 'Iodine nhuộm màu da và có thể gây kích ứng; găng tay giữ cho tay sạch khi nhỏ thuốc thử vào các ống nghiệm.',
+    labelCheck: 'Đọc nhãn để biết đâu là hồ tinh bột, đâu là dung dịch iodine và nồng độ của từng chai trước khi nhỏ.'
+  },
   chemicals: [
     { name: 'Dung dịch iodine', formula: 'I₂/KI', concentration: '0,1%', hazards: ['Nhuộm màu', 'Kích ứng mắt'] },
     { name: 'Tinh bột', formula: '(C₆H₁₀O₅)n', concentration: '1%', hazards: ['Không độc'] }

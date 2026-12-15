@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Check, Glasses, Hand, ShieldAlert, Tag, TriangleAlert } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { ModalShell } from './ModalShell';
+import { PpeInfoButton } from './PpeInfoButton';
 import type { PpeItem } from '../types/lab';
 
 /** Tên ngắn của từng mục bảo hộ (dùng cả ở thông báo "còn thiếu …") */
@@ -40,15 +41,17 @@ export function SafetyPpeBar() {
         const on = ppe[key];
         const need = required.includes(key);
         return (
-          <button
-            key={key}
-            className={`btn min-h-[40px] flex-1 px-2 py-1 text-xs sm:flex-none ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
-            onClick={() => onItem(key)}
-            aria-pressed={on}
-            title={need ? `${label} (bắt buộc cho bài này)` : label}
-          >
-            <Icon size={14} /> {label} {on && <Check size={14} aria-label="đã xong" />}
-          </button>
+          <div key={key} className="flex flex-1 items-center gap-1 sm:flex-none">
+            <button
+              className={`btn min-h-[40px] flex-1 px-2 py-1 text-xs sm:flex-none ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
+              onClick={() => onItem(key)}
+              aria-pressed={on}
+              title={need ? `${label} (bắt buộc cho bài này)` : label}
+            >
+              <Icon size={14} /> {label} {on && <Check size={14} aria-label="đã xong" />}
+            </button>
+            <PpeInfoButton item={key} />
+          </div>
         );
       })}
       {showLabels && (

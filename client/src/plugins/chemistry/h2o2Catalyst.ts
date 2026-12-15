@@ -45,6 +45,11 @@ export const h2o2CatalystPlugin: LabPluginDef = {
     { id: 's5', title: 'So sánh & tính nồng độ', instruction: 'Đo với ít nhất 2 loại xúc tác; dùng lần đo hoàn toàn để tính C.', action: 'record' }
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
+  ppeNotes: {
+    goggles: 'Hydrogen peroxide gây kích ứng mắt và phản ứng với MnO₂ sủi bọt mạnh, có thể bắn giọt; kính bảo hộ bảo vệ mắt.',
+    gloves: 'Hydrogen peroxide tẩy trắng, kích ứng da; bột MnO₂ bám tay và có hại khi hít bụi nên đeo găng khi xúc.',
+    labelCheck: 'Đọc nhãn để dùng đúng nồng độ pha loãng và nhận ra kí hiệu chất oxi hóa của H₂O₂.'
+  },
   chemicals: [
     { name: 'Hydrogen peroxide', formula: 'H₂O₂', concentration: 'Pha loãng 0,3–0,5 M', hazards: ['Gây kích ứng da, mắt', 'Chất oxi hóa'] },
     { name: 'Manganese dioxide', formula: 'MnO₂', concentration: 'Bột rắn', hazards: ['Có hại khi hít bụi'] }

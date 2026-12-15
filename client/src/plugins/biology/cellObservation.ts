@@ -58,6 +58,9 @@ export const cellObservationPlugin: LabPluginDef = {
     { id: 's5', title: 'So sánh nhân sơ – nhân thực', instruction: 'Quan sát cả 3 mẫu, đo ≥ 3 lần mẫu vảy hành và tính kích thước thật.', action: 'record' }
   ],
   ppeRequired: ['gloves'],
+  ppeNotes: {
+    gloves: 'Xanh methylene nhuộm màu da và quần áo rất khó rửa; găng tay giúp tay sạch để cầm lam kính, lamen và không dụi thuốc nhuộm vào mắt.'
+  },
   chemicals: [{ name: 'Xanh methylene', formula: 'C₁₆H₁₈ClN₃S', concentration: '1%', hazards: ['Nhuộm màu da', 'Tránh dính mắt'] }],
   incidents: [{ id: 'need-oil', title: 'Thiếu dầu soi', message: 'Vật kính 100× cần nhỏ dầu soi lên tiêu bản; nếu không ảnh rất tối và mờ, dễ chạm vỡ lam kính.', severity: 'warning' }],
   preQuiz: [

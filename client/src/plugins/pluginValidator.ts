@@ -69,6 +69,37 @@ export function customFormulaErrors(f: Record<string, unknown>, paramKeys: strin
   return out;
 }
 
+const PPE_KEYS = ['goggles', 'gloves', 'labelCheck'];
+const NOTE_MAX = 600;
+
+/** Kiểm tra các trường chú thích tùy chọn: ppeNotes (mục bảo hộ → lí do) và equipmentNotes (danh sách dụng cụ) */
+export function noteErrors(r: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  if (r.ppeNotes !== undefined) {
+    if (!isObj(r.ppeNotes)) out.push('Trường "ppeNotes" phải là đối tượng {mục bảo hộ: lời giải thích}.');
+    else {
+      for (const [k, v] of Object.entries(r.ppeNotes)) {
+        if (!PPE_KEYS.includes(k)) out.push(`ppeNotes: mục bảo hộ "${k}" không hợp lệ (goggles, gloves hoặc labelCheck).`);
+        else if (!isStr(v) || v.length > NOTE_MAX) out.push(`ppeNotes.${k} phải là chuỗi tối đa ${NOTE_MAX} ký tự.`);
+      }
+    }
+  }
+  if (r.equipmentNotes !== undefined) {
+    if (!Array.isArray(r.equipmentNotes)) out.push('Trường "equipmentNotes" phải là danh sách.');
+    else if (r.equipmentNotes.length > 30) out.push('equipmentNotes tối đa 30 dụng cụ.');
+    else {
+      r.equipmentNotes.forEach((n, i) => {
+        if (!isObj(n) || !isStr(n.name) || !n.name.trim() || n.name.length > 160 || !isStr(n.role) || n.role.length > NOTE_MAX || !isStr(n.purpose) || n.purpose.length > NOTE_MAX) {
+          out.push(`Chú thích dụng cụ #${i + 1} cần name, role, purpose là chuỗi (name tối đa 160, role/purpose tối đa ${NOTE_MAX} ký tự).`);
+        } else if (n.caution !== undefined && (!isStr(n.caution) || n.caution.length > NOTE_MAX)) {
+          out.push(`Chú thích dụng cụ #${i + 1}: "caution" phải là chuỗi tối đa ${NOTE_MAX} ký tự.`);
+        }
+      });
+    }
+  }
+  return out;
+}
+
 export function validatePluginDef(raw: unknown, knownSolvers: string[]): ValidationResult {
   const errors: string[] = [];
   if (!isObj(raw)) return { ok: false, errors: ['Dữ liệu bài học không phải đối tượng JSON.'] };
@@ -115,6 +146,7 @@ export function validatePluginDef(raw: unknown, knownSolvers: string[]): Validat
     errors.push('Thiếu đại lượng kết quả (result.key, result.tolerancePercent).');
   }
   for (const k of ['derived', 'charts'] as const) if (r[k] !== undefined && !Array.isArray(r[k])) errors.push(`Trường "${k}" phải là danh sách.`);
+  errors.push(...noteErrors(r));
   if (errors.length) return { ok: false, errors };
   // Chuẩn hóa các trường tùy chọn
   const plugin: LabPluginDef = { ...PLUGIN_DEFAULTS, ...(r as unknown as LabPluginDef) };

@@ -56,6 +56,11 @@ export const kmno4TitrationPlugin: LabPluginDef = {
     { id: 's5', title: 'Chuẩn độ lặp & tính nồng độ', instruction: 'Lặp lại ≥ 3 lần đạt điểm cuối, các lần lệch nhau ≤ 0,1 mL.', action: 'record' }
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
+  ppeNotes: {
+    goggles: 'KMnO₄ là chất oxi hóa mạnh và H₂SO₄ ăn mòn; một giọt bắn vào mắt khi lắc bình hoặc mở khóa burette có thể gây tổn thương nặng.',
+    gloves: 'KMnO₄ nhuộm nâu da rất lâu, H₂SO₄ gây bỏng; găng tay giữ tay an toàn khi rót và lắc bình tam giác.',
+    labelCheck: 'Đọc nhãn để chắc chắn đúng KMnO₄ 0,02 M trong burette và H₂SO₄ 1 M; nhầm chai hoặc nồng độ sẽ làm sai kết quả và nguy hiểm.'
+  },
   chemicals: [
     { name: 'Potassium permanganate', formula: 'KMnO₄', concentration: '0,02 M', hazards: ['Chất oxi hóa mạnh', 'Nhuộm màu da'] },
     { name: 'Iron(II) sulfate', formula: 'FeSO₄', concentration: 'Chưa biết (≈ 0,1 M)', hazards: ['Có hại khi nuốt'] },

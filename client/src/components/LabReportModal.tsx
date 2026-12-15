@@ -28,6 +28,7 @@ import { TrialTable } from './TrialTable';
 import { ChartGrid } from './DataChart';
 import { printElement } from '../utils/printSheet';
 import { processInputOf, processReportLines } from '../utils/processSteps';
+import { equipmentLinesFor } from '../data/equipmentNotes';
 import type { SubmissionRecord } from '../types/lab';
 
 const LIKERT_QUESTIONS = [
@@ -240,6 +241,12 @@ export default function LabReportModal() {
           </p>
           <p className="mt-1 whitespace-pre-wrap rounded border border-slate-300 p-2">{s.conclusion || '(Chưa viết kết luận)'}</p>
         </section>
+        {equipmentLinesFor(s.plugin).length > 0 && (
+          <section className="text-sm">
+            <h2 className="font-bold">Dụng cụ</h2>
+            <ul className="list-disc pl-5 text-xs">{equipmentLinesFor(s.plugin).map((l) => <li key={l.name}><b>{l.name}:</b> {l.role}</li>)}</ul>
+          </section>
+        )}
         <section className="text-sm">
           <h2 className="font-bold">Quy trình thực hành 5 bước</h2>
           <table className="mt-1 w-full border-collapse text-xs">

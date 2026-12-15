@@ -50,6 +50,11 @@ export const thiosulfateRatePlugin: LabPluginDef = {
     { id: 's5', title: 'Ghi số liệu và tính γ', instruction: 'Đo ít nhất 4 lần ở ≥ 2 nhiệt độ khác nhau rồi tính γ.', action: 'record' }
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
+  ppeNotes: {
+    goggles: 'Sulfuric acid ăn mòn và khi phản ứng tạo lưu huỳnh; giọt bắn khi trộn hoặc lắc cốc có thể gây bỏng mắt.',
+    gloves: 'Sulfuric acid gây bỏng da; găng tay tránh để acid dính tay khi rót và đổ bỏ dung dịch sau phản ứng.',
+    labelCheck: 'Đọc nhãn để dùng đúng nồng độ sodium thiosulfate 0,02 đến 0,15 M và biết H₂SO₄ 1 M là chất ăn mòn.'
+  },
   chemicals: [
     { name: 'Sodium thiosulfate', formula: 'Na₂S₂O₃', concentration: '0,02–0,15 M', hazards: ['Ít độc', 'Tránh dính mắt'] },
     { name: 'Sulfuric acid', formula: 'H₂SO₄', concentration: '1 M', hazards: ['Ăn mòn', 'Gây bỏng da và mắt'] }

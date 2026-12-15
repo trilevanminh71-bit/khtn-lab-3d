@@ -68,6 +68,11 @@ export const mitosisIndexPlugin: LabPluginDef = {
     { id: 's6', title: 'Tổng hợp nhiều vi trường', instruction: 'Đếm ít nhất 5 vi trường khác nhau của cùng một mẫu.', action: 'record' }
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
+  ppeNotes: {
+    goggles: 'Dung dịch Carnoy (ethanol với acetic acid) dễ cháy, ăn mòn và hơi cay mắt; kính bảo hộ ngăn giọt bắn và hơi vào mắt khi cố định và nhuộm mẫu.',
+    gloves: 'Carnoy gây bỏng nhẹ và acetocarmine nhuộm màu da; găng tay bảo vệ tay trong lúc làm tiêu bản.',
+    labelCheck: 'Nhãn cảnh báo Dễ cháy và Ăn mòn nhắc em để xa lửa và dùng lượng nhỏ; đọc kĩ trước khi lấy.'
+  },
   chemicals: [
     { name: 'Dung dịch Carnoy', formula: 'ethanol : acetic acid (3 : 1)', concentration: '—', hazards: ['Dễ cháy', 'Ăn mòn'] },
     { name: 'Acetocarmine', formula: '—', concentration: '2%', hazards: ['Nhuộm màu', 'Kích ứng'] }

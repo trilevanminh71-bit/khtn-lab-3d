@@ -16,6 +16,7 @@ import { ModalShell } from './ModalShell';
 import { TrialTable } from './TrialTable';
 import { ChartGrid } from './DataChart';
 import { ExtensionBadge } from './ExtensionBadge';
+import { equipmentLinesFor } from '../data/equipmentNotes';
 
 export default function WorksheetModal() {
   const plugin = useLabStore((s) => s.plugin);
@@ -35,6 +36,7 @@ export default function WorksheetModal() {
   let sec = 0;
   const no = (): number => ++sec;
   const summary = safeSummary(plugin, trials);
+  const equipment = equipmentLinesFor(plugin);
   const pre = gradeQuiz(plugin.preQuiz, preAnswers);
   const post = gradeQuiz(plugin.postQuiz, postAnswers);
   const preDone = preSubmitted && preAnswers.some((a) => a >= 0);
@@ -97,6 +99,12 @@ export default function WorksheetModal() {
           <ul className="list-disc pl-5">{plugin.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
           {plugin.equation && <p className="mt-1">Công thức: <b>{plugin.equation}</b></p>}
         </section>
+        {equipment.length > 0 && (
+          <section className="text-sm">
+            <h2 className="font-bold">{no()}. Dụng cụ</h2>
+            <ul className="list-disc pl-5">{equipment.map((l) => <li key={l.name}><b>{l.name}:</b> {l.role}</li>)}</ul>
+          </section>
+        )}
         <section>
           <h2 className="font-bold">{no()}. Bảng số liệu ({trials.length} lần đo)</h2>
           {trials.length ? <TrialTable plugin={plugin} trials={trials} print /> : <p className="text-sm">Chưa có số liệu.</p>}

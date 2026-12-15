@@ -229,6 +229,11 @@ export const enzymeConditionsPlugin: LabPluginDef = {
     { id: 's5', title: 'So sánh 4 điều kiện', instruction: 'Giữ nguyên thời gian, ghi đủ 4 điều kiện, giải thích và liên hệ thực tiễn.', action: 'record', lockParams: ['time'] }
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
+  ppeNotes: {
+    goggles: 'Dung dịch kiềm loãng và iodine có thể bắn vào mắt khi nhỏ giọt, lắc ống nghiệm hoặc nhúng ống vào nước ấm; cả hai đều gây kích ứng mắt.',
+    gloves: 'NaOH loãng làm da khô rát, iodine nhuộm vàng nâu da và khó rửa; găng tay giữ tay sạch khi thao tác nhiều ống nghiệm.',
+    labelCheck: 'Hai chai kiềm và iodine nhìn khá giống nhau; đọc nhãn để không nhỏ nhầm và để biết nồng độ trước khi dùng.'
+  },
   chemicals: [
     { name: 'Dung dịch kiềm (NaOH loãng)', formula: 'NaOH', concentration: '0,1 M', hazards: ['Kích ứng da, mắt'] },
     { name: 'Dung dịch iodine', formula: 'I₂/KI', concentration: '0,1%', hazards: ['Nhuộm màu', 'Kích ứng mắt'] }
@@ -297,6 +302,10 @@ export const microbeGrowthPlugin: LabPluginDef = {
     { id: 's5', title: 'Vẽ đường cong, tính g', instruction: 'Đo ít nhất 6 thời điểm, nhận biết các pha và tính g.', action: 'record' }
   ],
   ppeRequired: ['gloves', 'labelCheck'],
+  ppeNotes: {
+    gloves: 'Môi trường nuôi cấy và chủng vi khuẩn dù an toàn vẫn không được dính tay rồi đưa lên mặt, miệng; găng tay giúp khử trùng và giữ vệ sinh.',
+    labelCheck: 'Đọc nhãn chủng và môi trường để biết đúng mẫu đang dùng và nhớ khử trùng dụng cụ sau thí nghiệm.'
+  },
   chemicals: [{ name: 'Môi trường dinh dưỡng và chủng vi khuẩn an toàn', formula: '—', concentration: '—', hazards: ['Vi sinh vật: khử trùng dụng cụ sau thí nghiệm'] }],
   incidents: [],
   preQuiz: [

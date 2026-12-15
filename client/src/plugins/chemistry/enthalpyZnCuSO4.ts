@@ -57,6 +57,11 @@ export const enthalpyZnCuSO4Plugin: LabPluginDef = {
     { id: 's5', title: 'Tính ΔrH, phân loại', instruction: 'Đo ít nhất 3 lần, gồm cả quá trình tỏa nhiệt và thu nhiệt.', action: 'record' }
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
+  ppeNotes: {
+    goggles: 'Dung dịch acid, kiềm và bột zinc có thể bắn khi khuấy; phản ứng tỏa nhiệt làm nóng dung dịch nên giọt bắn càng nguy hiểm cho mắt.',
+    gloves: 'HCl và NaOH gây bỏng da, copper(II) sulfate có hại khi nuốt; găng tay tránh chạm trực tiếp khi rót và khuấy.',
+    labelCheck: 'Bài dùng nhiều chất; đọc nhãn để chọn đúng chất và nồng độ, biết NH₄NO₃ là chất oxi hóa cần tránh xa nguồn nhiệt.'
+  },
   chemicals: [
     { name: 'Copper(II) sulfate', formula: 'CuSO₄', concentration: '0,2–1,0 M', hazards: ['Có hại khi nuốt', 'Độc với thủy sinh'] },
     { name: 'Zinc (bột)', formula: 'Zn', concentration: 'Rắn, dùng dư', hazards: ['Dễ cháy khi ở dạng bột mịn'] },

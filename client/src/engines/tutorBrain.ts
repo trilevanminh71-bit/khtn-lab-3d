@@ -275,6 +275,106 @@ export function suggestedQuestions(s: TutorSituation): string[] {
   return ['Vì sao kết quả của em bị lệch?', 'Viết kết luận thế nào?', 'Công thức nào cần dùng?'];
 }
 
+/* ------------------------- Lưới an toàn: không lộ đáp số ------------------------- */
+
+/** Câu ghi chú gắn vào câu trả lời cục bộ khi trợ lý đã bỏ một câu trả lời AI có thể lộ đáp số */
+export const ANSWER_HIDDEN_NOTE = '(Trợ lý đã ẩn một gợi ý có thể lộ đáp số.)';
+
+/** Sai số tương đối tối thiểu (%) khi so một số trong câu trả lời với đáp số thật */
+const MIN_REVEAL_TOL_PCT = 2;
+
+/** Các phép đổi đơn vị hay gặp (m ↔ cm/mm, kg ↔ g, L ↔ mL, tỉ lệ ↔ %) — AI có thể nêu đáp số theo đơn vị khác */
+const UNIT_FACTORS = [1, 100, 1000, 0.01, 0.001];
+
+/**
+ * Đọc một cụm số theo cả cách viết Việt Nam (1.234,5 — phẩy thập phân) lẫn quốc tế (1,234.5 — chấm thập phân).
+ * Đầu vào: cụm chữ số có dấu . hoặc , (không dấu âm). Đầu ra: mọi cách hiểu hợp lệ (có thể 1 hoặc 2 giá trị).
+ */
+function readNumberToken(token: string): number[] {
+  const dots = (token.match(/\./g) ?? []).length;
+  const commas = (token.match(/,/g) ?? []).length;
+  const out: number[] = [];
+  const push = (s: string): void => {
+    const v = Number(s);
+    if (Number.isFinite(v)) out.push(v);
+  };
+  if (dots === 0 && commas === 0) push(token);
+  else if (dots > 0 && commas > 0) {
+    // Dấu đứng sau cùng là dấu thập phân, dấu còn lại phân cách hàng nghìn
+    const decComma = token.lastIndexOf(',') > token.lastIndexOf('.');
+    push(decComma ? token.replace(/\./g, '').replace(',', '.') : token.replace(/,/g, ''));
+  } else {
+    const sep = dots > 0 ? '.' : ',';
+    const groups = token.split(sep);
+    const thousandsLike = groups.slice(1).every((g) => g.length === 3);
+    if (groups.length === 2) {
+      // Một dấu: thường là thập phân; nếu sau dấu đúng 3 chữ số thì cũng có thể là hàng nghìn (1.000 / 1,000)
+      push(`${groups[0]}.${groups[1]}`);
+      if (thousandsLike) push(groups.join(''));
+    } else if (thousandsLike) push(groups.join(''));
+  }
+  return out;
+}
+
+/**
+ * Trích mọi số xuất hiện trong một đoạn văn tiếng Việt.
+ * Hỗ trợ: dấu âm (- hoặc −), phẩy/chấm thập phân, phân cách hàng nghìn, lũy thừa 10 (1,2·10^5; 3 × 10^-2; 2e-3).
+ * Bỏ qua chữ số dính sau chữ cái (công thức hóa học H2O, CuSO4; nhãn v1, t2) — đó không phải giá trị đo.
+ * Đầu ra: danh sách số (một cụm có thể cho 2 cách hiểu).
+ */
+export function extractNumbers(text: string): number[] {
+  const re = /(?<![\p{L}\d_])([-−–]?)(\d+(?:[.,]\d+)*)(?:\s*(?:e|E)([-−+]?\d+)|\s*[×x·*]\s*10\s*\^\s*\(?([-−+]?\d+)\)?)?/gu;
+  const out: number[] = [];
+  for (const m of text.matchAll(re)) {
+    const sign = m[1] ? -1 : 1;
+    const expRaw = m[3] ?? m[4];
+    const exp = expRaw ? Number(expRaw.replace('−', '-')) : 0;
+    for (const v of readNumberToken(m[2])) out.push(sign * v * 10 ** exp);
+  }
+  return out;
+}
+
+/**
+ * Bỏ các bộ đếm tiến độ của quy trình ("Bước 3/5", "bước 2", "thao tác 1/4", "(2/3 lần hợp lệ)") — đó là vị trí
+ * của học sinh trong bài, không phải giá trị đại lượng, và trợ lý (AI lẫn cục bộ) nhắc tới thường xuyên.
+ */
+function stripProgressCounters(text: string): string {
+  return text
+    .replace(/(bước|thao tác|câu)\s*\d+(\s*\/\s*\d+)?/giu, ' ')
+    .replace(/\(?\s*\d+\s*\/\s*\d+\s*\)?(?=\s*(lần|câu|bước|thao tác|\)))/giu, ' ')
+    .replace(/\(\s*\d+\s*\/\s*\d+\s*\)/gu, ' ');
+}
+
+/**
+ * Văn bản công khai định danh bài (tên bài, mục SGK, phương trình) — số trong đó (lớp 10, Bài 5, hệ số phản ứng)
+ * học sinh đã thấy sẵn nên không tính là "lộ đáp số" khi AI nhắc lại.
+ */
+export function publicLessonText(plugin: LabPluginDef): string {
+  return [plugin.title, plugin.shortTitle, plugin.sgkRef, plugin.equation ?? ''].join(' \n ');
+}
+
+/**
+ * Câu trả lời có nêu (gần đúng) đáp số thật của bài không?
+ * Đầu vào: reply — câu trả lời của AI; trueValue — đáp số thật do solver tính; tolPct — sai số cho phép của bài (%);
+ *   publicText — (tùy chọn) văn bản học sinh đã thấy sẵn: số xuất hiện trong đó không bị tính.
+ * Đầu ra: true nếu có một số trong câu trả lời nằm trong khoảng max(tolPct, 2)% quanh |đáp số|
+ *   (xét cả khi đổi đơn vị ×100, ×1000, /100, /1000). Đáp số không tính được (NaN/∞) hoặc bằng 0 → false
+ *   (không có sai số tương đối để so).
+ * Ý nghĩa sư phạm: AI dù được dặn vẫn có thể "lỡ lời" đưa đáp án; bộ lọc này chặn lại để học sinh tự tính.
+ */
+export function revealsAnswer(reply: string, trueValue: number, tolPct: number, publicText = ''): boolean {
+  if (!Number.isFinite(trueValue) || Math.abs(trueValue) < 1e-12) return false;
+  const tol = Math.max(MIN_REVEAL_TOL_PCT, Number.isFinite(tolPct) ? tolPct : 0) / 100;
+  const known = new Set(extractNumbers(publicText).map(Math.abs));
+  const nums = extractNumbers(stripProgressCounters(reply))
+    .map(Math.abs)
+    .filter((x) => !known.has(x));
+  return UNIT_FACTORS.some((f) => {
+    const target = Math.abs(trueValue) * f;
+    return nums.some((x) => Math.abs(x - target) <= tol * target);
+  });
+}
+
 /** Ngữ cảnh gửi cho AI thật (Gemini): đủ chi tiết để trả lời đúng bài, KHÔNG chứa đáp án/thông số ẩn */
 export function aiContext(s: TutorSituation, paramText: string): string {
   const p = s.plugin;

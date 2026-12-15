@@ -3,8 +3,10 @@
  * không lặp lại câu trả lời và KHÔNG lộ đáp án (thông số ẩn) — với cả 23 bài.
  */
 import { describe, expect, it } from 'vitest';
-import { analyzeTrials, detectIntent, processStage, smartTutorReply, suggestedQuestions, type TutorSituation } from '../tutorBrain';
+import { analyzeTrials, detectIntent, extractNumbers, processStage, publicLessonText, revealsAnswer, smartTutorReply, suggestedQuestions, type TutorSituation } from '../tutorBrain';
 import { BUILTIN_PLUGINS } from '../../plugins/pluginRegistry';
+import { getSolver } from '../solverRegistry';
+import { generateHiddenParams, mulberry32 } from '../../utils/randomizer';
 import type { LabPluginDef, TrialRecord } from '../../types/lab';
 
 const byId = (id: string): LabPluginDef => {
@@ -85,6 +87,72 @@ describe('Trợ lý cục bộ theo ngữ cảnh', () => {
         expect(r.length, `${p.shortTitle} / ${q}`).toBeGreaterThan(30);
         expect(r).not.toContain('undefined');
         expect(r).not.toContain('NaN');
+      }
+    }
+  });
+});
+
+describe('Lưới an toàn: câu trả lời AI không được lộ đáp số', () => {
+  it('đọc số kiểu Việt Nam (phẩy thập phân) và quốc tế (chấm thập phân)', () => {
+    expect(extractNumbers('g ≈ 9,81 m/s²')).toContain(9.81);
+    expect(extractNumbers('g ≈ 9.81 m/s²')).toContain(9.81);
+    expect(extractNumbers('khoảng 1.234,5 J')).toContain(1234.5);
+    expect(extractNumbers('khoảng 1,234.5 J')).toContain(1234.5);
+    expect(extractNumbers('ΔH = −285,8 kJ')).toContain(-285.8);
+    expect(extractNumbers('n = 1,2·10^5 hạt')[0]).toBeCloseTo(120000, 6);
+    expect(extractNumbers('k = 2e-3')[0]).toBeCloseTo(0.002, 9);
+  });
+
+  it('bỏ qua chữ số trong công thức hóa học và nhãn biến', () => {
+    expect(extractNumbers('H2O và CuSO4, đo t1 rồi t2')).toEqual([]);
+  });
+
+  it('chặn khi có số nằm trong sai số cho phép của đáp số', () => {
+    expect(revealsAnswer('Gia tốc của em phải ra khoảng 9,8 m/s² nhé.', 9.81, 5)).toBe(true);
+    expect(revealsAnswer('Kết quả đúng là 9.79.', 9.81, 1)).toBe(true);
+    // Sai số bài nhỏ hơn 2% → vẫn dùng ngưỡng tối thiểu 2%
+    expect(revealsAnswer('Thử xem 9,65 có hợp lí không?', 9.81, 0.5)).toBe(true);
+  });
+
+  it('chặn cả khi đáp số được đổi đơn vị (×100, ×1000, /100, /1000)', () => {
+    expect(revealsAnswer('Tiêu cự khoảng 15 cm.', 0.15, 3)).toBe(true);
+    expect(revealsAnswer('Khối lượng chừng 250 g.', 0.25, 3)).toBe(true);
+    expect(revealsAnswer('Hiệu suất cỡ 0,62 thôi.', 62, 3)).toBe(true);
+    expect(revealsAnswer('Thể tích khoảng 0,0125 L.', 12.5, 3)).toBe(true);
+  });
+
+  it('không chặn câu gợi mở bình thường', () => {
+    expect(revealsAnswer('Em đang ở Bước 3/5. Em đo thời gian t bằng đồng hồ nào? Lấy trung bình 3 lần nhé.', 9.81, 5)).toBe(false);
+    expect(revealsAnswer('Công thức v = s/t, em đổi cm sang m chưa?', 0.42, 5)).toBe(false);
+    expect(revealsAnswer('Kết quả cỡ 12 m/s².', 9.81, 5)).toBe(false);
+    // Bộ đếm tiến độ quy trình không phải giá trị đại lượng
+    expect(revealsAnswer('Em đang ở **Bước 3/5**, thao tác 2/4; mới có 2/3 lần đo hợp lệ.', 3, 2)).toBe(false);
+    expect(revealsAnswer('Lực tổng hợp lớn gấp 3 lần lực thành phần.', 3, 2)).toBe(true);
+  });
+
+  it('số đã công khai trong tên bài / phương trình không bị tính là lộ đáp số', () => {
+    const reply = 'Bài Hóa học 12 này: em xem lại tỉ lệ mol trong phương trình nhé.';
+    expect(revealsAnswer(reply, 0.1192, 2)).toBe(true);
+    expect(revealsAnswer(reply, 0.1192, 2, '[Hóa học 12 — Mở rộng] Chuẩn độ')).toBe(false);
+    // Đáp số thật vẫn bị chặn dù có văn bản công khai
+    expect(revealsAnswer('Nồng độ khoảng 0,119 mol/L.', 0.1192, 2, '[Hóa học 12 — Mở rộng] Chuẩn độ')).toBe(true);
+  });
+
+  it('đáp số không tính được (NaN) hoặc bằng 0 → bỏ qua kiểm tra', () => {
+    expect(revealsAnswer('Kết quả là 9,81.', Number.NaN, 5)).toBe(false);
+    expect(revealsAnswer('Kết quả là 0.', 0, 5)).toBe(false);
+  });
+
+  it('câu trả lời cục bộ (phương án thay thế) của cả 23 bài không tự lộ đáp số', () => {
+    const qs = ['hướng dẫn tôi', 'Công thức nào cần dùng?', 'tại sao', 'đơn vị'];
+    for (const p of BUILTIN_PLUGINS) {
+      const params: Record<string, number> = {};
+      for (const d of p.params) params[d.key] = d.default;
+      const hidden = generateHiddenParams(p.hidden, 12345);
+      const truth = getSolver(p.solverId).trueResult({ plugin: p, params, hidden, ppe: { goggles: true, gloves: true, labelCheck: true }, rng: mulberry32(1) });
+      for (const [i, q] of qs.entries()) {
+        const r = smartTutorReply(sit(p), q, i);
+        expect(revealsAnswer(r, truth, p.result.tolerancePercent, publicLessonText(p)), `${p.shortTitle} / ${q} / đáp số ${truth}`).toBe(false);
       }
     }
   });

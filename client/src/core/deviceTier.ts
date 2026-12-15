@@ -1,0 +1,84 @@
+/**
+ * core/deviceTier.ts — Chọn mức chất lượng 3D ban đầu theo cấu hình máy (không cần đo FPS trước).
+ *
+ * Đầu vào: DeviceProbe — RAM ước lượng (navigator.deviceMemory, chỉ Chrome/Edge có; trình duyệt khác → không biết),
+ *          số luồng CPU (navigator.hardwareConcurrency), kích thước màn hình (CSS px) và devicePixelRatio.
+ * Đầu ra:  QualityTier 'low' | 'medium' | 'high' ↔ mức số 0 | 1 | 2 mà ThreeEngineCore và bộ Auto-FPS dùng:
+ *   - low:    pixelRatio ≤ 1, không bóng đổ, không khử răng cưa (máy RAM ≤ 2 GB / ≤ 2 luồng, hoặc máy 4 GB + 4 luồng).
+ *   - medium: pixelRatio ≤ 1,5, chưa bật bóng đổ (điện thoại, máy tầm trung).
+ *   - high:   pixelRatio ≤ 2, bóng đổ mềm (máy tính ≥ 8 luồng, RAM ≥ 8 GB hoặc không rõ RAM).
+ * Mức chọn ở đây là TRẦN: Auto-FPS trong ThreeEngineCore vẫn tự hạ khi FPS thấp và tăng lại tới đúng trần này.
+ * Người dùng chọn tay Thấp / Trung bình / Cao trong Cài đặt thì dùng đúng mức đó thay cho mức tự dò.
+ */
+
+export type QualityTier = 'low' | 'medium' | 'high';
+/** Lựa chọn trong Cài đặt: Tự động (dò theo máy) hoặc cố định một mức */
+export type QualitySetting = 'auto' | QualityTier;
+
+/** Thông tin phần cứng đọc được từ trình duyệt */
+export interface DeviceProbe {
+  /** RAM ước lượng (GB) — undefined khi trình duyệt không hỗ trợ */
+  deviceMemory?: number;
+  /** Số luồng CPU — undefined khi không đọc được */
+  cores?: number;
+  /** Kích thước màn hình (CSS px) */
+  screenW: number;
+  screenH: number;
+  /** Mật độ điểm ảnh của màn hình */
+  dpr: number;
+}
+
+export const TIER_LEVEL: Record<QualityTier, number> = { low: 0, medium: 1, high: 2 };
+export const LEVEL_TIER: readonly QualityTier[] = ['low', 'medium', 'high'];
+/** Trần pixelRatio cho từng mức 0 | 1 | 2 */
+export const PIXEL_RATIO_CAPS: readonly number[] = [1, 1.5, 2];
+/** Mức khẩn cấp khi đã ở mức thấp mà FPS vẫn tụt: hạ thêm độ phân giải vẽ */
+export const EMERGENCY_PIXEL_RATIO = 0.75;
+
+/** Đọc thông tin máy từ trình duyệt; mọi API tùy chọn đều kiểm tra typeof (môi trường không có window → máy tầm trung) */
+export function readDeviceProbe(): DeviceProbe {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return { screenW: 1280, screenH: 800, dpr: 1 };
+  const nav = navigator as Navigator & { deviceMemory?: unknown };
+  const mem = typeof nav.deviceMemory === 'number' && Number.isFinite(nav.deviceMemory) && nav.deviceMemory > 0 ? nav.deviceMemory : undefined;
+  const cores = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0 ? nav.hardwareConcurrency : undefined;
+  const scr = typeof window.screen === 'object' && window.screen ? window.screen : null;
+  return {
+    deviceMemory: mem,
+    cores,
+    screenW: scr?.width || window.innerWidth || 1280,
+    screenH: scr?.height || window.innerHeight || 800,
+    dpr: typeof window.devicePixelRatio === 'number' && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1
+  };
+}
+
+/** Mức chất lượng phù hợp với máy (thuần, kiểm thử được) */
+export function detectQualityTier(p: DeviceProbe): QualityTier {
+  const mem = p.deviceMemory;
+  const cores = p.cores ?? 4;
+  // Cạnh ngắn của màn hình < 600 CSS px → điện thoại (GPU di động, tản nhiệt kém, dễ nóng máy)
+  const phone = Math.min(p.screenW, p.screenH) < 600;
+  // Số điểm ảnh thật phải vẽ nếu dùng hết mật độ màn hình (màn 4K / Retina lớn tốn GPU nhiều)
+  const physicalPx = p.screenW * p.screenH * Math.min(p.dpr, 2) ** 2;
+  if ((mem !== undefined && mem <= 2) || cores <= 2) return 'low';
+  if (mem !== undefined && mem <= 4 && cores <= 4) return 'low';
+  if (phone) return 'medium';
+  const strongCpu = cores >= 8 || (cores >= 6 && mem !== undefined && mem >= 8);
+  const enoughRam = mem === undefined || mem >= 8;
+  if (strongCpu && enoughRam && !(physicalPx > 8_300_000 && cores < 12)) return 'high';
+  return 'medium';
+}
+
+/**
+ * Mức số (0 | 1 | 2) cần dùng cho lựa chọn trong Cài đặt.
+ * setting thiếu (cài đặt cũ) → "Đồ họa máy yếu" bật thì Thấp, ngược lại Tự động.
+ */
+export function resolveQualityLevel(setting: QualitySetting | undefined, lowEndGraphics: boolean, probe: DeviceProbe = readDeviceProbe()): number {
+  const s: QualitySetting = setting ?? (lowEndGraphics ? 'low' : 'auto');
+  return TIER_LEVEL[s === 'auto' ? detectQualityTier(probe) : s];
+}
+
+/** pixelRatio thực dùng cho một mức: không vượt mật độ màn hình, không vượt trần của mức */
+export function pixelRatioFor(level: number, dpr: number): number {
+  const cap = PIXEL_RATIO_CAPS[Math.max(0, Math.min(2, Math.round(level)))];
+  return Math.min(dpr > 0 ? dpr : 1, cap);
+}

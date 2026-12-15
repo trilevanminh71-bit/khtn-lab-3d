@@ -2,12 +2,17 @@
  * components/DevDebugPanel.tsx — Bảng Debug cho nhóm phát triển (mở bằng ?debug=true):
  * AxesHelper & điểm gắn luôn hiện (ThreeEngineCore.setDebug), JSON Inspector trạng thái, xem thông số ẩn,
  * nhảy tới bước bất kì, xuất Bug Snapshot JSON kèm nhật ký thao tác & FPS.
+ * Chỉ ở bản phát triển (import.meta.env.DEV): dòng hiệu năng GPU — số lệnh vẽ (renderer.info.render.calls), tam giác,
+ * FPS, pixelRatio và mức chất lượng 3D đang chạy (để kiểm tra Auto-FPS / mức tự dò theo máy).
  */
 import { useState } from 'react';
 import { Bug, ChevronDown, ChevronUp } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { downloadBugSnapshot } from '../utils/bugSnapshot';
 import { getSolver } from '../engines/solverRegistry';
+import { LEVEL_TIER, type QualitySetting } from '../core/deviceTier';
+
+const QUALITY_NAME: Record<QualitySetting, string> = { auto: 'Tự động', low: 'Thấp', medium: 'Trung bình', high: 'Cao' };
 
 export function DevDebugPanel() {
   const s = useLabStore();
@@ -34,6 +39,11 @@ export function DevDebugPanel() {
           <p>
             Đáp án thật: <b className="font-mono">{Number.isFinite(truth) ? truth.toPrecision(5) : '—'}</b> · Ước lượng từ số liệu: <b className="font-mono">{Number.isFinite(est) ? est.toPrecision(5) : '—'}</b>
           </p>
+          {import.meta.env.DEV && (
+            <p className="font-mono" aria-label="Hiệu năng 3D">
+              Lệnh vẽ (draw calls): <b>{s.perf ? s.perf.drawCalls : '—'}</b> · Tam giác: {s.perf ? s.perf.triangles.toLocaleString('vi-VN') : '—'} · FPS: {s.perf ? s.perf.fps : '—'} · pixelRatio: {s.perf ? s.perf.pixelRatio : '—'} · Mức: {QUALITY_NAME[LEVEL_TIER[s.qualityLevel] ?? 'medium']} (Cài đặt: {QUALITY_NAME[s.settings.graphicsQuality]})
+            </p>
+          )}
           <div className="flex flex-wrap gap-1">
             {s.plugin.steps.map((st, i) => (
               <button key={st.id} className="rounded bg-slate-700 px-1.5 py-0.5 hover:bg-slate-600" onClick={() => s.jumpToStep(i)} title={st.title}>

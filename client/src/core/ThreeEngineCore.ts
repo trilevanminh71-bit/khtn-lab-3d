@@ -6,13 +6,17 @@
  *  - Raycaster: chạm để thao tác (userData.tag), kéo thả vật (userData.draggable) vào SnapPoint.
  *  - Làm nổi bật dụng cụ của bước hiện tại (phát sáng nhịp nhàng).
  *  - Split-Screen: vẽ 2 cảnh cạnh nhau bằng scissor test (so sánh 2 thí nghiệm 3D).
- *  - Auto-Adaptive FPS: đo FPS mỗi giây, tự hạ/tăng pixelRatio & bóng đổ cho máy yếu.
+ *  - Mức chất lượng 0 | 1 | 2 (Thấp / Trung bình / Cao — core/deviceTier.ts): trần pixelRatio 1 / 1,5 / 2, bóng đổ chỉ ở mức Cao,
+ *    khử răng cưa & phản chiếu môi trường quyết định lúc tạo ngữ cảnh WebGL (từ mức khởi đầu, không tạo lại ngữ cảnh khi đổi mức).
+ *  - Auto-Adaptive FPS: đo FPS mỗi giây, tự hạ/tăng mức (không vượt trần opts.quality = mức tự dò theo máy / mức chọn tay);
+ *    đã ở mức Thấp mà vẫn giật → hạ khẩn cấp độ phân giải vẽ xuống 0,75.
  *  - dispose(): giải phóng triệt để GPU (geometry, material, texture, context) khi đổi bài / rời trang.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { PerfStats } from '../types/lab';
+import { EMERGENCY_PIXEL_RATIO, pixelRatioFor } from './deviceTier';
 import type { SceneHandle, SlideSpec, SnapPoint } from '../engines/sceneKit';
 
 export interface EngineCallbacks {
@@ -29,7 +33,10 @@ export interface EngineCallbacks {
 }
 
 export interface EngineOptions {
+  /** Trần chất lượng 0 | 1 | 2: Auto-FPS chỉ tăng lại tới mức này */
   quality: number;
+  /** Mức lúc khởi tạo (mặc định = quality), ví dụ 0 sau khi mất ngữ cảnh WebGL */
+  startQuality?: number;
   autoAdaptive: boolean;
   minFps: number;
   highContrast: boolean;
@@ -45,7 +52,10 @@ interface View {
   lights: THREE.DirectionalLight;
 }
 
-const PIXEL_RATIOS = [0.75, 1, Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)];
+/** Mật độ điểm ảnh hiện tại của màn hình (đổi khi kéo cửa sổ sang màn hình khác) */
+function screenDpr(): number {
+  return typeof window !== 'undefined' && typeof window.devicePixelRatio === 'number' && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
+}
 
 export class ThreeEngineCore {
   readonly renderer: THREE.WebGLRenderer;
@@ -70,6 +80,8 @@ export class ThreeEngineCore {
   private fpsTimer = 0;
   private lowStreak = 0;
   private highStreak = 0;
+  /** Đang ở chế độ khẩn cấp (mức Thấp + độ phân giải 0,75) */
+  private emergency = false;
   private disposed = false;
   private camTween: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null = null;
 
@@ -88,14 +100,15 @@ export class ThreeEngineCore {
     private readonly cb: EngineCallbacks,
     private opts: EngineOptions
   ) {
-    this.quality = opts.quality;
+    this.quality = Math.max(0, Math.min(2, Math.round(opts.startQuality ?? opts.quality)));
+    // Khử răng cưa chỉ chọn được lúc tạo ngữ cảnh: mức Thấp tắt hẳn để tiết kiệm GPU
     this.renderer = new THREE.WebGLRenderer({
-      antialias: opts.quality >= 2,
-      powerPreference: opts.quality === 0 ? 'low-power' : 'high-performance',
+      antialias: this.quality >= 1,
+      powerPreference: this.quality === 0 ? 'low-power' : 'high-performance',
       alpha: false,
       preserveDrawingBuffer: false
     });
-    this.renderer.setPixelRatio(PIXEL_RATIOS[this.quality]);
+    this.renderer.setPixelRatio(pixelRatioFor(this.quality, screenDpr()));
     this.renderer.shadowMap.enabled = this.quality >= 2;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -285,8 +298,9 @@ export class ThreeEngineCore {
   }
 
   setQuality(level: number): void {
-    this.quality = Math.max(0, Math.min(2, level));
-    this.renderer.setPixelRatio(PIXEL_RATIOS[this.quality]);
+    this.quality = Math.max(0, Math.min(2, Math.round(level)));
+    this.emergency = false;
+    this.renderer.setPixelRatio(pixelRatioFor(this.quality, screenDpr()));
     this.renderer.shadowMap.enabled = this.quality >= 2;
     for (const v of [this.main, this.compare]) if (v) v.lights.castShadow = this.quality >= 2;
     this.resize();
@@ -677,11 +691,21 @@ export class ThreeEngineCore {
           this.setQuality(this.quality - 1);
           this.cb.onQualityChange(this.quality);
           this.lowStreak = 0;
+        } else if (this.lowStreak >= 3 && this.quality === 0 && !this.emergency) {
+          // Đã ở mức Thấp mà vẫn giật: vẽ ở độ phân giải thấp hơn nữa (máy rất yếu / màn hình rất lớn)
+          this.emergency = true;
+          this.renderer.setPixelRatio(Math.min(pixelRatioFor(0, screenDpr()), EMERGENCY_PIXEL_RATIO));
+          this.resize();
+          this.lowStreak = 0;
         }
       } else if (fps > 55) {
         this.highStreak++;
         this.lowStreak = 0;
-        if (this.highStreak >= 8 && this.quality < this.opts.quality) {
+        if (this.highStreak >= 8 && this.emergency) {
+          // Máy rảnh trở lại → bỏ chế độ khẩn cấp trước, vẫn ở mức Thấp
+          this.setQuality(0);
+          this.highStreak = 0;
+        } else if (this.highStreak >= 8 && this.quality < this.opts.quality) {
           this.setQuality(this.quality + 1);
           this.cb.onQualityChange(this.quality);
           this.highStreak = 0;

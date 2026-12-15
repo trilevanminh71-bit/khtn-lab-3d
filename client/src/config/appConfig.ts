@@ -60,6 +60,7 @@ export function resolveDefaultApiUrl(): string {
 /** Cài đặt mặc định cho lần đầu mở web */
 export const DEFAULT_SETTINGS: AppSettings = {
   lowEndGraphics: false,
+  graphicsQuality: 'auto',
   autoAdaptiveFps: true,
   fontScale: 1,
   colorBlindMode: 'none',

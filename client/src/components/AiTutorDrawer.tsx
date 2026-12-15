@@ -6,14 +6,18 @@
  *   Khi bị chặn, khung hiện lí do và danh sách gợi ý cục bộ chỉ để đọc (không gửi câu hỏi).
  * Giọng nói: nhận dạng tiếng Việt (Web Speech API) — micro tự ẩn khi bị chặn/không hỗ trợ; đọc câu trả lời bằng TTS.
  * Mọi API trình duyệt tùy chọn đều kiểm tra typeof === 'function' và bọc try/catch.
+ * Lưới an toàn đáp số: mọi câu trả lời AI / bộ nhớ đệm được dò số; số nào sát đáp số thật (solver.trueResult, trong sai số
+ *   cho phép của bài, tối thiểu 2%, kể cả khi đổi đơn vị) → bỏ câu đó, trả lời bằng trợ lý cục bộ và KHÔNG lưu vào bộ nhớ đệm.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Bot, Lightbulb, Mic, MicOff, Send, TriangleAlert, Volume2, WifiOff, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { genericHints, guardrailCheck, kbForSubject } from '../data/offlineTutorKB';
-import { aiContext, processStage, smartTutorReply, suggestedQuestions, type TutorSituation } from '../engines/tutorBrain';
+import { aiContext, ANSWER_HIDDEN_NOTE, processStage, publicLessonText, revealsAnswer, smartTutorReply, suggestedQuestions, type TutorSituation } from '../engines/tutorBrain';
+import { getSolver } from '../engines/solverRegistry';
 import { bumpAiQuota, getAiCache, getAiQuotaUsed, setAiCache } from '../offline/db';
+import { focusablesIn, hasOpenModal } from './ModalShell';
 import { createGuard } from '../utils/debounceGuard';
 import { hashString } from '../utils/randomizer';
 import { normalizeVi } from '../engines/gradingEngine';
@@ -84,6 +88,34 @@ function currentSituation(): TutorSituation {
   };
 }
 
+/**
+ * Đáp số thật của bài theo thông số đang chọn và theo thông số của lần đo cuối (giống phiếu báo cáo).
+ * Công thức lỗi / không tính được (NaN) → bỏ giá trị đó (không kiểm tra được thì không chặn).
+ */
+function lessonTruths(): number[] {
+  const s = useLabStore.getState();
+  const solver = getSolver(s.plugin.solverId);
+  const base = s.solveContext();
+  const last = s.trials[s.trials.length - 1];
+  const out: number[] = [];
+  for (const ctx of last ? [base, { ...base, params: last.params }] : [base]) {
+    try {
+      const v = solver.trueResult(ctx);
+      if (Number.isFinite(v)) out.push(v);
+    } catch {
+      /* công thức bài lỗi → không có đáp số để đối chiếu */
+    }
+  }
+  return out;
+}
+
+/** Câu trả lời có thể lộ đáp số của bài đang làm không */
+function leaksAnswer(reply: string): boolean {
+  const plugin = useLabStore.getState().plugin;
+  const known = publicLessonText(plugin);
+  return lessonTruths().some((t) => revealsAnswer(reply, t, plugin.result.tolerancePercent, known));
+}
+
 /** Gọi với thời gian chờ */
 async function withTimeout<T>(p: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
   const ctrl = new AbortController();
@@ -126,6 +158,9 @@ export default function AiTutorDrawer() {
   msgsRef.current = msgs;
   const endRef = useRef<HTMLDivElement>(null);
   const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const titleId = useId();
 
   const outOfQuota = quota >= APP_CONFIG.aiDailyQuota;
   const blockReason = !online
@@ -145,6 +180,51 @@ export default function AiTutorDrawer() {
 
   useEffect(() => {
     void readQuota().then(setQuota);
+  }, []);
+
+  // Hành vi hộp thoại: mở → tiêu điểm vào ô câu hỏi; Esc đóng; Tab xoay vòng trong khung; đóng → trả tiêu điểm về nút đã mở khung.
+  // Nếu có ModalShell đang mở phía trên thì nhường Esc / Tab cho hộp đó.
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = panelRef.current;
+    const input = inputRef.current;
+    if (input && !input.disabled) input.focus({ preventScroll: true });
+    else if (panel) panel.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent): void => {
+      if (hasOpenModal()) return;
+      const root = panelRef.current;
+      if (!root) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        useLabStore.getState().setTutorOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusablesIn(root);
+      if (!items.length) {
+        e.preventDefault();
+        root.focus({ preventScroll: true });
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && root.contains(active);
+      if (e.shiftKey && (!inside || active === first || active === root)) {
+        e.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!e.shiftKey && (!inside || active === last)) {
+        e.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      const active = document.activeElement;
+      const lost = !active || active === document.body || (panel !== null && panel.contains(active));
+      if (opener && lost && opener.isConnected) opener.focus({ preventScroll: true });
+    };
   }, []);
 
   // Cuộn xuống tin mới nhất. PHẢI dùng thân hàm { }: Chrome mới cho scrollIntoView trả về Promise,
@@ -179,11 +259,14 @@ export default function AiTutorDrawer() {
     cooldownTimer.current = setTimeout(() => setCooldown(false), API_COOLDOWN_MS);
   };
 
-  /** Ghi nhận một lượt AI thành công; lỗi IndexedDB không được làm mất câu trả lời */
-  const recordAiUse = async (key: string, reply: string): Promise<void> => {
+  /**
+   * Ghi nhận một lượt AI thành công; lỗi IndexedDB không được làm mất câu trả lời.
+   * cache = false khi câu trả lời bị lưới an toàn chặn (lộ đáp số) → vẫn tính hạn mức nhưng không lưu đệm.
+   */
+  const recordAiUse = async (key: string, reply: string, cache: boolean): Promise<void> => {
     try {
       setQuota(await bumpAiQuota());
-      await setAiCache(key, reply);
+      if (cache) await setAiCache(key, reply);
     } catch {
       setQuota((n) => n + 1);
     }
@@ -195,8 +278,15 @@ export default function AiTutorDrawer() {
     const sit = currentSituation();
     // Khóa đệm gắn với bước đang ở + số lần đo: cùng câu hỏi ở tình huống khác sẽ được trả lời lại cho đúng
     const key = `${plugin.id}:${processStage(sit)}:${sit.stepIndex}:${sit.trials.length}:${hashString(normalizeVi(q.trim()))}`;
+    const tutorTurns = msgsRef.current.filter((m) => m.role === 'tutor').length;
+    // Lưới an toàn: câu trả lời lộ đáp số → thay bằng gợi ý cục bộ (không bao giờ chứa đáp số) kèm ghi chú ngắn
+    const hiddenReply = (): TutorMessage => ({ role: 'tutor', text: `${smartTutorReply(currentSituation(), q, tutorTurns)}\n\n${ANSWER_HIDDEN_NOTE}`, source: 'offline', at: Date.now() });
     const cached = await getAiCache(key).catch(() => undefined);
-    if (cached) return { role: 'tutor', text: cached, source: 'cache', at: Date.now() };
+    if (cached) {
+      if (!leaksAnswer(cached)) return { role: 'tutor', text: cached, source: 'cache', at: Date.now() };
+      logAction('ai-hidden', 'cache');
+      return hiddenReply();
+    }
     const s = useLabStore.getState();
     const paramText = s.plugin.params.map((d) => `${d.label} = ${d.options?.find((o) => o.value === s.params[d.key])?.label ?? s.params[d.key]}${d.unit ? ` ${d.unit}` : ''}`).join('; ');
     const context = aiContext(sit, paramText);
@@ -207,7 +297,6 @@ export default function AiTutorDrawer() {
     const history = prior
       .slice(-6)
       .map((m) => ({ role: m.role === 'student' ? 'user' : 'model', text: m.text.slice(0, 600) }));
-    const tutorTurns = msgsRef.current.filter((m) => m.role === 'tutor').length;
     const started = Date.now();
     // Máy chủ còn đang được đánh thức (gói miễn phí ngủ khi không dùng) → chờ lâu hơn thay vì bỏ cuộc sau 8 giây
     const limit = useLabStore.getState().serverStatus === 'waking' ? APP_CONFIG.aiWakeTimeoutMs : APP_CONFIG.aiTimeoutMs;
@@ -231,7 +320,12 @@ export default function AiTutorDrawer() {
         if (data?.source === 'offline' && data?.reason === 'no_key' && !geminiKey) setAiReady(false);
         if (data?.source === 'ai') setAiReady(true);
         if (reply && data?.source !== 'offline') {
-          if (data?.source === 'ai') await recordAiUse(key, reply);
+          const leak = data?.source !== 'guardrail' && leaksAnswer(reply);
+          if (data?.source === 'ai') await recordAiUse(key, reply, !leak);
+          if (leak) {
+            logAction('ai-hidden', 'server');
+            return hiddenReply();
+          }
           const source: TutorMessage['source'] = data?.source === 'cache' || data?.source === 'guardrail' ? data.source : 'ai';
           return { role: 'tutor', text: reply, source, at: Date.now() };
         }
@@ -266,7 +360,12 @@ export default function AiTutorDrawer() {
           const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
           const t = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('').trim();
           if (t) {
-            await recordAiUse(key, t);
+            const leak = leaksAnswer(t);
+            await recordAiUse(key, t, !leak);
+            if (leak) {
+              logAction('ai-hidden', 'gemini');
+              return hiddenReply();
+            }
             return { role: 'tutor', text: t, source: 'ai', at: Date.now() };
           }
         }
@@ -345,11 +444,11 @@ export default function AiTutorDrawer() {
   };
 
   return (
-    <div className="no-print fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl" role="dialog" aria-label="Trợ lý gợi ý">
+    <div ref={panelRef} tabIndex={-1} className="no-print fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl outline-none" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <header className="flex items-center gap-2 border-b border-slate-800 p-3">
         <Bot size={22} className="text-blue-500" aria-hidden="true" />
         <div className="flex-1">
-          <h2 className="text-sm font-bold">Trợ lý gợi ý</h2>
+          <h2 id={titleId} className="text-sm font-bold">Trợ lý gợi ý</h2>
           <p className={`text-xs ${blocked ? 'text-warn' : 'text-slate-400'}`}>
             {!online ? 'Offline' : outOfQuota ? 'Hết hạn mức' : cooldown ? 'AI đang quá tải' : aiReady ? 'Sẵn sàng' : 'Trợ lý cục bộ (AI máy chủ chưa bật)'} · Hạn mức hôm nay: {quota}/{APP_CONFIG.aiDailyQuota}
           </p>
@@ -437,7 +536,7 @@ export default function AiTutorDrawer() {
           send(text);
         }}
       >
-        <input className="input disabled:opacity-50" value={text} onChange={(e) => setText(e.target.value)} disabled={blocked} placeholder={blocked ? 'Tạm thời không gửi được câu hỏi' : 'Hỏi về thí nghiệm…'} aria-label="Câu hỏi cho trợ lý" />
+        <input ref={inputRef} className="input disabled:opacity-50" value={text} onChange={(e) => setText(e.target.value)} disabled={blocked} placeholder={blocked ? 'Tạm thời không gửi được câu hỏi' : 'Hỏi về thí nghiệm…'} aria-label="Câu hỏi cho trợ lý" />
         {canVoice && (
           <button type="button" className={`btn px-2 ${listening ? 'border-danger text-danger' : ''}`} onClick={toggleMic} aria-label={listening ? 'Dừng ghi âm' : 'Hỏi bằng giọng nói'}>
             {listening ? <MicOff size={16} /> : <Mic size={16} />}

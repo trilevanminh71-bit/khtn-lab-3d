@@ -196,6 +196,8 @@ export interface EquipmentNote {
   purpose: string;
   /** Lưu ý khi dùng */
   caution?: string;
+  /** Thẻ (tag) vật thể 3D tương ứng, vd. "tube"; nhiều thẻ cách nhau dấu phẩy. Chạm vật đó trong cảnh 3D → hiện thẻ chú thích này */
+  trigger?: string;
 }
 
 /** ĐỊNH NGHĨA MỘT BÀI THÍ NGHIỆM (plugin JSON thuần) */
@@ -456,6 +458,8 @@ export interface AppSettings {
   showOnboarding: boolean;
   /** Hiện vệt chuyển động (quỹ đạo) của vật trong cảnh 3D */
   showTrail: boolean;
+  /** Chạm dụng cụ trong cảnh 3D → hiện thẻ chú thích (chức năng, tác dụng, lưu ý). Mặc định bật */
+  showEquipNoteOnTouch?: boolean;
   /** Tên trường in trên phiếu thí nghiệm / phiếu báo cáo */
   schoolName?: string;
   /** Giao diện sáng / tối / theo hệ thống */

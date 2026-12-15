@@ -19,11 +19,25 @@ export interface EquipmentLine {
   caution?: string;
   /** Đồ bảo hộ cần có khi dùng (từ tủ dụng cụ) */
   ppe: PpeItem[];
+  /** Thẻ vật thể 3D (nhiều thẻ cách nhau dấu phẩy) — chạm vật đó trong cảnh thì hiện thẻ chú thích */
+  trigger?: string;
 }
 
 export function equipmentLinesFor(plugin: LabPluginDef): EquipmentLine[] {
   if (plugin.equipmentNotes && plugin.equipmentNotes.length > 0) {
-    return plugin.equipmentNotes.map((n) => ({ name: n.name, role: n.role, purpose: n.purpose.trim() ? n.purpose : undefined, caution: n.caution?.trim() ? n.caution : undefined, ppe: [] }));
+    return plugin.equipmentNotes.map((n) => ({ name: n.name, role: n.role, purpose: n.purpose.trim() ? n.purpose : undefined, caution: n.caution?.trim() ? n.caution : undefined, ppe: [], ...(n.trigger ? { trigger: n.trigger } : {}) }));
   }
   return EQUIPMENT.filter((e) => e.lessons.includes(plugin.id)).map((e) => ({ name: e.name, role: e.description, ppe: e.ppe }));
+}
+
+/**
+ * Tìm chú thích dụng cụ ứng với thẻ vật thể 3D vừa chạm (vd. "tube" → ống thủy tinh).
+ * Chỉ dùng chú thích viết riêng có `trigger`; bài không khai báo trigger thì trả null (không đoán).
+ */
+export function equipmentNoteForTrigger(plugin: LabPluginDef, tag: string): EquipmentLine | null {
+  if (!tag || !plugin.equipmentNotes) return null;
+  const idx = plugin.equipmentNotes.findIndex((n) => n.trigger?.split(',').map((t) => t.trim()).includes(tag));
+  if (idx < 0) return null;
+  const n = plugin.equipmentNotes[idx];
+  return { name: n.name, role: n.role, purpose: n.purpose.trim() ? n.purpose : undefined, caution: n.caution?.trim() ? n.caution : undefined, ppe: [], trigger: n.trigger };
 }

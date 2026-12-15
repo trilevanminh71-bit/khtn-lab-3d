@@ -108,6 +108,8 @@ export function buildFluidTubeScene(): SceneHandle {
   for (const m of [A, B, C]) m.g.position.x = TUBE_X;
   tagObject(A.g, 'mark-a', 'Vạch A — kéo lên/xuống để dời');
   A.g.userData.slide = { param: 'x1', start: new THREE.Vector3(TUBE_X, yAt(0), 0), end: new THREE.Vector3(TUBE_X, TOP - H, 0), min: 0, max: 100 } satisfies SlideSpec;
+  tagObject(B.g, 'mark-b', 'Vạch B — chạm để xem chú thích');
+  tagObject(C.g, 'mark-c', 'Vạch C — chạm để xem chú thích');
   root.add(A.g, B.g, C.g);
 
   /* ---------- Vật rơi: 3 hình dạng cùng thể tích ---------- */
@@ -127,9 +129,10 @@ export function buildFluidTubeScene(): SceneHandle {
   const display = makeDisplay(0.42, 0.16);
   display.mesh.position.set(0, 0.01, 0.062);
   display.set('0.00');
-  const watchTitle = makeLabel('Đồng hồ bấm giây', { size: 26 });
+  const watchTitle = makeLabel('Đồng hồ bấm giây ⓘ', { size: 26 });
   watchTitle.position.set(0, 0.22, 0.05);
   watch.add(display.mesh, watchTitle);
+  tagObject(watch, 'stopwatch', 'Đồng hồ bấm giây — chạm để xem chú thích');
   watch.position.set(TUBE_X + 0.05, 0.16, 0.55);
   watch.rotation.x = -0.25;
   root.add(watch);
@@ -159,7 +162,7 @@ export function buildFluidTubeScene(): SceneHandle {
   const hook = cyl(0.004, 0.004, 0.18, metalMat('#475569', 0.3), 6);
   hook.position.y = -0.54;
   const weight = cyl(1, 1, 2.2, metalMat(MATERIALS[1].color, 0.3), 24);
-  const meterLabel = makeLabel('Lực kế', { size: 26 });
+  const meterLabel = makeLabel('Lực kế ⓘ', { size: 26 });
   meterLabel.position.set(0.16, -0.05, 0.05);
   hanger.add(arm, armDrop, meterBody, meterDisplay.mesh, hook, weight, meterLabel);
   tagObject(hanger, 'dynamometer', 'Lực kế — chạm để chỉnh về 0');
@@ -176,6 +179,7 @@ export function buildFluidTubeScene(): SceneHandle {
   const beakerLiquid = cyl(0.164, 0.164, 0.4, beakerLiqMat, 32);
   beakerLiquid.castShadow = false;
   beakerLiquid.position.set(STAND_X, 0.2, 0);
+  tagObject(beaker, 'beaker', 'Cốc đựng chất lỏng — chạm để xem chú thích');
   root.add(beaker, beakerBottom, beakerLiquid);
 
   /* ---------- Trạng thái & hoạt cảnh ---------- */
@@ -213,7 +217,7 @@ export function buildFluidTubeScene(): SceneHandle {
 
   return {
     root,
-    interactive: [tube, A.g, ball, hanger],
+    interactive: [tube, A.g, B.g, C.g, ball, hanger, watch, beaker],
     snapPoints: [],
     cameraPosition: new THREE.Vector3(0.95, 1.35, 3.3),
     cameraTarget: new THREE.Vector3(0.15, 0.95, 0),

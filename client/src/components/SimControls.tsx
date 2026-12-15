@@ -22,6 +22,7 @@ export function SimControls() {
   const completed = useLabStore((s) => s.completedSteps);
   const [more, setMore] = useState(false);
   const showTrail = useLabStore((s) => s.settings.showTrail !== false);
+  const showNotes = useLabStore((s) => s.settings.showEquipNoteOnTouch !== false);
   const view = useLabStore((s) => s.cameraView);
   const locked = useLabStore((s) => s.cameraLocked);
   const st = useLabStore.getState;
@@ -42,6 +43,10 @@ export function SimControls() {
           <label className="flex min-h-[36px] cursor-pointer items-center gap-2 px-1 text-xs text-slate-200">
             <input type="checkbox" className="h-4 w-4" checked={showTrail} onChange={(e) => st().updateSettings({ showTrail: e.target.checked })} />
             Hiện vệt chuyển động
+          </label>
+          <label className="flex min-h-[36px] cursor-pointer items-center gap-2 px-1 text-xs text-slate-200">
+            <input type="checkbox" className="h-4 w-4" checked={showNotes} onChange={(e) => st().updateSettings({ showEquipNoteOnTouch: e.target.checked })} />
+            Hiện chú thích khi chạm dụng cụ
           </label>
           <button className={`${BTN} w-full`} onClick={() => st().simStep()}>
             <StepForward size={14} /> Từng bước

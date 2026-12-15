@@ -93,6 +93,8 @@ export function noteErrors(r: Record<string, unknown>): string[] {
           out.push(`Chú thích dụng cụ #${i + 1} cần name, role, purpose là chuỗi (name tối đa 160, role/purpose tối đa ${NOTE_MAX} ký tự).`);
         } else if (n.caution !== undefined && (!isStr(n.caution) || n.caution.length > NOTE_MAX)) {
           out.push(`Chú thích dụng cụ #${i + 1}: "caution" phải là chuỗi tối đa ${NOTE_MAX} ký tự.`);
+        } else if (n.trigger !== undefined && (!isStr(n.trigger) || n.trigger.length > 80 || !/^[a-z0-9_-]+(,[a-z0-9_-]+)*$/i.test(n.trigger))) {
+          out.push(`Chú thích dụng cụ #${i + 1}: "trigger" phải là thẻ vật thể 3D (chữ, số, gạch), nhiều thẻ cách nhau dấu phẩy, tối đa 80 ký tự.`);
         }
       });
     }

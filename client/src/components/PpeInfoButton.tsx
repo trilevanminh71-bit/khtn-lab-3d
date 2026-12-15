@@ -12,7 +12,6 @@ import type { PpeItem } from '../types/lab';
 
 export function PpeInfoButton({ item, className = '' }: { item: PpeItem; className?: string }) {
   const [open, setOpen] = useState(false);
-  const note = useLabStore((s) => s.plugin.ppeNotes?.[item]);
   const info = PPE_INFO[item];
   return (
     <>
@@ -37,40 +36,49 @@ export function PpeInfoButton({ item, className = '' }: { item: PpeItem; classNa
             </button>
           }
         >
-          <div className="space-y-3 text-sm text-slate-200">
-            <section>
-              <h3 className="font-semibold text-slate-100">Chức năng</h3>
-              <p>{info.function}</p>
-            </section>
-            <section>
-              <h3 className="font-semibold text-slate-100">Bảo vệ khỏi</h3>
-              <ul className="list-disc pl-5">
-                {info.protectsFrom.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </section>
-            <section>
-              <h3 className="font-semibold text-slate-100">Cách dùng đúng</h3>
-              <ul className="list-disc pl-5">
-                {info.howTo.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </section>
-            {note && (
-              <section className="rounded-lg border-2 border-amber-500/70 bg-amber-50 p-2 text-slate-900">
-                <h3 className="font-semibold">Trong bài này:</h3>
-                <p>{note}</p>
-              </section>
-            )}
-            <section className="rounded-lg border border-slate-700 p-2">
-              <h3 className="font-semibold text-slate-100">Trong ứng dụng</h3>
-              <p>{info.inApp}</p>
-            </section>
-          </div>
+          <PpeInfoBody item={item} />
         </ModalShell>
       )}
     </>
+  );
+}
+
+/** Nội dung giải thích một mục bảo hộ (dùng cả trong hộp "Dụng cụ & trang bị – chú thích") */
+export function PpeInfoBody({ item }: { item: PpeItem }) {
+  const note = useLabStore((s) => s.plugin.ppeNotes?.[item]);
+  const info = PPE_INFO[item];
+  return (
+    <div className="space-y-3 text-sm text-slate-200">
+      <section>
+        <h3 className="font-semibold text-slate-100">Chức năng</h3>
+        <p>{info.function}</p>
+      </section>
+      <section>
+        <h3 className="font-semibold text-slate-100">Bảo vệ khỏi</h3>
+        <ul className="list-disc pl-5">
+          {info.protectsFrom.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h3 className="font-semibold text-slate-100">Cách dùng đúng</h3>
+        <ul className="list-disc pl-5">
+          {info.howTo.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </section>
+      {note && (
+        <section className="rounded-lg border-2 border-amber-500/70 bg-amber-50 p-2 text-slate-900">
+          <h3 className="font-semibold">Trong bài này:</h3>
+          <p>{note}</p>
+        </section>
+      )}
+      <section className="rounded-lg border border-slate-700 p-2">
+        <h3 className="font-semibold text-slate-100">Trong ứng dụng</h3>
+        <p>{info.inApp}</p>
+      </section>
+    </div>
   );
 }

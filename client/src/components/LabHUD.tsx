@@ -8,7 +8,7 @@
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
+import { Bot, BookOpen, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { currentAccountId, useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
@@ -17,6 +17,7 @@ import { createGuard } from '../utils/debounceGuard';
 import { absError, mean } from '../engines/statistics';
 import { fmtVi } from '../services/appServices';
 import { EquipmentNotesPanel } from './EquipmentNotesPanel';
+import { EquipmentNotesDialog, useHasEquipmentNotes } from './EquipmentNotesDialog';
 import { InsightPanel, Mc964Console, OxidationTool, ParamControls, PrincipleBox, ResumeCard, SummaryPanel } from './LessonPanels';
 import { ManualRowForm, TrialTable } from './TrialTable';
 import { SandboxPanel } from './SandboxPanel';
@@ -220,6 +221,8 @@ export function LabHUD() {
   const params = useLabStore((s) => s.params);
   const [tab, setTab] = useState<Tab>('steps');
   const [quizOpen, setQuizOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const hasNotes = useHasEquipmentNotes();
   const savedAt = useLabStore((s) => s.lastSavedAt);
   const st = useLabStore.getState;
   const stepIdx = Math.min(plugin.steps.length, plugin.steps.findIndex((s) => !completed.includes(s.id)) === -1 ? plugin.steps.length : plugin.steps.findIndex((s) => !completed.includes(s.id)));
@@ -401,12 +404,22 @@ export function LabHUD() {
             <span className="shrink-0 text-xs text-lab-400">Đổi bài</span>
           </button>
           <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Tủ dụng cụ – Tự do thí nghiệm" title="Tủ dụng cụ: tự lấy dụng cụ ra làm thử (không tính vào bài nộp)">
-            <Boxes size={17} /> <span className="hidden text-xs sm:inline">Tủ dụng cụ</span>
+            <Boxes size={17} aria-hidden="true" />
           </button>
+          {hasNotes && (
+            <button className="btn min-h-[44px] min-w-[44px] shrink-0 px-2.5 sm:hidden" onClick={() => setNotesOpen(true)} aria-label="Chú thích dụng cụ" title="Chú thích dụng cụ" aria-haspopup="dialog" data-testid="equipment-notes-button-icon">
+              <BookOpen size={17} aria-hidden="true" />
+            </button>
+          )}
           <button className="btn min-h-[44px] px-2" onClick={() => st().setHudCollapsed(true)} aria-label="Thu gọn bảng điều khiển" title="Thu gọn bảng để xem cảnh 3D rộng hơn">
             <PanelRightClose size={17} />
           </button>
         </div>
+        {hasNotes && (
+          <button className="btn hidden min-h-[44px] w-full items-center justify-center gap-2 border-lab-500 text-sm font-semibold sm:flex" onClick={() => setNotesOpen(true)} aria-label="Chú thích dụng cụ" title="Chú thích dụng cụ: chức năng, tác dụng, lưu ý của dụng cụ và đồ bảo hộ" aria-haspopup="dialog" data-testid="equipment-notes-button">
+            <BookOpen size={17} aria-hidden="true" /> Chú thích dụng cụ
+          </button>
+        )}
         <div className="grid grid-cols-3 gap-1" role="tablist">
           {(
             [
@@ -444,6 +457,7 @@ export function LabHUD() {
             </ModalShell>,
             document.body
           )}
+        {notesOpen && createPortal(<EquipmentNotesDialog onClose={() => setNotesOpen(false)} />, document.body)}
         {tab === 'steps' ? (
           <>
 
@@ -516,6 +530,8 @@ export function LabHUD() {
               )}
             </section>
 
+            <EquipmentNotesPanel key={plugin.id} />
+
             {tuning && currentStep?.action !== 'adjust' && (
               <section className="space-y-2 rounded-lg border border-slate-700 p-2" aria-label="Thông số">
                 {plugin.tools?.includes('mc964') && <Mc964Console />}
@@ -540,7 +556,6 @@ export function LabHUD() {
                 </p>
               </div>
             </More>
-            <EquipmentNotesPanel />
             {plugin.tools?.includes('oxidation') && (
               <More title="Tính số oxi hóa">
                 <OxidationTool />

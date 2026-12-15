@@ -74,6 +74,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   remoteUpdateUrl: APP_CONFIG.remoteUpdateUrl,
   showOnboarding: true,
   showTrail: true,
+  showEquipNoteOnTouch: true,
   theme: 'light'
 };
 

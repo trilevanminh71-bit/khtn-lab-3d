@@ -102,15 +102,15 @@ export const fluidDragLiftPlugin: LabPluginDef = {
     goggles: 'Khi thả và vớt vật, dầu ăn hoặc glycerol có thể bắn lên mắt gây cay xót, khó rửa sạch; ống thủy tinh cao 1 m nếu đổ vỡ có thể văng mảnh thủy tinh.'
   },
   equipmentNotes: [
-    { name: 'Ống thủy tinh cao (chứa 1 m chất lỏng)', role: 'Chứa chất lỏng để vật rơi bên trong; thủy tinh trong suốt nên quan sát được vật rơi.', purpose: 'Cho quãng đường đủ dài để vật đạt tốc độ giới hạn và rơi đều.', caution: 'Kẹp chắc vào giá, không tì tay vào ống.' },
+    { name: 'Ống thủy tinh cao (chứa 1 m chất lỏng)', trigger: 'tube', role: 'Chứa chất lỏng để vật rơi bên trong; thủy tinh trong suốt nên quan sát được vật rơi.', purpose: 'Cho quãng đường đủ dài để vật đạt tốc độ giới hạn và rơi đều.', caution: 'Kẹp chắc vào giá, không tì tay vào ống.' },
     { name: 'Giá đỡ và kẹp', role: 'Giữ ống thẳng đứng và chắc chắn.', purpose: 'Ống không đổ vỡ, vật rơi thẳng và không chạm thành ống.' },
-    { name: 'Thước và 3 vạch A, B, C', role: 'Đánh dấu hai đoạn bằng nhau AB = BC = s.', purpose: 'Đo thời gian từng đoạn; t_AB ≈ t_BC chứng tỏ vật đã rơi đều.', caution: 'Đặt vạch A đủ xa mặt thoáng để vật đã ổn định trước khi đo.' },
-    { name: 'Đồng hồ bấm giây', role: 'Đo thời gian với độ chia 0,01 s.', purpose: 'Đo t_AB và t_BC để tính v = 2s/(t_AB + t_BC).', caution: 'Sai số phản xạ của người bấm khoảng 0,1 đến 0,2 s, vì vậy đo lặp lại ít nhất 3 lần.' },
-    { name: 'Lực kế lò xo (0–5 N)', role: 'Đo lực theo độ giãn của lò xo.', purpose: 'Đo P trong không khí và P′ khi nhúng chìm, từ đó tính lực nâng F = P − P′.', caution: 'Hiệu chỉnh về 0 trước khi đo, đọc số khi quả nặng đứng yên.' },
+    { name: 'Thước và 3 vạch A, B, C', trigger: 'mark-a,mark-b,mark-c', role: 'Đánh dấu hai đoạn bằng nhau AB = BC = s.', purpose: 'Đo thời gian từng đoạn; t_AB ≈ t_BC chứng tỏ vật đã rơi đều.', caution: 'Đặt vạch A đủ xa mặt thoáng để vật đã ổn định trước khi đo.' },
+    { name: 'Đồng hồ bấm giây', trigger: 'stopwatch', role: 'Đo thời gian với độ chia 0,01 s.', purpose: 'Đo t_AB và t_BC để tính v = 2s/(t_AB + t_BC).', caution: 'Sai số phản xạ của người bấm khoảng 0,1 đến 0,2 s, vì vậy đo lặp lại ít nhất 3 lần.' },
+    { name: 'Lực kế lò xo (0–5 N)', trigger: 'dynamometer', role: 'Đo lực theo độ giãn của lò xo.', purpose: 'Đo P trong không khí và P′ khi nhúng chìm, từ đó tính lực nâng F = P − P′.', caution: 'Hiệu chỉnh về 0 trước khi đo, đọc số khi quả nặng đứng yên.' },
     { name: 'Quả nặng 20 / 50 / 100 cm³', role: 'Vật có thể tích đã biết trước.', purpose: 'So sánh lực nâng đo được với ρgV.', caution: 'Nhúng chìm hoàn toàn, không để chạm đáy hoặc thành cốc.' },
-    { name: 'Cốc đựng chất lỏng', role: 'Chứa chất lỏng để nhúng quả nặng vào.', purpose: 'Cho quả nặng chìm hẳn khi đo P′ bằng lực kế.' },
+    { name: 'Cốc đựng chất lỏng', trigger: 'beaker', role: 'Chứa chất lỏng để nhúng quả nặng vào.', purpose: 'Cho quả nặng chìm hẳn khi đo P′ bằng lực kế.' },
     { name: 'Chất lỏng: nước, dầu ăn, glycerol', role: 'Các môi trường có độ nhớt khác nhau.', purpose: 'So sánh lực cản: glycerol nhớt nhất nên vật rơi trong glycerol chậm nhất.', caution: 'Dầu và glycerol rơi ra sàn rất trơn, lau ngay.' },
-    { name: 'Vật thả: bi cầu / khối thuôn / đĩa dẹt (thép, nhôm, nhựa cứng)', role: 'Vật chuyển động trong chất lưu.', purpose: 'Thấy lực cản phụ thuộc hình dạng, tiết diện và vật liệu; khối thuôn rơi nhanh nhất (vì vậy tàu ngầm và xe đua có dạng thuôn).', caution: 'Dùng kẹp hoặc nam châm để vớt vật, không thò tay vào ống.' }
+    { name: 'Vật thả: bi cầu / khối thuôn / đĩa dẹt (thép, nhôm, nhựa cứng)', trigger: 'ball', role: 'Vật chuyển động trong chất lưu.', purpose: 'Thấy lực cản phụ thuộc hình dạng, tiết diện và vật liệu; khối thuôn rơi nhanh nhất (vì vậy tàu ngầm và xe đua có dạng thuôn).', caution: 'Dùng kẹp hoặc nam châm để vớt vật, không thò tay vào ống.' }
   ],
   chemicals: [],
   incidents: [],

@@ -1,30 +1,51 @@
 /**
  * components/EquipmentNotesPanel.tsx — Mục thu gọn "Dụng cụ & trang bị (chú thích)" trong bảng bài học.
  * a) Đồ bảo hộ bài yêu cầu: một dòng chức năng + nút giải thích; b) Dụng cụ: chức năng, tác dụng, lưu ý
- * (nguồn: plugin.equipmentNotes, nếu thiếu thì tủ dụng cụ equipmentCatalog). Mặc định thu gọn.
+ * (nguồn: plugin.equipmentNotes, nếu thiếu thì tủ dụng cụ equipmentCatalog).
+ * Mặc định MỞ lần đầu mở bài; trạng thái thu gọn nhớ theo từng bài (localStorage atomix_equipnotes_open:<idBài>).
+ * Dùng với key={plugin.id} để đổi bài thì đọc lại trạng thái.
  */
 import { useState } from 'react';
-import { ChevronDown, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { BookOpen, ChevronDown, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { PPE_INFO } from '../data/ppeInfo';
 import { equipmentLinesFor } from '../data/equipmentNotes';
 import { useLabStore } from '../store/useLabStore';
 import { PpeInfoButton } from './PpeInfoButton';
 
+const OPEN_KEY = 'atomix_equipnotes_open:';
+
+function readOpen(pluginId: string): boolean {
+  try {
+    return localStorage.getItem(OPEN_KEY + pluginId) !== '0';
+  } catch {
+    return true;
+  }
+}
+
 export function EquipmentNotesPanel() {
   const plugin = useLabStore((s) => s.plugin);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => readOpen(plugin.id));
+  const toggle = (): void => {
+    const next = !open;
+    setOpen(next);
+    try {
+      localStorage.setItem(OPEN_KEY + plugin.id, next ? '1' : '0');
+    } catch {
+      /* bộ nhớ bị chặn — chỉ đổi trong phiên */
+    }
+  };
   const lines = equipmentLinesFor(plugin);
   if (plugin.ppeRequired.length === 0 && lines.length === 0) return null;
   return (
-    <section className="rounded-lg border border-slate-700" data-testid="equipment-notes">
+    <section className="rounded-lg border-2 border-lab-500/70 bg-slate-900/30" data-testid="equipment-notes">
       <button
         type="button"
         className="flex min-h-[42px] w-full items-center justify-between gap-2 px-3 text-left text-sm font-semibold text-slate-200 hover:bg-slate-800"
         aria-expanded={open}
         aria-controls="equipment-notes-body"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
       >
-        Dụng cụ &amp; trang bị (chú thích)
+        <span className="flex items-center gap-1.5"><BookOpen size={16} className="text-lab-400" aria-hidden="true" />Dụng cụ &amp; trang bị (chú thích)</span>
         <ChevronDown size={16} className={`shrink-0 text-slate-400 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (

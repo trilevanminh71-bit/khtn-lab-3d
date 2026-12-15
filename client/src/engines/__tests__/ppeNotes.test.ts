@@ -7,7 +7,7 @@ import { BUILTIN_PLUGINS } from '../../plugins/pluginRegistry';
 import { validatePluginDef } from '../../plugins/pluginValidator';
 import { SOLVER_IDS } from '../solverRegistry';
 import { PPE_INFO } from '../../data/ppeInfo';
-import { equipmentLinesFor } from '../../data/equipmentNotes';
+import { equipmentLinesFor, equipmentNoteForTrigger } from '../../data/equipmentNotes';
 
 const base = BUILTIN_PLUGINS.find((p) => p.id === 'vl10-luc-can-luc-nang')!;
 const clone = (): Record<string, unknown> => JSON.parse(JSON.stringify(base)) as Record<string, unknown>;
@@ -77,5 +77,34 @@ describe('Bài 19 và danh sách dụng cụ', () => {
   it('ưu tiên equipmentNotes riêng của bài', () => {
     const custom = { ...base, equipmentNotes: [{ name: 'A', role: 'r', purpose: '' }] };
     expect(equipmentLinesFor(custom)).toEqual([{ name: 'A', role: 'r', purpose: undefined, caution: undefined, ppe: [] }]);
+  });
+});
+
+describe('trigger: chạm dụng cụ 3D → chú thích', () => {
+  it('validator chấp nhận trigger hợp lệ, từ chối sai kiểu / ký tự lạ', () => {
+    const ok = clone();
+    (ok.equipmentNotes as Array<Record<string, unknown>>)[0].trigger = 'tube';
+    expect(validatePluginDef(ok, SOLVER_IDS).ok).toBe(true);
+    const bad1 = clone();
+    (bad1.equipmentNotes as Array<Record<string, unknown>>)[0].trigger = 5;
+    expect(validatePluginDef(bad1, SOLVER_IDS).ok).toBe(false);
+    const bad2 = clone();
+    (bad2.equipmentNotes as Array<Record<string, unknown>>)[0].trigger = '<b>x</b>';
+    expect(validatePluginDef(bad2, SOLVER_IDS).ok).toBe(false);
+  });
+  it('Bài 19: tube, dynamometer, ball, stopwatch, beaker, mark-b đều tra ra đúng chú thích', () => {
+    expect(equipmentNoteForTrigger(base, 'tube')?.name).toContain('Ống thủy tinh');
+    expect(equipmentNoteForTrigger(base, 'dynamometer')?.name).toContain('Lực kế');
+    expect(equipmentNoteForTrigger(base, 'ball')?.name).toContain('Vật thả');
+    expect(equipmentNoteForTrigger(base, 'stopwatch')?.name).toBe('Đồng hồ bấm giây');
+    expect(equipmentNoteForTrigger(base, 'beaker')?.name).toContain('Cốc');
+    expect(equipmentNoteForTrigger(base, 'mark-b')?.name).toContain('vạch');
+    expect(equipmentNoteForTrigger(base, 'mark-a')?.caution).toContain('vạch A');
+  });
+  it('thẻ lạ hoặc bài không có trigger → null', () => {
+    expect(equipmentNoteForTrigger(base, 'khong-co')).toBeNull();
+    expect(equipmentNoteForTrigger(base, '')).toBeNull();
+    const kmno4 = BUILTIN_PLUGINS.find((p) => p.id === 'hh10-chuan-do-permanganate')!;
+    expect(equipmentNoteForTrigger(kmno4, 'burette')).toBeNull();
   });
 });

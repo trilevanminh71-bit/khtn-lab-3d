@@ -17,6 +17,8 @@ import { toneBench, type SceneHandle } from '../engines/sceneKit';
 import { DEFAULT_DESIGN_ASPECT, framingFactor, pulledBackPosition } from './aspectFraming';
 import { buildSandboxScene, type SandboxSceneHandle } from '../engines/sandboxSceneBuilder';
 import { equipmentById } from '../data/equipmentCatalog';
+import { equipmentNoteForTrigger, type EquipmentLine } from '../data/equipmentNotes';
+import { EquipmentNoteCard } from '../components/EquipmentNoteCard';
 import { EQUIP_DRAG_TYPE, takeOut } from '../components/SandboxPanel';
 import { getSolver } from '../engines/solverRegistry';
 import { generateHiddenParams, mulberry32, sessionSeed } from '../utils/randomizer';
@@ -31,6 +33,8 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   const ref = useRef<HTMLDivElement>(null);
   const engineRef = useRef<ThreeEngineCore | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  /** Thẻ chú thích dụng cụ vừa chạm trong cảnh 3D */
+  const [noteCard, setNoteCard] = useState<EquipmentLine | null>(null);
   /** Các thẻ đã cho cảnh 3D phản ứng (bật đèn...) khi bước được làm bằng nút bấm */
   const reactedRef = useRef(new Set<string>());
   const plugin = useLabStore((s) => s.plugin);
@@ -101,6 +105,11 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
             logAction('sandbox-touch', id);
             return;
           }
+          // Chạm dụng cụ có chú thích → hiện thẻ (không chặn việc làm bước như cũ)
+          const note = s0.settings.showEquipNoteOnTouch !== false ? equipmentNoteForTrigger(s0.plugin, tag) : null;
+          if (note) setNoteCard(note);
+          // Dụng cụ chỉ để xem chú thích (không thuộc bước nào): không báo "chưa tới dụng cụ này"
+          if (note && tag !== 'reset' && !s0.plugin.steps.some((x) => x.trigger === tag)) return;
           const r = useLabStore.getState().triggerInteraction(tag);
           useLabStore.getState().toast(r.ok ? 'success' : 'warning', r.message);
         },
@@ -149,6 +158,11 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
       engineRef.current = null;
     };
   }, [onContextLost]);
+
+  // Đổi bài / vào Tự do thí nghiệm → bỏ thẻ chú thích cũ
+  useEffect(() => {
+    setNoteCard(null);
+  }, [plugin.id, sandboxOn]);
 
   // Khung đổi kích thước (xoay máy, thu/mở bảng bên, kéo cửa sổ) → khung hình lại theo tỉ lệ mới (sau khi lõi 3D cập nhật camera)
   useEffect(() => {
@@ -343,6 +357,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
           takeOut(def, engineRef.current?.groundPoint(e.clientX, e.clientY) ?? undefined);
         }}
       />
+      {noteCard && !sandboxOn && <EquipmentNoteCard note={noteCard} onClose={() => setNoteCard(null)} />}
       {hover && (
         <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-slate-900/85 px-3 py-1 text-sm text-white shadow">
           {hover}

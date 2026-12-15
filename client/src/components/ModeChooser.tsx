@@ -2,7 +2,7 @@
  * components/ModeChooser.tsx — Màn hình mở đầu chọn chế độ:
  *  1) Thí nghiệm tự do (tủ dụng cụ, không chấm điểm) 2) Làm bài tập (24 bài chuẩn).
  * Chỉ dành cho học sinh / khách — giáo viên đăng nhập ở tab "Giáo viên" của sảnh và chỉ thấy Cổng giáo viên.
- * Hiện khi mới vào; sau đó đổi qua lại bằng nút "Phòng tự do" / "Làm bài tập" trên thanh trên cùng.
+ * Hiện khi mới vào; sau đó đổi qua lại bằng nút "Thí nghiệm tự do" / "Làm bài tập" trên thanh trên cùng.
  */
 import { Boxes, ClipboardList, FlaskConical, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
@@ -56,7 +56,7 @@ export function ModeChooser() {
           Chọn cách làm
         </h1>
         <p className="mb-4 text-center text-sm text-slate-400">
-          Đổi qua lại bất cứ lúc nào bằng nút "Phòng tự do" / "Làm bài tập" ở góc trên.
+          Đổi qua lại bất cứ lúc nào bằng nút "Thí nghiệm tự do" / "Làm bài tập" ở góc trên.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           {choices.map(({ key, Icon, title, text, run, cls }) => (

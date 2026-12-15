@@ -58,7 +58,7 @@ export function Navbar() {
     <header className="no-print flex items-center gap-1.5 border-b border-slate-800 bg-slate-950 px-2 py-1.5 sm:gap-2 sm:px-3" data-tour="navbar">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white" aria-hidden="true"><FlaskConical size={20} /></span>
       <span className="hidden text-sm font-bold md:block">{APP_CONFIG.appName}</span>
-      {/* Một nút chuyển qua lại: đang làm bài tập → sang Phòng tự do; đang ở Phòng tự do → về Làm bài tập (chọn bài đã có nút "Đổi bài" riêng) */}
+      {/* Một nút chuyển qua lại: đang làm bài tập → sang Thí nghiệm tự do; đang ở Thí nghiệm tự do → về Làm bài tập (chọn bài đã có nút "Đổi bài" riêng) */}
       {sandboxOn ? (
         <button
           className="btn min-h-[44px] px-2.5"
@@ -73,8 +73,8 @@ export function Navbar() {
           <ClipboardList size={18} aria-hidden="true" /> <span className="hidden text-xs sm:inline">Làm bài tập</span>
         </button>
       ) : (
-        <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Chuyển sang Phòng tự do" title="Sang Phòng thí nghiệm tự do: tự lấy dụng cụ ra làm thử, không chấm điểm (bài đang làm vẫn được lưu)">
-          <Boxes size={18} aria-hidden="true" /> <span className="hidden text-xs sm:inline">Phòng tự do</span>
+        <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Chuyển sang Thí nghiệm tự do" title="Sang Thí nghiệm tự do: tự lấy dụng cụ ra làm thử, không chấm điểm (bài đang làm vẫn được lưu)">
+          <Boxes size={18} aria-hidden="true" /> <span className="hidden text-xs sm:inline">Thí nghiệm tự do</span>
         </button>
       )}
       <nav className="flex min-w-0 flex-1 justify-center gap-1" aria-label="Chọn môn học" data-tour="subjects">

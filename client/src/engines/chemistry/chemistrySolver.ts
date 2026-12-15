@@ -1,16 +1,16 @@
 /**
  * engines/chemistry/chemistrySolver.ts — Công thức Hóa học 10 (SGK Kết nối tri thức).
  *
- *  1) thiosulfate-rate : Tốc độ phản ứng sodium thiosulfate + sulfuric acid (Bài 15 – Tốc độ phản ứng)
+ *  1) thiosulfate-rate : Tốc độ phản ứng sodium thiosulfate + sulfuric acid (Bài 19 – Tốc độ phản ứng)
  *        Na₂S₂O₃ + H₂SO₄ → Na₂SO₄ + S↓ + SO₂↑ + H₂O
  *        Thời gian xuất hiện vẩn đục che dấu "X": t = A / C · γ^(−(T−25)/10) (quy tắc Van't Hoff)
  *        ⇒ Kết quả: hệ số nhiệt độ Van't Hoff γ.
  *  2) h2o2-catalyst    : Phân hủy hydrogen peroxide có xúc tác MnO₂ / enzyme catalase (khoai tây)
  *        2H₂O₂ → 2H₂O + O₂↑ ; V(O₂)(t) = Vmax·(1 − e^(−k·t)), Vmax = ½·C·V·24,79 L/mol (đkc 25 °C, 1 bar)
  *        ⇒ Kết quả: nồng độ H₂O₂ ban đầu (mol/L).
- *  3) kmno4-titration  : Chuẩn độ Fe²⁺ bằng potassium permanganate trong môi trường sulfuric acid (Bài 13 – Phản ứng oxi hóa – khử)
+ *  3) kmno4-titration  : Chuẩn độ Fe²⁺ bằng potassium permanganate trong môi trường sulfuric acid (Bài 15 – Phản ứng oxi hóa – khử)
  *        5Fe²⁺ + MnO₄⁻ + 8H⁺ → 5Fe³⁺ + Mn²⁺ + 4H₂O ⇒ C(Fe²⁺) = 5·C(KMnO₄)·V(KMnO₄) / V(Fe²⁺)
- *  4) enthalpy-zn-cuso4: Biến thiên enthalpy Zn + copper(II) sulfate (Bài 14 – Năng lượng hóa học)
+ *  4) enthalpy-zn-cuso4: Biến thiên enthalpy Zn + copper(II) sulfate (Bài 17 – Biến thiên enthalpy trong các phản ứng hóa học)
  *        Zn + CuSO₄ → ZnSO₄ + Cu ; Q = m·c·ΔT ⇒ ΔrH = −Q / n (kJ/mol), Zn dư.
  */
 import type { LabSolver, SolveContext, TrialRecord } from '../../types/lab';
@@ -109,7 +109,7 @@ export const h2o2Solver: LabSolver = {
   id: 'h2o2-catalyst',
   description: 'V(O₂) = Vmax(1 − e^(−kt)); Vmax = ½·C·V·24,79 ⇒ C = 2V(O₂)/(24,79·V) khi phản ứng hoàn toàn.',
   measure(ctx) {
-    const C = h(ctx, 'C', 0.7);
+    const C = h(ctx, 'C', 0.4);
     const V = p(ctx, 'V', 10);
     const cat = p(ctx, 'catalyst', 1);
     const t = p(ctx, 'time', 120);

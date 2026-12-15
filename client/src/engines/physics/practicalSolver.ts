@@ -173,7 +173,7 @@ export const freeFall2Solver: LabSolver = {
       { label: 'ḡ', value: `${vi(gBar)} m/s²` },
       { label: 'Sai số tuyệt đối trung bình Δḡ', value: `${vi(dBar)} m/s²`, note: 'Δḡ = (Σ|gᵢ − ḡ|)/n' },
       { label: 'Kết quả', value: `g = ${vi(gBar, 2)} ± ${vi(dBar, 2)} m/s²`, status: 'ok' },
-      { label: 'So với 9,8 m/s²', value: `lệch ${vi(dev, 2)}%`, note: `So với giá trị làm tròn 10 m/s²: lệch ${vi((Math.abs(gBar - 10) / 10) * 100, 2)}%`, status: dev <= 5 ? 'ok' : 'warn' },
+      { label: 'So với 9,8 m/s²', value: `lệch ${vi(dev, 2)}%`, status: dev <= 5 ? 'ok' : 'warn' },
       { label: 'Nguồn sai số', value: 'Đặt cổng E, đọc thước, ĐCNN đồng hồ, lực cản', note: 'Cổng E thấp hơn đáy trụ thép → v₀ ≠ 0 → t ngắn lại → g tính được LỚN hơn thực; nam châm nhả chậm (từ dư) → sai số hệ thống' }
     ];
   },
@@ -354,7 +354,7 @@ export const momentumSolver: LabSolver = {
   insight(ctx) {
     return Math.round(p(ctx, 'type')) === 0
       ? [{ title: 'Va chạm mềm', tone: 'info', lines: ['Hai xe dính vào nhau: m₁v₁ + m₂v₂ = (m₁ + m₂)v′.', 'Động lượng bảo toàn, động năng giảm (chuyển thành nhiệt, biến dạng).'] }]
-      : [{ title: 'Va chạm đàn hồi', tone: 'info', lines: ['Hai xe nảy ra: m₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′.', 'm₁ < m₂: xe 1 bật ngược lại (v₁′ < 0); m₁ = m₂ và xe 2 đứng yên: xe 1 dừng, xe 2 nhận toàn bộ tốc độ.'] }];
+      : [{ title: 'Va chạm đàn hồi', tone: 'info', lines: ['Hai xe nảy ra: m₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′.', 'Khi xe 2 đứng yên: m₁ < m₂ thì xe 1 bật ngược lại (v₁′ < 0); m₁ = m₂ thì xe 1 dừng, xe 2 nhận toàn bộ tốc độ.'] }];
   }
 };
 

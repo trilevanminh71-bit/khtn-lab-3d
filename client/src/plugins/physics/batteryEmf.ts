@@ -12,7 +12,7 @@ export const batteryEmfPlugin: LabPluginDef = {
   subject: 'physics',
   title: 'Đo suất điện động và điện trở trong của pin điện hóa',
   shortTitle: '[Vật lí 11 — Mở rộng] Suất điện động & điện trở trong',
-  sgkRef: 'Chuyên đề mở rộng (tham chiếu Vật lí 11 KNTT – Bài thực hành đo suất điện động và điện trở trong của pin)',
+  sgkRef: 'Mở rộng – Vật lí 11 KNTT, Bài 26: Thực hành: Đo suất điện động và điện trở trong của pin điện hoá',
   chapter: 'Mở rộng: Dòng điện không đổi',
   grade: 10,
   durationMin: 30,

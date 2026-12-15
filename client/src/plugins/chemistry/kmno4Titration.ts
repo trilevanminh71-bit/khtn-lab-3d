@@ -11,8 +11,8 @@ export const kmno4TitrationPlugin: LabPluginDef = {
   version: 2,
   subject: 'chemistry',
   title: 'Chuẩn độ dung dịch iron(II) sulfate bằng potassium permanganate',
-  shortTitle: 'Bài 15 – Chuẩn độ KMnO₄',
-  sgkRef: 'Hóa học 10 – Bài 15: Phản ứng oxi hóa – khử và ứng dụng trong cuộc sống',
+  shortTitle: '[Hóa học 12 — Mở rộng] Chuẩn độ Fe²⁺ bằng KMnO₄',
+  sgkRef: 'Mở rộng từ Hóa học 10 – Bài 15: Phản ứng oxi hóa – khử (nội dung chuẩn độ thuộc Hóa học 12)',
   chapter: 'Chương 4. Phản ứng oxi hóa – khử',
   grade: 10,
   durationMin: 35,
@@ -73,7 +73,7 @@ export const kmno4TitrationPlugin: LabPluginDef = {
   postQuiz: [
     { id: 'p1', prompt: 'Dùng 9,80 mL KMnO₄ 0,02 M chuẩn độ 10,00 mL Fe²⁺. C(Fe²⁺) =', options: ['0,098 M', '0,0196 M', '0,49 M', '0,0039 M'], correctIndex: 0, explanation: 'C = 5·0,02·9,80/10,00 = 0,098 M.' },
     { id: 'p2', prompt: 'Điểm cuối chuẩn độ được nhận biết khi:', options: ['Dung dịch mất màu hoàn toàn', 'Xuất hiện màu hồng nhạt bền khoảng 30 giây', 'Có kết tủa trắng', 'Có khí thoát ra'], correctIndex: 1, explanation: 'Một giọt KMnO₄ dư tạo màu hồng bền.', misconceptionId: 'chem-endpoint-color' },
-    { id: 'p3', prompt: 'Số oxi hóa của Mn trong KMnO₄ và Mn²⁺ lần lượt là:', options: ['+7 và +2', '+2 và +7', '+4 và +2', '+6 và +2'], correctIndex: 0, explanation: 'Mn⁺⁷ nhận 5e thành Mn⁺².', misconceptionId: 'chem-redox-oxygen-only' }
+    { id: 'p3', prompt: 'Số oxi hóa của Mn trong KMnO₄ và Mn²⁺ lần lượt là:', options: ['+7 và +2', '+2 và +7', '+4 và +2', '+6 và +2'], correctIndex: 0, explanation: 'Mn⁺⁷ nhận 5e thành Mn⁺².', misconceptionId: 'chem-ox-number-charge' }
   ],
   meniscusSkill: true,
   conclusionPrompt: 'Ghi nồng độ Fe²⁺, xác định chất oxi hóa/chất khử và dấu hiệu điểm cuối.',

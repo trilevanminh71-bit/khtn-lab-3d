@@ -4,7 +4,7 @@
  *  2) redox-balance   (Bài 15): số oxi hóa, chất khử / chất oxi hóa, thăng bằng electron
  *  3) enthalpy-multi  (Bài 17): phản ứng tỏa nhiệt (ΔrH < 0) / thu nhiệt (ΔrH > 0), ΔrH°₂₉₈ = ΣΔfH°(sp) − ΣΔfH°(cđ)
  *  4) rate-factors    (Bài 19): v = |ΔC|/Δt theo nồng độ, nhiệt độ, áp suất, diện tích bề mặt, chất xúc tác
- *  5) halogen-id      (Bài 23): nhóm halogen và nhận biết ion halide bằng AgNO₃
+ *  5) halogen-id      (Bài 21–22): nhóm halogen và nhận biết ion halide bằng AgNO₃
  */
 import type { InsightBlock, LabSolver, SolveContext, SummaryLine, TrialRecord } from '../../types/lab';
 import { gaussian, roundTo } from '../../utils/randomizer';

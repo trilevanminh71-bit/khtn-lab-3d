@@ -8,7 +8,7 @@ import type { LabPluginDef } from '../../types/lab';
 
 export const thiosulfateRatePlugin: LabPluginDef = {
   id: 'hh10-toc-do-thiosulfate',
-  version: 1,
+  version: 2,
   subject: 'chemistry',
   title: 'Ảnh hưởng của nồng độ, nhiệt độ đến tốc độ phản ứng sodium thiosulfate với sulfuric acid',
   shortTitle: 'Bài 19 – Nồng độ, nhiệt độ',
@@ -17,19 +17,19 @@ export const thiosulfateRatePlugin: LabPluginDef = {
   grade: 10,
   durationMin: 30,
   objectives: [
-    'Tiến hành thí nghiệm "biến mất dấu X" do kết tủa lưu huỳnh.',
+    'Tiến hành thí nghiệm "biến mất dấu X" do kết tủa sulfur (S).',
     'Nhận xét ảnh hưởng của nồng độ sodium thiosulfate và nhiệt độ đến tốc độ phản ứng.',
     "Xác định hệ số nhiệt độ Van't Hoff γ."
   ],
   theory:
-    "Khi trộn dung dịch sodium thiosulfate với sulfuric acid, lưu huỳnh tạo thành làm dung dịch vẩn đục dần đến khi che khuất dấu X dưới cốc. Thời gian t càng ngắn thì tốc độ càng lớn (v ~ 1/t). Quy tắc Van't Hoff: khi nhiệt độ tăng 10 °C, tốc độ tăng γ lần (γ thường từ 2 đến 4).",
+    "Khi trộn dung dịch sodium thiosulfate với sulfuric acid, sulfur (S) tạo thành làm dung dịch vẩn đục dần đến khi che khuất dấu X dưới cốc. Thời gian t càng ngắn thì tốc độ càng lớn (v ~ 1/t). Quy tắc Van't Hoff: khi nhiệt độ tăng 10 °C, tốc độ tăng γ lần (γ thường từ 2 đến 4).",
   equation: 'Na₂S₂O₃ + H₂SO₄ → Na₂SO₄ + S↓ + SO₂↑ + H₂O',
   sceneTemplate: 'beaker',
   sceneOptions: { variant: 'beaker', reagentA: 'Na₂S₂O₃', reagentB: 'H₂SO₄ 1 M', showCross: true, showThermometer: true },
   solverId: 'thiosulfate-rate',
   params: [
     { key: 'C', label: 'Nồng độ Na₂S₂O₃', unit: 'mol/L', min: 0.02, max: 0.15, step: 0.01, default: 0.1 },
-    { key: 'T', label: 'Nhiệt độ', unit: '°C', min: 15, max: 55, step: 5, default: 25 }
+    { key: 'T', label: 'Nhiệt độ', unit: '°C', min: 15, max: 45, step: 5, default: 25 }
   ],
   hidden: [
     { key: 'A', label: 'Hằng số thời gian', unit: 's·mol/L', min: 3, max: 5, decimals: 2 },
@@ -57,12 +57,12 @@ export const thiosulfateRatePlugin: LabPluginDef = {
   incidents: [{ id: 'so2-fumes', title: 'Khí SO₂ thoát ra nhiều', message: 'Ở nhiệt độ > 50 °C, khí sulfur dioxide (mùi hắc, độc) thoát mạnh. Cần làm trong tủ hút hoặc nơi thông gió.', severity: 'warning' }],
   preQuiz: [
     { id: 'q1', prompt: 'Khi tăng nhiệt độ, tốc độ phản ứng thường:', options: ['Giảm', 'Tăng', 'Không đổi', 'Bằng 0'], correctIndex: 1, explanation: 'Nhiệt độ tăng → số va chạm hiệu quả tăng.', misconceptionId: 'chem-temp-no-effect-rate' },
-    { id: 'q2', prompt: 'Chất rắn màu vàng nhạt làm mờ dấu X là:', options: ['Na₂SO₄', 'Lưu huỳnh (S)', 'SO₂', 'H₂O'], correctIndex: 1, explanation: 'S kết tủa không tan tạo vẩn đục.' },
+    { id: 'q2', prompt: 'Chất rắn màu vàng nhạt làm mờ dấu X là:', options: ['Na₂SO₄', 'Sulfur (S)', 'SO₂', 'H₂O'], correctIndex: 1, explanation: 'S kết tủa không tan tạo vẩn đục.' },
     { id: 'q3', prompt: 'Nồng độ chất phản ứng khác với lượng chất ở điểm:', options: ['Nồng độ là lượng chất trong một đơn vị thể tích', 'Hai khái niệm giống hệt', 'Nồng độ là khối lượng', 'Nồng độ là thể tích'], correctIndex: 0, explanation: 'C = n/V.', misconceptionId: 'chem-concentration-amount' }
   ],
   postQuiz: [
     { id: 'p1', prompt: 'Ở 25 °C t = 40 s; ở 35 °C t = 16 s (cùng C). γ =', options: ['2,5', '0,4', '24', '1,6'], correctIndex: 0, explanation: 'γ = 40/16 = 2,5.' },
-    { id: 'p2', prompt: 'Giảm nồng độ Na₂S₂O₃ một nửa (giữ T) thì thời gian mất dấu X:', options: ['Giảm một nửa', 'Tăng khoảng gấp đôi', 'Không đổi', 'Bằng 0'], correctIndex: 1, explanation: 'Tốc độ tỉ lệ với nồng độ nên t tăng gấp đôi.', misconceptionId: 'chem-concentration-amount' },
+    { id: 'p2', prompt: 'Giảm nồng độ Na₂S₂O₃ một nửa (giữ T) thì thời gian mất dấu X:', options: ['Giảm một nửa', 'Tăng khoảng gấp đôi', 'Không đổi', 'Bằng 0'], correctIndex: 1, explanation: 'Tốc độ gần đúng tỉ lệ với nồng độ Na₂S₂O₃ nên t tăng khoảng gấp đôi.', misconceptionId: 'chem-concentration-amount' },
     { id: 'p3', prompt: 'Vì sao bảo quản thực phẩm trong tủ lạnh lâu hỏng hơn?', options: ['Nhiệt độ thấp làm giảm tốc độ phản ứng', 'Tủ lạnh có chất xúc tác', 'Ánh sáng tủ lạnh', 'Tủ lạnh tăng nồng độ'], correctIndex: 0, explanation: 'Nhiệt độ thấp làm chậm các phản ứng gây hỏng.', misconceptionId: 'chem-temp-no-effect-rate' }
   ],
   meniscusSkill: false,

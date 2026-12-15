@@ -1,6 +1,6 @@
 /**
  * data/misconceptionKB.ts — Kho NGỘ NHẬN KHOA HỌC phổ biến của học sinh lớp 10, phân loại theo chương SGK KNTT.
- * Mỗi ngộ nhận có: mô tả, cách khắc phục (gợi ý dạy học). Thứ tự mảng = bit trong mặt nạ QR (tối đa 30 mục).
+ * Mỗi ngộ nhận có: mô tả, cách khắc phục (gợi ý dạy học). Thứ tự mảng = bit trong mặt nạ QR (tối đa 31 mục).
  * Câu hỏi Pre/Post Quiz gắn `misconceptionId` → khi học sinh chọn sai, hệ thống ghi nhận ngộ nhận.
  */
 import type { MisconceptionDef } from '../types/lab';
@@ -34,7 +34,7 @@ export const MISCONCEPTIONS: MisconceptionDef[] = [
   { id: 'chem-ox-number-charge', subject: 'chemistry', chapter: 'Chương 4. Phản ứng oxi hóa – khử', title: 'Xác định sai số oxi hóa', description: 'Áp dụng máy móc O = −2, quên tổng số oxi hóa và trường hợp peroxide.', remedy: 'Dùng máy xác định số oxi hóa và viết phương trình tổng số oxi hóa.' },
   { id: 'chem-hf-strong', subject: 'chemistry', chapter: 'Chương 7. Nguyên tố nhóm halogen', title: 'HF là acid mạnh nhất', description: 'Nhầm tính ăn mòn thủy tinh và nhiệt độ sôi cao với độ mạnh acid.', remedy: 'So sánh dãy HX: tính acid tăng từ HF đến HI; HF sôi cao do liên kết hydrogen.' },
   { id: 'bio-active-free', subject: 'biology', chapter: 'Chương 3: Trao đổi chất qua màng', title: 'Mọi vận chuyển qua màng đều không tốn năng lượng', description: 'Không phân biệt thụ động và chủ động.', remedy: 'Quan sát mô hình bơm dùng ATP và túi nhập/xuất bào.' },
-  { id: 'bio-signal-all-cells', subject: 'biology', chapter: 'Chương 3: Trao đổi chất qua màng', title: 'Mọi tế bào đều đáp ứng với tín hiệu', description: 'Bỏ qua vai trò của thụ thể đặc hiệu.', remedy: 'So sánh tế bào có và không có thụ thể ở cùng nồng độ tín hiệu.' },
+  { id: 'bio-signal-all-cells', subject: 'biology', chapter: 'Chương 3: Trao đổi chất qua màng và truyền tin tế bào', title: 'Mọi tế bào đều đáp ứng với tín hiệu', description: 'Bỏ qua vai trò của thụ thể đặc hiệu.', remedy: 'So sánh tế bào có và không có thụ thể ở cùng nồng độ tín hiệu.' },
   { id: 'bio-cold-denature', subject: 'biology', chapter: 'Chương 4: Chuyển hóa năng lượng và enzyme', title: 'Lạnh làm enzyme biến tính', description: 'Đồng nhất tác động của nhiệt độ thấp và nhiệt độ cao.', remedy: 'Làm ấm ống nghiệm ngâm nước đá và quan sát enzyme hoạt động lại.' },
   { id: 'bio-endospore-reproduction', subject: 'biology', chapter: 'Chương 6: Sinh học vi sinh vật', title: 'Nội bào tử là hình thức sinh sản', description: 'Nhầm nội bào tử với bào tử sinh sản.', remedy: 'Nhấn mạnh một tế bào chỉ tạo một nội bào tử nên số lượng không tăng.' }
 ];

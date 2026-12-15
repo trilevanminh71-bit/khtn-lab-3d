@@ -9,7 +9,7 @@ import { quiz } from '../pluginHelpers';
 
 export const enthalpyZnCuSO4Plugin: LabPluginDef = {
   id: 'hh10-enthalpy-zn-cuso4',
-  version: 2,
+  version: 3,
   subject: 'chemistry',
   title: 'Biến thiên enthalpy: phản ứng tỏa nhiệt và thu nhiệt',
   shortTitle: 'Bài 17 – Biến thiên enthalpy',
@@ -30,7 +30,7 @@ export const enthalpyZnCuSO4Plugin: LabPluginDef = {
   solverId: 'enthalpy-multi',
   params: [
     { key: 'rxn', label: 'Quá trình', unit: '', min: 0, max: ENTHALPY_REACTIONS.length - 1, step: 1, default: 0, options: ENTHALPY_REACTIONS.map((r, i) => ({ value: i, label: r.label })) },
-    { key: 'C', label: 'Nồng độ chất phản ứng hết', unit: 'mol/L', min: 0.2, max: 1, step: 0.1, default: 0.5 },
+    { key: 'C', label: 'Nồng độ chất phản ứng hết trong hỗn hợp sau khi trộn', unit: 'mol/L', min: 0.2, max: 1, step: 0.1, default: 0.5 },
     { key: 'V', label: 'Thể tích dung dịch', unit: 'mL', min: 25, max: 100, step: 5, default: 50 }
   ],
   hidden: [{ key: 'loss', label: 'Tỉ lệ thất thoát nhiệt', unit: '', min: 0.03, max: 0.08, decimals: 3 }],
@@ -59,6 +59,7 @@ export const enthalpyZnCuSO4Plugin: LabPluginDef = {
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
   chemicals: [
     { name: 'Copper(II) sulfate', formula: 'CuSO₄', concentration: '0,2–1,0 M', hazards: ['Có hại khi nuốt', 'Độc với thủy sinh'] },
+    { name: 'Zinc (bột)', formula: 'Zn', concentration: 'Rắn, dùng dư', hazards: ['Dễ cháy khi ở dạng bột mịn'] },
     { name: 'Hydrochloric acid', formula: 'HCl', concentration: '0,2–1,0 M', hazards: ['Ăn mòn'] },
     { name: 'Sodium hydroxide', formula: 'NaOH', concentration: '0,2–1,0 M', hazards: ['Ăn mòn', 'Gây bỏng'] },
     { name: 'Ammonium nitrate', formula: 'NH₄NO₃', concentration: 'Rắn', hazards: ['Chất oxi hóa', 'Tránh xa nguồn nhiệt'] },

@@ -74,7 +74,7 @@ export const photogateSpeedPlugin: LabPluginDef = {
   postQuiz: [
     quiz('p1', 's = 50,0 cm, t̄ = 0,640 s. Tốc độ trung bình là:', ['0,78 m/s', '7,8 m/s', '0,32 m/s', '1,28 m/s'], 0, 'v̄ = 0,500/0,640 ≈ 0,78 m/s.'),
     quiz('p2', 'Bi d = 2,0 cm chắn cổng F trong 0,020 s. Tốc độ tức thời tại F:', ['0,1 m/s', '1,0 m/s', '10 m/s', '0,4 m/s'], 1, 'v = 0,020/0,020 = 1,0 m/s.', 'phy-speed-avg-instant'),
-    quiz('p3', 'Thước có ĐCNN 1 mm thì sai số dụng cụ Δs lấy bằng:', ['1 cm', '0,5 mm', '0,1 mm', '2 mm'], 1, 'Sai số dụng cụ thường lấy bằng nửa độ chia nhỏ nhất.', 'phy-error-one-trial')
+    quiz('p3', 'Thước có ĐCNN 1 mm thì sai số dụng cụ Δs lấy bằng:', ['1 cm', '0,5 mm', '0,1 mm', '2 mm'], 1, 'Sai số dụng cụ lấy bằng nửa (hoặc một) ĐCNN; ở đây chọn nửa ĐCNN = 0,5 mm.', 'phy-error-one-trial')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Viết kết quả v = v̄ ± Δv, so sánh tốc độ trung bình với tốc độ tức thời và nêu nguyên nhân sai số.',

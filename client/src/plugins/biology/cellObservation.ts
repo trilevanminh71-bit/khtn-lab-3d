@@ -7,7 +7,7 @@ import type { LabPluginDef } from '../../types/lab';
 
 export const cellObservationPlugin: LabPluginDef = {
   id: 'sh10-quan-sat-te-bao',
-  version: 1,
+  version: 2,
   subject: 'biology',
   title: 'Quan sát tế bào nhân sơ và tế bào nhân thực dưới kính hiển vi',
   shortTitle: 'Bài 9 – Quan sát tế bào',
@@ -27,11 +27,11 @@ export const cellObservationPlugin: LabPluginDef = {
   sceneOptions: { slideLabel: 'Tiêu bản', allowSpecimenSwitch: true },
   solverId: 'cell-microscope',
   params: [
-    { key: 'specimen', label: 'Mẫu (0: sữa chua · 1: vảy hành · 2: niêm mạc miệng)', unit: '', min: 0, max: 2, step: 1, default: 1 },
-    { key: 'objective', label: 'Vật kính (0: 4× · 1: 10× · 2: 40× · 3: 100×)', unit: '', min: 0, max: 3, step: 1, default: 0 },
+    { key: 'specimen', label: 'Mẫu', unit: '', min: 0, max: 2, step: 1, default: 1, options: [{ value: 0, label: 'Sữa chua' }, { value: 1, label: 'Vảy hành' }, { value: 2, label: 'Niêm mạc miệng' }] },
+    { key: 'objective', label: 'Vật kính', unit: '', min: 0, max: 3, step: 1, default: 0, options: [{ value: 0, label: '4×' }, { value: 1, label: '10×' }, { value: 2, label: '40×' }, { value: 3, label: '100×' }] },
     { key: 'eyepiece', label: 'Thị kính', unit: '×', min: 10, max: 15, step: 5, default: 10 },
     { key: 'focus', label: 'Ốc vi cấp (lấy nét)', unit: '', min: 0, max: 100, step: 1, default: 30 },
-    { key: 'oil', label: 'Dầu soi (0: không · 1: có)', unit: '', min: 0, max: 1, step: 1, default: 0 }
+    { key: 'oil', label: 'Dầu soi', unit: '', min: 0, max: 1, step: 1, default: 0, options: [{ value: 0, label: 'Không' }, { value: 1, label: 'Có' }] }
   ],
   hidden: [
     { key: 'L', label: 'Chiều dài tế bào biểu bì hành', unit: 'µm', min: 180, max: 280, decimals: 0 },

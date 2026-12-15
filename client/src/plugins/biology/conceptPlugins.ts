@@ -109,12 +109,12 @@ export const membraneTransportPlugin: LabPluginDef = {
   incidents: [{ id: 'cell-burst', title: 'Tế bào động vật bị vỡ', message: 'Môi trường quá nhược trương: tế bào động vật không có thành nên trương nước và vỡ (tan bào).', severity: 'warning' }],
   preQuiz: [
     quiz('q1', 'Trong dung dịch ưu trương, nước di chuyển:', ['Vào tế bào', 'Ra khỏi tế bào', 'Không di chuyển', 'Chất tan đi vào'], 1, 'Nước đi từ nơi thế nước cao đến nơi thế nước thấp.', 'bio-solute-moves'),
-    quiz('q2', 'Vận chuyển chủ động khác khuếch tán ở chỗ:', ['Xuôi gradient', 'Ngược gradient và tốn ATP', 'Không cần protein', 'Chỉ vận chuyển nước'], 1, 'Cần bơm protein và ATP.', 'bio-active-free'),
+    quiz('q2', 'Vận chuyển chủ động khác khuếch tán ở chỗ:', ['Xuôi gradient', 'Ngược gradient và tốn ATP', 'Không cần protein', 'Chỉ vận chuyển nước'], 1, 'Cần protein bơm (vận chuyển) và tiêu tốn ATP.', 'bio-active-free'),
     quiz('q3', 'O₂ và CO₂ qua màng chủ yếu bằng:', ['Khuếch tán đơn giản', 'Vận chuyển chủ động', 'Nhập bào', 'Xuất bào'], 0, 'Phân tử nhỏ, không phân cực.')
   ],
   postQuiz: [
     quiz('p1', 'Tế bào hồng cầu trong nước cất sẽ:', ['Co lại', 'Trương lên và có thể vỡ', 'Không đổi', 'Co nguyên sinh'], 1, 'Không có thành tế bào bảo vệ.', 'bio-cell-wall-only-plant'),
-    quiz('p2', 'Tốc độ khuếch tán tăng cường bão hòa vì:', ['Hết chất tan', 'Protein vận chuyển đã hoạt động tối đa', 'Hết ATP', 'Màng bị vỡ'], 1, 'Số protein vận chuyển có hạn.'),
+    quiz('p2', 'Ở nồng độ chất tan cao, tốc độ khuếch tán tăng cường (qua protein vận chuyển) đạt bão hòa vì:', ['Hết chất tan', 'Protein vận chuyển đã hoạt động tối đa', 'Hết ATP', 'Màng bị vỡ'], 1, 'Số protein vận chuyển có hạn.'),
     quiz('p3', 'Bạch cầu bắt vi khuẩn bằng:', ['Xuất bào', 'Thực bào (nhập bào)', 'Thẩm thấu', 'Khuếch tán'], 1, 'Màng biến dạng bao lấy vi khuẩn.', 'bio-active-free')
   ],
   meniscusSkill: false,
@@ -151,7 +151,7 @@ export const cellSignalPlugin: LabPluginDef = {
     { key: 'target', label: 'Tế bào nhận', unit: '', min: 0, max: 1, step: 1, default: 0, options: [{ value: 0, label: 'Có thụ thể' }, { value: 1, label: 'Không thụ thể' }] },
     { key: 'L', label: 'Nồng độ phân tử tín hiệu', unit: 'nM', min: 1, max: 200, step: 1, default: 20 }
   ],
-  hidden: [{ key: 'kd', label: 'Nồng độ gây 50% đáp ứng', unit: 'nM', min: 18, max: 60, decimals: 1 }],
+  hidden: [{ key: 'kd', label: 'Nồng độ gây 50% đáp ứng (Kd; mô hình gần đúng: đáp ứng tỉ lệ với số thụ thể đã liên kết tín hiệu, R = 50% khi L = Kd)', unit: 'nM', min: 18, max: 60, decimals: 1 }],
   measurements: [
     { key: 'R', label: 'Mức đáp ứng', unit: '%', decimals: 1 },
     { key: 'delay', label: 'Thời gian tới khi đáp ứng', unit: 's', decimals: 2 }
@@ -161,7 +161,7 @@ export const cellSignalPlugin: LabPluginDef = {
     { id: 'delay', title: 'Thời gian đáp ứng theo phương thức', kind: 'bar', x: 'mode', y: 'delay', xLabel: 'Phương thức', yLabel: 't (s)' }
   ],
   minTrials: 5,
-  result: { key: 'kd', label: 'Nồng độ tín hiệu gây 50% đáp ứng (Kd)', unit: 'nM', tolerancePercent: 8, decimals: 1, hint: 'Từ mỗi lần đo (tế bào có thụ thể): Kd = L·(100/R − 1), rồi lấy trung bình; hoặc đọc trên biểu đồ tại R = 50%.' },
+  result: { key: 'kd', label: 'Nồng độ tín hiệu gây 50% đáp ứng (Kd; mô hình gần đúng: R = 50% khi L = Kd)', unit: 'nM', tolerancePercent: 8, decimals: 1, hint: 'Từ mỗi lần đo (tế bào có thụ thể): Kd = L·(100/R − 1), rồi lấy trung bình; hoặc đọc trên biểu đồ tại R = 50%.' },
   steps: exploreSteps({ observe: 'Chạm vào tế bào phát tín hiệu và quan sát đường đi của phân tử tín hiệu.', click: 'sender', adjust: 'Chọn phương thức, giai đoạn, loại tế bào nhận và nồng độ.', measure: 'Chạm vào tế bào nhận (hoặc nút Đo) để ghi đáp ứng.', trigger: 'cell', record: 'Ghi ít nhất 5 lần, có lần dùng tế bào không thụ thể để đối chứng.' }),
   ppeRequired: [],
   chemicals: [],
@@ -189,8 +189,8 @@ export const enzymeConditionsPlugin: LabPluginDef = {
   subject: 'biology',
   title: 'Thực hành enzyme: ảnh hưởng của điều kiện xử lí đến protease và amylase',
   shortTitle: 'Bài 15 – Protease & amylase',
-  sgkRef: 'Sinh học 10 – Bài 15: Thực hành về enzyme',
-  chapter: 'Chương 4: Chuyển hóa năng lượng trong tế bào',
+  sgkRef: 'Sinh học 10 – Bài 15: Thực hành thí nghiệm phân tích ảnh hưởng của một số yếu tố đến hoạt tính của enzyme',
+  chapter: 'Chương 4: Chuyển hóa năng lượng và enzyme',
   grade: 10,
   durationMin: 35,
   objectives: [

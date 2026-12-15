@@ -12,7 +12,7 @@ export const enzymeAmylasePlugin: LabPluginDef = {
   subject: 'biology',
   title: 'Thí nghiệm hoạt tính enzyme (amylase): ảnh hưởng của nhiệt độ và pH',
   shortTitle: 'Bài 15 – Thí nghiệm hoạt tính enzyme (amylase)',
-  sgkRef: 'Sinh học 10 – Bài 15: Thực hành về enzyme (khảo sát nhiệt độ, pH)',
+  sgkRef: 'Sinh học 10 – Bài 15: Thực hành thí nghiệm phân tích ảnh hưởng của một số yếu tố đến hoạt tính của enzyme',
   chapter: 'Chương 4: Chuyển hóa năng lượng và enzyme',
   grade: 10,
   durationMin: 30,

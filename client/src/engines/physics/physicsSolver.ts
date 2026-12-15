@@ -4,7 +4,7 @@
  * 4 bộ giải:
  *  1) photogate-speed : Đo tốc độ tức thời bằng cổng quang điện: v = d / Δt
  *  2) free-fall       : Đo gia tốc rơi tự do: s = ½·g·t² ⇒ g = 2s / t²
- *  3) newton-second   : Định luật II Newton trên đệm khí: a = F / (M + m) ⇒ M = F/a − m, a = 2s/t²
+ *  3) newton-second   : Định luật 2 Newton trên đệm khí: a = F / (M + m) ⇒ M = F/a − m, a = 2s/t²
  *  4) battery-emf     : Suất điện động & điện trở trong của pin: U = E − I·r, I = E / (R + R₀ + r + R_A)
  *
  * Quy ước: mọi đại lượng nhập vào dùng đơn vị hiển thị trên thanh trượt (cm, g...) và được đổi sang SI bên trong.
@@ -107,7 +107,7 @@ export const freeFallSolver: LabSolver = {
 };
 
 /* ------------------------------------------------------------------ */
-/* 3) Định luật II Newton trên đệm khí                                  */
+/* 3) Định luật 2 Newton trên đệm khí                                  */
 /* ------------------------------------------------------------------ */
 /** Gia tốc xe: a = F / (M + m) (bỏ qua ma sát nhờ đệm khí) */
 export function newtonAcceleration(F: number, M: number, mAdd: number): number {

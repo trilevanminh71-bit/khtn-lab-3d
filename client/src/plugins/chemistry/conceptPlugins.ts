@@ -1,6 +1,6 @@
 /**
  * Plugin Hóa học 10 mở rộng: Bài 12 (liên kết cộng hóa trị), Bài 15 (oxi hóa – khử), Bài 19 (tốc độ phản ứng),
- * Bài 23 (nhóm halogen). Bộ giải ở engines/chemistry/conceptSolver.ts.
+ * Bài 21–22 (nhóm halogen; hydrogen halide, muối halide). Bộ giải ở engines/chemistry/conceptSolver.ts.
  */
 import type { LabPluginDef } from '../../types/lab';
 import { HALOGENS, MOLECULES } from '../../engines/chemistry/conceptSolver';
@@ -156,7 +156,7 @@ export const rateFactorsPlugin: LabPluginDef = {
     { key: 'C', label: 'Nồng độ dung dịch', unit: 'mol/L', min: 0.1, max: 1, step: 0.1, default: 0.5, showIf: { key: 'system', in: [0, 1] } },
     { key: 'T', label: 'Nhiệt độ', unit: '°C', min: 15, max: 55, step: 5, default: 25 },
     { key: 'area', label: 'Kích thước hạt CaCO₃', unit: '', min: 0, max: 2, step: 1, default: 0, options: [{ value: 0, label: 'Viên to' }, { value: 1, label: 'Viên nhỏ' }, { value: 2, label: 'Bột' }], showIf: { key: 'system', in: [0] } },
-    { key: 'cat', label: 'Chất xúc tác', unit: '', min: 0, max: 2, step: 1, default: 0, options: [{ value: 0, label: 'Không' }, { value: 1, label: 'MnO₂' }, { value: 2, label: 'Catalase' }], showIf: { key: 'system', in: [1] } },
+    { key: 'cat', label: 'Chất xúc tác', unit: '', min: 0, max: 2, step: 1, default: 0, options: [{ value: 0, label: 'Không' }, { value: 1, label: 'MnO₂' }, { value: 2, label: 'Khoai tây (catalase)' }], showIf: { key: 'system', in: [1] } },
     { key: 'P', label: 'Áp suất', unit: 'bar', min: 1, max: 5, step: 0.5, default: 1, showIf: { key: 'system', in: [2] } },
     { key: 'dt', label: 'Khoảng thời gian Δt', unit: 's', min: 10, max: 60, step: 10, default: 30 }
   ],
@@ -212,8 +212,8 @@ export const halogenPlugin: LabPluginDef = {
   version: 1,
   subject: 'chemistry',
   title: 'Nhóm halogen: xu hướng biến đổi và nhận biết ion halide',
-  shortTitle: 'Bài 23 – Nhóm halogen',
-  sgkRef: 'Hóa học 10 – Bài 23: Ôn tập chương 7',
+  shortTitle: 'Bài 21–22 – Nhóm halogen',
+  sgkRef: 'Hóa học 10 – Bài 21: Nhóm halogen; Bài 22: Hydrogen halide. Muối halide',
   chapter: 'Chương 7. Nguyên tố nhóm halogen',
   grade: 10,
   durationMin: 35,

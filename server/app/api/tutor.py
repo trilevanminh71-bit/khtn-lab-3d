@@ -1,8 +1,10 @@
 """
 api/tutor.py — Trợ lý AI Socratic: POST /api/tutor/analyze
 
-Luồng: Guardrail (chặn xin đáp án / nội dung không phù hợp) → Cache CSDL → Gemini Flash mới nhất (có dự phòng) (timeout 10 giây mỗi lần thử, kèm lịch sử hội thoại)
+Luồng: Guardrail (chặn xin đáp án / nội dung không phù hợp) → Cache CSDL → Gemini Flash mới nhất (có dự phòng; tối đa 4 cuộc gọi đồng thời, mỗi lần thử ≤ 10 giây, tổng ≤ 22 giây, kèm lịch sử hội thoại)
 → nếu không có GEMINI_API_KEY hoặc lỗi mạng: trả gợi ý Socratic offline theo môn học.
+Hạn mức (lấy mức NGHIÊM NHẤT): theo học sinh/ngày, theo IP/ngày (5× mức học sinh), toàn máy chủ/ngày (AI_GLOBAL_DAILY). Ngày tính theo giờ Việt Nam.
+Trường `reason` chỉ là "no_key" hoặc "ai_error" — chi tiết lỗi Gemini chỉ admin xem được ở GET /api/tutor/models.
 Nguyên tắc sư phạm: không đưa đáp án số; đặt câu hỏi dẫn dắt; dùng danh pháp IUPAC theo SGK 2018.
 """
 from __future__ import annotations
@@ -11,16 +13,20 @@ import asyncio
 import hashlib
 import logging
 import os
+import time
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
+from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_session
 from ..models import TutorCache, TutorUsage
 from ..schemas import TutorIn, TutorOut
+from .assignments import require_admin
 
 router = APIRouter(prefix="/api/tutor", tags=["Trợ lý AI"])
 logger = logging.getLogger("khtn-lab.tutor")
@@ -65,8 +71,14 @@ def cache_key(plugin_id: str, question: str, context: str = "", history_sig: str
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:64]
 
 
-# Tóm tắt lỗi Gemini gần nhất (không chứa khóa) — trả trong trường reason để chẩn đoán từ xa
+# Tóm tắt lỗi Gemini gần nhất (không chứa khóa) — chỉ giữ trong tiến trình, admin xem qua GET /api/tutor/models
 _last_error = {"text": ""}
+
+# Tối đa 4 cuộc gọi Gemini đồng thời (tránh một lớp 40 em làm cạn kết nối / hạn mức) và 22 giây tổng cho mọi lần thử
+GEMINI_CONCURRENCY = 4
+GEMINI_TOTAL_BUDGET_SEC = 22.0
+GEMINI_ATTEMPT_TIMEOUT_SEC = 10.0
+_gemini_sem = asyncio.Semaphore(GEMINI_CONCURRENCY)
 
 
 def gemini_configured() -> bool:
@@ -78,7 +90,8 @@ async def ask_gemini(question: str, context: str, history: list[tuple[str, str]]
     """Gọi Gemini (google-genai) kèm ngữ cảnh + lịch sử hội thoại.
     Thử lần lượt model chính (GEMINI_MODEL) rồi model dự phòng (GEMINI_FALLBACK_MODEL).
     Đặt mức suy nghĩ thấp (thinking_level=low): model mới mặc định suy nghĩ lâu, dễ quá thời gian chờ.
-    Trả None nếu chưa cấu hình khóa, thiếu thư viện, lỗi hoặc quá 10 giây mỗi lần thử."""
+    Trả None nếu chưa cấu hình khóa, thiếu thư viện, lỗi, quá 10 giây mỗi lần thử hoặc quá 22 giây tổng."""
+    deadline = time.monotonic() + GEMINI_TOTAL_BUDGET_SEC
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         return None
@@ -114,26 +127,39 @@ async def ask_gemini(question: str, context: str, history: list[tuple[str, str]]
             attempts.append((model, low_thinking))
         attempts.append((model, {}))
     errors: list[str] = []
-    for model, extra in attempts:
-        try:
-            response = await asyncio.wait_for(
-                client.aio.models.generate_content(
-                    model=model,
-                    contents=contents,
-                    config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.5, max_output_tokens=2048, **extra),
-                ),
-                timeout=10.0,
-            )
-            text = (response.text or "").strip()
-            if text:
-                _last_error["text"] = ""
-                return text
-            logger.warning("Gemini %s trả về rỗng", model)
-            errors.append(f"{model}: trả về rỗng")
-        except Exception as exc:  # pragma: no cover - phụ thuộc mạng
-            logger.warning("Gemini %s lỗi: %s", model, exc)
-            msg = str(exc).replace(api_key, "***") if api_key else str(exc)
-            errors.append(f"{model}: {type(exc).__name__}: {msg[:160]}")
+    try:
+        # Chờ suất trong semaphore cũng tính vào ngân sách thời gian
+        await asyncio.wait_for(_gemini_sem.acquire(), timeout=max(0.1, deadline - time.monotonic()))
+    except asyncio.TimeoutError:
+        _last_error["text"] = "Hàng đợi Gemini đầy (quá 22 giây chờ suất)."
+        return None
+    try:
+        for model, extra in attempts:
+            remaining = deadline - time.monotonic()
+            if remaining <= 1.0:
+                errors.append("hết ngân sách thời gian 22 giây")
+                break
+            try:
+                response = await asyncio.wait_for(
+                    client.aio.models.generate_content(
+                        model=model,
+                        contents=contents,
+                        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.5, max_output_tokens=2048, **extra),
+                    ),
+                    timeout=min(GEMINI_ATTEMPT_TIMEOUT_SEC, remaining),
+                )
+                text = (response.text or "").strip()
+                if text:
+                    _last_error["text"] = ""
+                    return text
+                logger.warning("Gemini %s trả về rỗng", model)
+                errors.append(f"{model}: trả về rỗng")
+            except Exception as exc:  # pragma: no cover - phụ thuộc mạng
+                logger.warning("Gemini %s lỗi: %s", model, exc)
+                msg = str(exc).replace(api_key, "***") if api_key else str(exc)
+                errors.append(f"{model}: {type(exc).__name__}: {msg[:160]}")
+    finally:
+        _gemini_sem.release()
     _last_error["text"] = " || ".join(errors)[:600]
     return None
 
@@ -146,18 +172,65 @@ def daily_quota() -> int:
         return 30
 
 
-async def consume_quota(session: AsyncSession, who: str) -> int:
-    """Tăng bộ đếm hôm nay; trả về số lượt còn lại. Hết lượt → HTTP 429 (client tự tạm nghỉ)."""
-    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+def global_daily_cap() -> int:
+    """Trần tổng lượt hỏi AI mỗi ngày của cả máy chủ (AI_GLOBAL_DAILY, mặc định 2000) — chặn đốt hạn mức Gemini."""
+    try:
+        return max(1, int(os.getenv("AI_GLOBAL_DAILY", "2000")))
+    except ValueError:
+        return 2000
+
+
+def _vn_tz() -> tzinfo:
+    """Múi giờ Việt Nam; thiếu cơ sở dữ liệu tzdata (Windows) thì dùng UTC+7 cố định (VN không có giờ mùa hè)."""
+    try:
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo("Asia/Ho_Chi_Minh")
+    except Exception:  # ZoneInfoNotFoundError / ImportError
+        return timezone(timedelta(hours=7))
+
+
+def quota_day() -> str:
+    """Ngày tính hạn mức theo giờ Việt Nam (đổi ngày lúc 00:00 giờ VN)."""
+    return datetime.now(_vn_tz()).strftime("%Y-%m-%d")
+
+
+async def _bump(session: AsyncSession, day: str, who: str, limit: int) -> int:
+    """Tăng bộ đếm (day, who) thêm 1; vượt `limit` → 429. Trả về số đã dùng sau khi tăng."""
     row = (await session.execute(select(TutorUsage).where(TutorUsage.day == day, TutorUsage.who == who))).scalars().first()
     if row is None:
         row = TutorUsage(day=day, who=who, count=0)
         session.add(row)
-    if row.count >= daily_quota():
+    if row.count >= limit:
         raise HTTPException(status_code=429, detail="Hôm nay em đã dùng hết lượt hỏi AI. Hẹn em ngày mai nhé!")
     row.count += 1
     await session.commit()
-    return daily_quota() - row.count
+    return row.count
+
+
+async def consume_quota(session: AsyncSession, who: str, limit: int | None = None) -> int:
+    """Tăng bộ đếm hôm nay của `who`; trả về số lượt còn lại. Hết lượt → HTTP 429 (client tự tạm nghỉ).
+    Race-safe: hai request cùng tạo dòng mới sẽ vi phạm UNIQUE(day, who) → rollback rồi thử lại 1 lần."""
+    cap = limit if limit is not None else daily_quota()
+    day = quota_day()
+    try:
+        used = await _bump(session, day, who, cap)
+    except IntegrityError:
+        await session.rollback()
+        used = await _bump(session, day, who, cap)
+    return cap - used
+
+
+async def consume_all_quotas(session: AsyncSession, student: str, ip: str) -> None:
+    """Trừ lượt ở cả 3 tầng, lấy mức nghiêm nhất: toàn máy chủ/ngày, theo IP (5× mức học sinh), theo học sinh."""
+    await consume_quota(session, "global", global_daily_cap())
+    await consume_quota(session, f"ipq:{ip}"[:80], daily_quota() * 5)
+    await consume_quota(session, student, daily_quota())
+
+
+def client_ip(request: Request) -> str:
+    """Địa chỉ IP người gọi (Render chạy với --proxy-headers nên đã là IP thật của client)."""
+    return request.client.host if request.client else "unknown"
 
 
 def requester_id(body: TutorIn, request: Request) -> str:
@@ -167,16 +240,24 @@ def requester_id(body: TutorIn, request: Request) -> str:
     code, cls = sanitize_code(body.student_code), sanitize_code(body.class_code)
     if code and cls:
         return f"hs:{cls}:{code}"[:80]
-    host = request.client.host if request.client else "unknown"
-    return f"ip:{host}"[:80]
+    return f"ip:{client_ip(request)}"[:80]
+
+
+MODELS_CACHE_TTL_SEC = 600.0
+_models_cache: dict[str, Any] = {"at": 0.0, "names": []}
 
 
 @router.get("/models")
-async def available_models() -> dict:
-    """Chẩn đoán: tên các model Gemini mà khóa của máy chủ gọi được (chỉ tên model, không lộ khóa)."""
+async def available_models(x_admin_token: str | None = Header(default=None)) -> dict:
+    """Chẩn đoán (CHỈ admin): tên các model Gemini mà khóa gọi được + lỗi Gemini gần nhất. Danh sách đệm 10 phút."""
+    require_admin(x_admin_token)
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
-        return {"ai": False, "models": []}
+        return {"ai": False, "models": [], "last_error": _last_error["text"]}
+    now = time.monotonic()
+    cached = _models_cache["names"]
+    if isinstance(cached, list) and cached and now - float(_models_cache["at"]) < MODELS_CACHE_TTL_SEC:
+        return {"ai": True, "models": cached, "last_error": _last_error["text"], "cached": True}
     try:
         from google import genai
 
@@ -187,9 +268,12 @@ async def available_models() -> dict:
             actions = getattr(m, "supported_actions", None) or []
             if "generateContent" in actions and "flash" in (m.name or ""):
                 names.append(m.name)
-        return {"ai": True, "models": names[:60]}
+        names = names[:60]
+        _models_cache["at"] = now
+        _models_cache["names"] = names
+        return {"ai": True, "models": names, "last_error": _last_error["text"]}
     except Exception as exc:  # pragma: no cover - phụ thuộc mạng
-        return {"ai": True, "error": type(exc).__name__}
+        return {"ai": True, "models": [], "error": type(exc).__name__, "last_error": _last_error["text"]}
 
 
 @router.post("/analyze", response_model=TutorOut)
@@ -198,7 +282,7 @@ async def analyze(body: TutorIn, request: Request, session: AsyncSession = Depen
     refusal = guardrail(body.question)
     if refusal:
         return TutorOut(answer=refusal, source="guardrail")
-    await consume_quota(session, requester_id(body, request))
+    await consume_all_quotas(session, requester_id(body, request), client_ip(request))
     history = [(t.role, t.text) for t in body.history]
     key = cache_key(body.plugin_id, body.question, body.context, "|".join(t for _, t in history))
     cached = await session.get(TutorCache, key)
@@ -209,7 +293,7 @@ async def analyze(body: TutorIn, request: Request, session: AsyncSession = Depen
     answer = await ask_gemini(body.question, body.context, history)
     if answer is None:
         hint = OFFLINE_HINTS.get(body.subject, OFFLINE_HINTS["physics"])
-        reason = f"ai_error | {_last_error['text']}" if gemini_configured() else "no_key"
+        reason = "ai_error" if gemini_configured() else "no_key"
         return TutorOut(answer=f"{hint}\n\n(Gợi ý offline từ máy chủ lớp)", source="offline", reason=reason)
     session.add(TutorCache(key=key, answer=answer))
     await session.commit()

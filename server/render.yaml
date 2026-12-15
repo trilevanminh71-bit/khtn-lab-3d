@@ -19,7 +19,14 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
-      # Tên miền frontend thêm (phân cách dấu phẩy). *.vercel.app đã được chấp nhận sẵn.
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3.1-flash-lite
+      # Hạn mức lượt hỏi AI: mỗi học sinh/ngày (IP được 5 lần con số này) và tổng toàn máy chủ/ngày
+      - key: AI_DAILY_QUOTA
+        value: "30"
+      - key: AI_GLOBAL_DAILY
+        value: "2000"
+      # Tên miền frontend thêm (phân cách dấu phẩy). khtn-lab-3d.vercel.app và bản preview khtn-lab-3d-*.vercel.app đã được chấp nhận sẵn.
       - key: ALLOWED_ORIGINS
         sync: false
       - key: ADMIN_TOKEN

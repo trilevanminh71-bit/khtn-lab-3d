@@ -4,6 +4,7 @@ database.py — Kết nối CSDL bất đồng bộ (SQLAlchemy 2.0 async).
 - Có biến môi trường DATABASE_URL (Neon PostgreSQL) → dùng driver asyncpg.
 - Không có, hoặc PostgreSQL không kết nối được khi khởi động → TỰ FALLBACK sang SQLite
   `sqlite+aiosqlite:///./local_lab.db` (file nằm trong thư mục server/), phù hợp mạng LAN lớp học không Internet.
+- NGOẠI LỆ: trên Render (có biến RENDER) KHÔNG fallback — ổ đĩa tạm sẽ mất dữ liệu bài nộp, nên báo lỗi và dừng ngay.
 """
 from __future__ import annotations
 
@@ -111,6 +112,9 @@ async def init_db() -> None:
             await conn.run_sync(_add_missing_columns)
     except Exception as exc:  # pragma: no cover - phụ thuộc mạng
         if database_kind() == "sqlite":
+            raise
+        if os.getenv("RENDER"):
+            logger.error("Không kết nối được PostgreSQL trên Render (%s) — KHÔNG chuyển sang SQLite (mất dữ liệu khi khởi động lại). Dừng khởi động.", exc)
             raise
         logger.warning("Không kết nối được PostgreSQL (%s) → chuyển sang SQLite cục bộ.", exc)
         await engine.dispose()

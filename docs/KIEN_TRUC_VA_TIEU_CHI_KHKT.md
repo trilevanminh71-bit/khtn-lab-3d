@@ -8,7 +8,7 @@ flowchart TB
     UI["Tầng Giao diện<br/>React + Tailwind<br/>components/*"]
     CORE["Tầng Lõi 3D<br/>ThreeEngineCore<br/>(renderer, OrbitControls, raycaster,<br/>snap, split-screen, auto-FPS)"]
     ENG["Tầng Mô phỏng<br/>*Solver.ts (công thức thuần)<br/>*SceneBuilder.ts (dựng 3D)"]
-    DATA["Tầng Dữ liệu<br/>23 plugin JSON + CMS/Wizard/Remote"]
+    DATA["Tầng Dữ liệu<br/>24 plugin JSON + CMS/Wizard/Remote"]
     STORE[("Zustand store")]
     IDB[("IndexedDB (Dexie)<br/>nháp · bài nộp · syncQueue<br/>aiCache · assets")]
     SW["Service Worker<br/>(Workbox precache)"]
@@ -53,6 +53,7 @@ sequenceDiagram
 | Bài 11 – Rơi tự do | g = 2s/t²; khảo sát được sai lệch khi cổng E đặt thấp | Gauss 0,8 ms; ĐCNN 0,001 s |
 | Bài 22 – Tổng hợp lực | Quy tắc hình bình hành; d₁/d₂ = F₂/F₁ | Gauss 0,8%; lệch lực kế ẩn ±1,5% |
 | Bài 30 – Va chạm | v = L/t; p = mv (mềm, đàn hồi) | Gauss 0,3%; hao hụt ẩn 0,4–2,2% |
+| Bài 19 – Lực cản và lực nâng (mở rộng) | P − F_A = K·3πηdv + ½CρSv² → tốc độ giới hạn; v = 2s/(t_AB + t_BC); F = P − P′ ≈ ρgV | Bấm giây Gauss 0,03 s, ĐCNN 0,01 s; lực kế ĐCNN 0,02 N; độ nhớt ẩn ±15%, hệ số hình dạng ẩn ±10% |
 | Định luật II Newton | a = F/(M+m), a = 2s/t² | Gauss 0,6% |
 | Suất điện động | U = E − I·r; hồi quy tuyến tính | Gauss 0,3–0,4% đồng hồ |
 | Thiosulfate | t = A/C·γ^(−ΔT/10) (Van't Hoff) | Gauss 2% |
@@ -69,7 +70,7 @@ sequenceDiagram
 | Enzyme | Hoạt tính dạng chuông T, pH | Gauss 3% |
 | Nguyên phân, giảm phân | Tỉ lệ = Σ phân chia / Σ tổng | Biến thiên ±12% giữa vi trường |
 
-Mọi công thức được kiểm chứng tự động bằng Vitest (`client/src/engines/__tests__`), bao gồm chạy **quy trình chuẩn của 23 bài với 3 seed khác nhau** và yêu cầu kết quả nằm trong sai số cho phép.
+Mọi công thức được kiểm chứng tự động bằng Vitest (`client/src/engines/__tests__`), bao gồm chạy **quy trình chuẩn của 24 bài với 3 seed khác nhau** và yêu cầu kết quả nằm trong sai số cho phép.
 
 ## 3. Đối chiếu tiêu chí chấm KHKT
 | Tiêu chí | Minh chứng trong sản phẩm |

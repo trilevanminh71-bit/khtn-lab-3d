@@ -15,7 +15,7 @@
 
 - Liên kết plugin ↔ công thức qua `solverId` (xem `engines/solverRegistry.ts`).
 - Liên kết plugin ↔ cảnh 3D qua `sceneTemplate`: 5 template dùng cho Wizard (`track | circuit | beaker | titration | microscope`) + template chuyên biệt (`force | airtrack | molecule | cell | membrane | signal`; `track` có `sceneOptions.rig` = `mc964` / `freefall2`).
-- 23 bài mặc định; thứ tự `BUILTIN_PLUGINS` mã hóa trong QR → chỉ thêm vào cuối; bài tự tạo bắt đầu từ `CUSTOM_INDEX_BASE = 500`. Ngộ nhận tối đa 31 mục (mặt nạ bit), chỉ thêm cuối.
+- 24 bài mặc định; thứ tự `BUILTIN_PLUGINS` mã hóa trong QR → chỉ thêm vào cuối; bài tự tạo bắt đầu từ `CUSTOM_INDEX_BASE = 500`. Ngộ nhận tối đa 31 mục (mặt nạ bit), chỉ thêm cuối.
 - Bảng số liệu/biểu đồ/phiếu in dùng chung `utils/trialTable.ts`, `components/TrialTable.tsx`, `DataChart.tsx`, `WorksheetModal.tsx`. Đổi thông số bài → tăng `version` (nháp cũ bị bỏ qua).
 - Dữ liệu tách theo tài khoản học sinh (`utils/accountKey.ts`, mã `lớp-mãHS`, khách = `khach`): nháp IndexedDB bảng `accountDrafts` (Dexie v2, khóa `tàiKhoản::pluginId`; v1 `drafts` dùng chung đã chuyển cho tài khoản đang đăng nhập lúc nâng cấp), quy trình 5 bước `atomix_process:<tk>:<bài>`, kịch bản Thí nghiệm tự do `atomix_sandbox_scenarios:<tk>`.
 - Vai trò: sảnh có tab Học sinh / Giáo viên; hồ sơ giáo viên → `TeacherApp` (chỉ Cổng giáo viên, không Phòng Lab), cũng mở được ở `/giao-vien`. Phiên PIN 30 phút giữ trong sessionStorage (`atomix_pin_until`).

@@ -1,6 +1,6 @@
 /**
  * plugins/pluginRegistry.ts — Nạp động danh mục bài thí nghiệm.
- *  - 23 bài mặc định (Vật lí, Hóa học, Sinh học 10) đóng gói sẵn → luôn chạy offline.
+ *  - 24 bài mặc định (Vật lí, Hóa học, Sinh học 10) đóng gói sẵn → luôn chạy offline.
  *  - Bài tùy biến từ IndexedDB (CMS sửa đề, No-Code Wizard, gói Remote JSON) → ghi đè bài mặc định cùng id.
  *  - 5 template khởi tạo cho No-Code Wizard.
  * Thứ tự BUILTIN_PLUGINS KHÔNG ĐƯỢC ĐỔI vì chỉ số được mã hóa trong mã QR nộp bài.
@@ -21,6 +21,7 @@ import { plasmolysisPlugin } from './biology/plasmolysis';
 import { enzymeAmylasePlugin } from './biology/enzymeAmylase';
 import { mitosisIndexPlugin } from './biology/mitosisIndex';
 import { forceCompositionPlugin } from './physics/forceComposition';
+import { fluidDragLiftPlugin } from './physics/fluidDragLift';
 import { momentumCollisionPlugin } from './physics/momentumCollision';
 import { covalentBondPlugin, halogenPlugin, rateFactorsPlugin, redoxBalancePlugin } from './chemistry/conceptPlugins';
 import { cellSignalPlugin, enzymeConditionsPlugin, membraneTransportPlugin, microbeGrowthPlugin, prokaryotePlugin } from './biology/conceptPlugins';
@@ -49,7 +50,9 @@ export const BUILTIN_PLUGINS: LabPluginDef[] = [
   membraneTransportPlugin,
   cellSignalPlugin,
   enzymeConditionsPlugin,
-  microbeGrowthPlugin
+  microbeGrowthPlugin,
+  // #24 — Bài mở rộng Vật lí 10 KNTT, Bài 19: Lực cản và lực nâng
+  fluidDragLiftPlugin
 ];
 
 /** Chỉ số QR bắt đầu của bài tự tạo — tách hẳn khỏi bài mặc định để thêm bài mới không làm lệch mã */

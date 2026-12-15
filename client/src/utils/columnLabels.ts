@@ -34,6 +34,7 @@ const COLUMN_LABELS: Record<string, string> = {
   angle: 'Góc nghiêng',
   alpha: 'Góc α',
   type: 'Loại va chạm',
+  x1: 'Vạch A cách mặt thoáng',
   // Dùng chung Hóa học – Sinh học
   time: 'Thời gian',
   // Hóa học

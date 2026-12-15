@@ -1,6 +1,6 @@
 /**
  * components/ModeChooser.tsx — Màn hình mở đầu chọn chế độ:
- *  1) Thí nghiệm tự do (tủ dụng cụ, không chấm điểm) 2) Làm bài tập (23 bài chuẩn).
+ *  1) Thí nghiệm tự do (tủ dụng cụ, không chấm điểm) 2) Làm bài tập (24 bài chuẩn).
  * Chỉ dành cho học sinh / khách — giáo viên đăng nhập ở tab "Giáo viên" của sảnh và chỉ thấy Cổng giáo viên.
  * Mở lại bất cứ lúc nào bằng nút "Chế độ" trên thanh trên cùng.
  */
@@ -24,7 +24,7 @@ export function ModeChooser() {
       key: 'lesson',
       Icon: ClipboardList,
       title: 'Làm bài tập',
-      text: '23 bài thí nghiệm chuẩn SGK: làm theo bước, đo số liệu, viết kết luận và nộp bài.',
+      text: '24 bài thí nghiệm chuẩn SGK: làm theo bước, đo số liệu, viết kết luận và nộp bài.',
       run: () => {
         st().setSandbox(false);
         // Làm bài tập bắt buộc có họ tên + lớp (để tự điền Phiếu báo cáo A4)

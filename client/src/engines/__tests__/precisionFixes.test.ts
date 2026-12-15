@@ -1,5 +1,5 @@
 /**
- * Kiểm thử các sửa độ chính xác của bài học (rà soát 23 bài):
+ * Kiểm thử các sửa độ chính xác của bài học (rà soát 23 bài; bài #24 Lực cản và lực nâng kiểm thử ở fluidDragLift.test.ts):
  *  1) enzyme amylase: làm theo gợi ý (đo mịn quanh cực tiểu) đạt ≥ 97% trong dung sai;
  *  2) rate-factors: ΔC không còn làm tròn thô khi nồng độ/Δt nhỏ;
  *  3) chuẩn độ KMnO₄: thiếu acid → lần đo không hợp lệ;

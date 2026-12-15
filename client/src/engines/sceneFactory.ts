@@ -12,6 +12,7 @@ import { buildMicroscopeScene } from './biology/biologySceneBuilder';
 import { buildCellScene, buildMembraneScene, buildSignalScene } from './biology/cellSceneBuilder';
 import { buildMoleculeScene } from './chemistry/moleculeSceneBuilder';
 import { buildAirtrackScene, buildForceScene, buildFreeFall2Scene, buildMc964Scene } from './physics/practicalSceneBuilder';
+import { buildFluidTubeScene } from './physics/fluidSceneBuilder';
 import { getAsset } from '../offline/db';
 
 /** Bàn thí nghiệm trống — hiện khi học sinh chưa chọn bài (không có dụng cụ, không hoạt cảnh) */
@@ -37,7 +38,8 @@ export function buildEmptyBenchScene(): SceneHandle {
 export function designAspectOf(plugin: Pick<LabPluginDef, 'sceneTemplate' | 'sceneOptions'>): number {
   switch (plugin.sceneTemplate) {
     case 'track':
-      return plugin.sceneOptions.rig === 'freefall2' ? 1.2 : 1.6;
+      // Cảnh thẳng đứng (rơi tự do, ống chất lỏng Bài 19) cần khung hẹp hơn máng nằm ngang
+      return plugin.sceneOptions.rig === 'freefall2' || plugin.sceneOptions.rig === 'fluidtube' ? 1.2 : 1.6;
     case 'airtrack':
     case 'circuit':
       return 1.5;
@@ -51,6 +53,8 @@ export function buildSceneForPlugin(plugin: LabPluginDef): SceneHandle {
     case 'track':
       if (plugin.sceneOptions.rig === 'mc964') return buildMc964Scene(plugin.sceneOptions);
       if (plugin.sceneOptions.rig === 'freefall2') return buildFreeFall2Scene();
+      // Bài mở rộng Lực cản và lực nâng: ống chất lỏng + lực kế
+      if (plugin.sceneOptions.rig === 'fluidtube') return buildFluidTubeScene();
       return buildTrackScene(plugin.sceneOptions);
     case 'circuit':
       return buildCircuitScene(plugin.sceneOptions);

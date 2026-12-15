@@ -11,7 +11,7 @@ Chuẩn SGK *Kết nối tri thức với cuộc sống* — Chương trình GDP
 | Máy yếu, trường thiếu thiết bị, vùng không Internet | Three.js thuần, mô hình dựng bằng code (0 KB file 3D), tự hạ chất lượng khi FPS < 28, bản USB offline, nộp bài bằng mã QR |
 | Cập nhật nội dung không cần code | CMS sửa đề, No-Code Wizard tạo bài mới 4 bước, tải ảnh tiêu bản / mô hình .glb, gói cập nhật JSON từ GitHub/Drive |
 
-## 23 bài học thực hành
+## 24 bài học thực hành
 
 | Vật lí 10 | Hóa học 10 | Sinh học 10 |
 |---|---|---|
@@ -21,7 +21,7 @@ Chuẩn SGK *Kết nối tri thức với cuộc sống* — Chương trình GDP
 | Bài 22 – Tổng hợp lực | Bài 17 – Biến thiên enthalpy (tỏa/thu nhiệt) | Bài 11 – Co và phản co nguyên sinh |
 | Bài 30 – Động lượng, va chạm | Bài 19 – Nồng độ, nhiệt độ (thiosulfate) | Bài 12 – Truyền tin tế bào |
 | Suất điện động, điện trở trong (mở rộng) | Bài 19 – Chất xúc tác (H₂O₂) | Bài 15 – Amylase: nhiệt độ, pH |
-| | Bài 19 – Các yếu tố ảnh hưởng tốc độ | Bài 15 – Protease & amylase: 4 điều kiện |
+| Bài 19 – Lực cản và lực nâng (mở rộng) | Bài 19 – Các yếu tố ảnh hưởng tốc độ | Bài 15 – Protease & amylase: 4 điều kiện |
 | | Bài 23 – Nhóm halogen | Bài 18 – Tiêu bản nguyên phân, giảm phân |
 | | | Bài 21 – Sinh trưởng vi sinh vật |
 
@@ -72,7 +72,7 @@ cd client && npm install && npx tsc --noEmit && npm run test && npm run build
 python -m py_compile server/app/main.py server/app/database.py server/app/models.py server/app/schemas.py server/app/api/auth.py server/app/api/assignments.py server/app/api/submissions.py server/app/api/tutor.py
 ```
 
-Vitest kiểm chứng toàn bộ công thức Lý–Hóa–Sinh, chấm điểm, mã QR, biểu thức No-Code, thống kê KHKT, PIN SHA-256, và chạy **quy trình chuẩn của cả 23 bài** để đảm bảo kết quả nằm trong sai số cho phép.
+Vitest kiểm chứng toàn bộ công thức Lý–Hóa–Sinh, chấm điểm, mã QR, biểu thức No-Code, thống kê KHKT, PIN SHA-256, và chạy **quy trình chuẩn của cả 24 bài** để đảm bảo kết quả nằm trong sai số cho phép.
 
 ## Tài liệu
 

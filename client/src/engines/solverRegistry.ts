@@ -1,6 +1,6 @@
 /**
  * engines/solverRegistry.ts — Bảng tra bộ giải theo `solverId` của plugin.
- * Bao gồm 12 bộ giải chuẩn + bộ giải "custom-formula" cho bài tạo bằng No-Code Wizard.
+ * Bao gồm các bộ giải chuẩn (Vật lí, Hóa học, Sinh học; có fluid-drag-lift của bài mở rộng Lực cản và lực nâng) + bộ giải "custom-formula" cho bài tạo bằng No-Code Wizard.
  * Thêm bài mới cần công thức riêng: viết LabSolver mới trong engines/<môn>/ rồi thêm vào ALL_SOLVERS.
  */
 import type { LabSolver, SolveContext, TrialComputation, TrialRecord } from '../types/lab';
@@ -12,6 +12,7 @@ import { chemistrySolvers } from './chemistry/chemistrySolver';
 import { evaluateFormula, FormulaError } from './formulaEvaluator';
 import { physicsSolvers } from './physics/physicsSolver';
 import { practicalPhysicsSolvers } from './physics/practicalSolver';
+import { fluidSolvers } from './physics/fluidSolver';
 import { mean } from './statistics';
 
 /** Bảng biến cho biểu thức = tham số chỉnh + thông số ẩn */
@@ -73,7 +74,7 @@ export const customFormulaSolver: LabSolver = {
 };
 
 /** Bộ giải cũ (photogate-speed, free-fall, enthalpy-zn-cuso4, mitosis-index) vẫn được giữ cho các bản sửa CMS đã lưu trước đây */
-export const ALL_SOLVERS: LabSolver[] = [...physicsSolvers, ...practicalPhysicsSolvers, ...chemistrySolvers, ...conceptChemistrySolvers, ...biologySolvers, ...conceptBiologySolvers, customFormulaSolver];
+export const ALL_SOLVERS: LabSolver[] = [...physicsSolvers, ...practicalPhysicsSolvers, ...fluidSolvers, ...chemistrySolvers, ...conceptChemistrySolvers, ...biologySolvers, ...conceptBiologySolvers, customFormulaSolver];
 
 const MAP = new Map(ALL_SOLVERS.map((s) => [s.id, s]));
 

@@ -24,7 +24,7 @@ const ROLE_TABS = [
 
 /** Vài dòng giới thiệu viết như lời người thật, không dựng thành thẻ tính năng */
 const FACTS = [
-  '23 bài thực hành Vật lí, Hóa học, Sinh học 10 theo sách Kết nối tri thức.',
+  '24 bài thực hành Vật lí, Hóa học, Sinh học 10 theo sách Kết nối tri thức.',
   'Bài có hóa chất phải đeo kính, găng tay và đọc nhãn chai trước khi làm.',
   'Làm xong in được phiếu báo cáo A4 có bảng số liệu, đồ thị và sai số.',
   'Bí chỗ nào thì hỏi trợ lý — trợ lý chỉ gợi ý bằng câu hỏi, không làm hộ.'

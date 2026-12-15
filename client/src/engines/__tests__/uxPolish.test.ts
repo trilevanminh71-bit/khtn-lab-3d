@@ -36,9 +36,9 @@ describe('Tìm bài không phân biệt dấu', () => {
 });
 
 describe('Bài mở rộng', () => {
-  it('đúng 2 bài mở rộng, tên ngắn không còn tiền tố [ … ]', () => {
+  it('đúng 3 bài mở rộng (chuẩn độ, pin điện hóa, lực cản – lực nâng), tên ngắn không còn tiền tố [ … ]', () => {
     const ext = BUILTIN_PLUGINS.filter(isExtensionLesson);
-    expect(ext.map((p) => p.id).length).toBe(2);
+    expect(ext.map((p) => p.id).length).toBe(3);
     for (const p of BUILTIN_PLUGINS) expect(p.shortTitle.startsWith('[')).toBe(false);
   });
   it('tiêu đề phiếu không ghi "10" cho bài mở rộng', () => {

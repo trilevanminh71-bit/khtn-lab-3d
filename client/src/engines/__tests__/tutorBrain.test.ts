@@ -1,6 +1,6 @@
 /**
  * Kiểm thử "bộ não" Trợ lý cục bộ: hiểu ý câu hỏi, chỉ đúng bước đang làm, nhận xét số liệu thật,
- * không lặp lại câu trả lời và KHÔNG lộ đáp án (thông số ẩn) — với cả 23 bài.
+ * không lặp lại câu trả lời và KHÔNG lộ đáp án (thông số ẩn) — với cả 24 bài.
  */
 import { describe, expect, it } from 'vitest';
 import { analyzeTrials, detectIntent, extractNumbers, processStage, publicLessonText, revealsAnswer, smartTutorReply, suggestedQuestions, type TutorSituation } from '../tutorBrain';
@@ -78,9 +78,9 @@ describe('Trợ lý cục bộ theo ngữ cảnh', () => {
     expect(suggestedQuestions(done)).toContain('Viết kết luận thế nào?');
   });
 
-  it('cả 23 bài × mọi ý định: có câu trả lời, kết thúc gợi mở, không lộ thông số ẩn', () => {
+  it('cả 24 bài × mọi ý định: có câu trả lời, kết thúc gợi mở, không lộ thông số ẩn', () => {
     const qs = ['hướng dẫn tôi', 'Công thức nào cần dùng?', 'Vì sao kết quả của em bị lệch?', 'an toàn', 'viết kết luận', 'đơn vị', 'mục tiêu', 'tại sao', 'abc xyz'];
-    expect(BUILTIN_PLUGINS.length).toBe(23);
+    expect(BUILTIN_PLUGINS.length).toBe(24);
     for (const p of BUILTIN_PLUGINS) {
       for (const [i, q] of qs.entries()) {
         const r = smartTutorReply(sit(p, { stepIndex: i % (p.steps.length + 1) }), q, i);
@@ -143,7 +143,7 @@ describe('Lưới an toàn: câu trả lời AI không được lộ đáp số'
     expect(revealsAnswer('Kết quả là 0.', 0, 5)).toBe(false);
   });
 
-  it('câu trả lời cục bộ (phương án thay thế) của cả 23 bài không tự lộ đáp số', () => {
+  it('câu trả lời cục bộ (phương án thay thế) của cả 24 bài không tự lộ đáp số', () => {
     const qs = ['hướng dẫn tôi', 'Công thức nào cần dùng?', 'tại sao', 'đơn vị'];
     for (const p of BUILTIN_PLUGINS) {
       const params: Record<string, number> = {};

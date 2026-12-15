@@ -36,7 +36,9 @@ export const MISCONCEPTIONS: MisconceptionDef[] = [
   { id: 'bio-active-free', subject: 'biology', chapter: 'Chương 3: Trao đổi chất qua màng', title: 'Mọi vận chuyển qua màng đều không tốn năng lượng', description: 'Không phân biệt thụ động và chủ động.', remedy: 'Quan sát mô hình bơm dùng ATP và túi nhập/xuất bào.' },
   { id: 'bio-signal-all-cells', subject: 'biology', chapter: 'Chương 3: Trao đổi chất qua màng và truyền tin tế bào', title: 'Mọi tế bào đều đáp ứng với tín hiệu', description: 'Bỏ qua vai trò của thụ thể đặc hiệu.', remedy: 'So sánh tế bào có và không có thụ thể ở cùng nồng độ tín hiệu.' },
   { id: 'bio-cold-denature', subject: 'biology', chapter: 'Chương 4: Chuyển hóa năng lượng và enzyme', title: 'Lạnh làm enzyme biến tính', description: 'Đồng nhất tác động của nhiệt độ thấp và nhiệt độ cao.', remedy: 'Làm ấm ống nghiệm ngâm nước đá và quan sát enzyme hoạt động lại.' },
-  { id: 'bio-endospore-reproduction', subject: 'biology', chapter: 'Chương 6: Sinh học vi sinh vật', title: 'Nội bào tử là hình thức sinh sản', description: 'Nhầm nội bào tử với bào tử sinh sản.', remedy: 'Nhấn mạnh một tế bào chỉ tạo một nội bào tử nên số lượng không tăng.' }
+  { id: 'bio-endospore-reproduction', subject: 'biology', chapter: 'Chương 6: Sinh học vi sinh vật', title: 'Nội bào tử là hình thức sinh sản', description: 'Nhầm nội bào tử với bào tử sinh sản.', remedy: 'Nhấn mạnh một tế bào chỉ tạo một nội bào tử nên số lượng không tăng.' },
+  // Mục thứ 31 (bit 30) — mặt nạ QR đã đầy, không thêm mục mới sau mục này
+  { id: 'phy-fluid-mass-only', subject: 'physics', chapter: 'Mở rộng: Chương III. Động lực học', title: 'Vật nặng hơn luôn rơi nhanh hơn trong chất lưu', description: 'Cho rằng tốc độ rơi trong chất lưu và lực nâng chỉ phụ thuộc khối lượng vật, bỏ qua hình dạng, tiết diện, thể tích vật và loại chất lưu.', remedy: 'So sánh tốc độ giới hạn của bi cầu và đĩa dẹt cùng khối lượng trong cùng chất lỏng; cân hai quả nặng cùng thể tích, khác vật liệu trong nước để thấy lực nâng bằng nhau.' }
 ];
 
 export const MISCONCEPTION_INDEX = new Map(MISCONCEPTIONS.map((m, i) => [m.id, i]));

@@ -19,6 +19,7 @@ const PROTOCOLS: Record<string, Array<Record<string, number>>> = {
   'vl10-gia-toc-roi-tu-do': [50, 60, 70, 80, 80].map((s) => ({ s, x0: 0 })),
   'vl10-tong-hop-luc': Array(4).fill({ mode: 0, F1: 3, F2: 4, alpha: 60 }),
   'vl10-dong-luong-va-cham': Array(4).fill({ type: 1, m1: 300, m2: 200, v1: 50, v2: 10 }),
+  'vl10-luc-can-luc-nang': Array(3).fill({ mode: 0, liquid: 2, material: 1, shape: 0, d: 10, x1: 10, s: 30 }),
   'hh10-lien-ket-cong-hoa-tri': [0, 2, 3, 6, 13].map((mol) => ({ mol })),
   'hh10-oxi-hoa-khu': [0, 3, 4].map((rxn) => ({ rxn, stage: 4 })),
   'hh10-cac-yeu-to-toc-do': Array(5).fill({ system: 1, C: 0.5, T: 35, cat: 1, dt: 30 }),
@@ -62,11 +63,12 @@ function runProtocol(plugin: LabPluginDef, seed: number): { est: number; truth: 
 }
 
 describe('Danh mục bài học', () => {
-  it('có 23 bài, id không trùng, thứ tự 12 bài đầu giữ nguyên (mã hóa trong QR)', () => {
-    expect(BUILTIN_PLUGINS).toHaveLength(23);
+  it('có 24 bài, id không trùng, thứ tự 12 bài đầu giữ nguyên và bài #24 nằm cuối (mã hóa trong QR)', () => {
+    expect(BUILTIN_PLUGINS).toHaveLength(24);
     const count = (s: string) => BUILTIN_PLUGINS.filter((p) => p.subject === s).length;
-    expect([count('physics'), count('chemistry'), count('biology')]).toEqual([6, 8, 9]);
-    expect(new Set(BUILTIN_PLUGINS.map((p) => p.id)).size).toBe(23);
+    expect([count('physics'), count('chemistry'), count('biology')]).toEqual([7, 8, 9]);
+    expect(new Set(BUILTIN_PLUGINS.map((p) => p.id)).size).toBe(24);
+    expect(BUILTIN_PLUGINS[23].id).toBe('vl10-luc-can-luc-nang');
     expect(BUILTIN_PLUGINS.slice(0, 12).map((p) => p.id)).toEqual([
       'vl10-toc-do-cong-quang-dien', 'vl10-gia-toc-roi-tu-do', 'vl10-dinh-luat-2-newton', 'vl10-suat-dien-dong-pin',
       'hh10-toc-do-thiosulfate', 'hh10-xuc-tac-hydrogen-peroxide', 'hh10-chuan-do-permanganate', 'hh10-enthalpy-zn-cuso4',

@@ -1,5 +1,5 @@
 /**
- * Kiểm thử Trợ lý AI dự phòng (offline): với MỖI bài trong 23 bài và 3 câu gợi ý nhanh,
+ * Kiểm thử Trợ lý AI dự phòng (offline): với MỖI bài trong 24 bài và 3 câu gợi ý nhanh,
  * gợi ý trả về phải thuộc đúng bài đó (không lấy công thức của bài khác) — lỗi báo cáo Test Web STEM #2.
  */
 import { describe, expect, it } from 'vitest';
@@ -15,8 +15,8 @@ describe('Trợ lý dự phòng theo đúng bài', () => {
     expect(r).toContain('v = s/t');
   });
 
-  it('cả 23 bài × 3 câu gợi ý nhanh đều trả về gợi ý của chính bài', () => {
-    expect(BUILTIN_PLUGINS.length).toBe(23);
+  it('cả 24 bài × 3 câu gợi ý nhanh đều trả về gợi ý của chính bài', () => {
+    expect(BUILTIN_PLUGINS.length).toBe(24);
     for (const p of BUILTIN_PLUGINS) {
       const own = OFFLINE_TUTOR_KB.filter((e) => e.pluginIds.includes(p.id));
       expect(own.length, `${p.shortTitle} chưa có gợi ý riêng`).toBeGreaterThan(0);

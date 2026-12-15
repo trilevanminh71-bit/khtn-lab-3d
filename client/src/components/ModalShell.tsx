@@ -33,6 +33,11 @@ interface StackEntry {
 const modalStack: StackEntry[] = [];
 let renderSeq = 0;
 
+/** Đang có ít nhất một ModalShell mở không (khung phụ như Trợ lý AI nhường phím Esc / Tab cho hộp này) */
+export function hasOpenModal(): boolean {
+  return modalStack.length > 0;
+}
+
 /** Hộp thoại đang ở trên cùng: ưu tiên hộp "onTop" (z-index cao hơn), sau đó hộp dựng sau cùng */
 function topEntry(): StackEntry | undefined {
   let top: StackEntry | undefined;
@@ -63,7 +68,7 @@ function unlockScroll(): void {
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
 /** Phần tử bấm/nhập được và đang hiển thị bên trong hộp thoại, theo thứ tự Tab */
-function focusablesIn(root: HTMLElement): HTMLElement[] {
+export function focusablesIn(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getClientRects().length > 0);
 }
 
@@ -148,7 +153,7 @@ export function ModalShell({ title, onClose, children, wide, footer, icon, onTop
             <X size={18} />
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto px-4 py-3">{children}</div>
+        <div className="flex-1 scroll-pt-4 overflow-y-auto px-4 py-3">{children}</div>
         {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-700 px-4 py-3">{footer}</footer>}
       </div>
     </div>

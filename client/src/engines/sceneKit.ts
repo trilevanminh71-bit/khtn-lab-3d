@@ -191,10 +191,25 @@ export function makeDisplay(width: number, height: number): { mesh: THREE.Mesh; 
 }
 
 /** Bàn thí nghiệm + sàn (dùng chung mọi cảnh) */
+/** Màu mặt bàn: sáng (giao diện sáng) / xám đá dịu mắt (giao diện tối — tránh mặt bàn trắng lóa trên nền tối) */
+export const BENCH_TOP_LIGHT = '#e5e9ee';
+export const BENCH_TOP_DARK = '#6b7686';
+
+/**
+ * Đổi màu mặt bàn theo giao diện. Đầu vào: gốc cảnh, dark = giao diện tối (không bật tương phản cao).
+ * Chỉ đổi vật có userData.isBenchTop (makeBench gắn sẵn), không đụng dụng cụ / hóa chất.
+ */
+export function toneBench(root: THREE.Object3D, dark: boolean): void {
+  root.traverse((o) => {
+    if (o.userData.isBenchTop && o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) o.material.color.set(dark ? BENCH_TOP_DARK : BENCH_TOP_LIGHT);
+  });
+}
+
 export function makeBench(width = 4, depth = 2.2): THREE.Group {
   const g = new THREE.Group();
-  const top = box(width, 0.08, depth, new THREE.MeshPhysicalMaterial({ color: '#e5e9ee', roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.4 }));
+  const top = box(width, 0.08, depth, new THREE.MeshPhysicalMaterial({ color: BENCH_TOP_LIGHT, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.4 }));
   top.position.y = -0.04;
+  top.userData.isBenchTop = true;
   g.add(top);
   // Nẹp viền nhôm quanh mặt bàn
   const trim = metalMat('#94a3b8', 0.35);

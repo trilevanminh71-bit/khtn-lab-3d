@@ -17,7 +17,8 @@ import { encodeQrPayload } from '../utils/qrSyncCodec';
 import { misconceptionsToMask, getMisconception } from '../data/misconceptionKB';
 import { pluginIndexOf } from '../plugins/pluginRegistry';
 import { currentApiUrl, fmtVi, parseViNumber } from '../services/appServices';
-import { SUBJECT_LABELS } from '../config/appConfig';
+import { sheetHeading } from '../utils/lessonMeta';
+import { ExtensionBadge } from './ExtensionBadge';
 import { createGuard } from '../utils/debounceGuard';
 import { soundEngine } from '../audio/soundEngine';
 import { vibrate } from '../utils/haptics';
@@ -84,7 +85,7 @@ export default function LabReportModal() {
 
   if (!s.postSubmitted && s.plugin.postQuiz.length > 0) {
     return (
-      <ModalShell title="Câu hỏi sau thí nghiệm" onClose={close}>
+      <ModalShell key="post-quiz" title="Câu hỏi sau thí nghiệm" onClose={close}>
         <QuizPanel phase="post" questions={s.plugin.postQuiz} onDone={() => undefined} />
       </ModalShell>
     );
@@ -175,20 +176,30 @@ export default function LabReportModal() {
     });
   };
 
+  // Lí do nút "Xác nhận nộp bài" đang khóa (một dòng ngay trên nút, không bắt học sinh đoán)
+  const likertMissing = likert.filter((x) => x === 0).length;
+  const blockReasons = [...check.blockers, ...(likertMissing > 0 ? [`Còn ${likertMissing}/5 câu khảo sát chưa chấm sao (mục 4).`] : [])];
   const fmtResult = (x: number): string => (Number.isFinite(x) ? fmtVi(x, s.plugin.result.decimals + 1) : 'chưa nhập');
 
   return (
     <ModalShell
+      key="report-sheet"
       title="Phiếu báo cáo thí nghiệm"
       onClose={close}
       wide
       footer={
         <>
+          {!done && blockReasons.length > 0 && (
+            <p className="basis-full text-right text-xs text-amber-300" role="status" id="submit-block-reason">
+              Chưa nộp được: {blockReasons[0]}
+              {blockReasons.length > 1 ? ` (và ${blockReasons.length - 1} mục khác)` : ''}
+            </p>
+          )}
           <button className="btn" onClick={() => printElement(sheetRef.current, `Phiếu báo cáo – ${s.plugin.shortTitle}`)}>
             <Printer size={16} /> In / Lưu PDF
           </button>
           {!done && (
-            <button className="btn-primary" onClick={submit} disabled={likert.some((x) => x === 0) || check.blockers.length > 0} title={check.blockers[0] ?? (likert.some((x) => x === 0) ? 'Hãy đánh giá đủ 5 câu khảo sát' : '')}>
+            <button className="btn-primary" onClick={submit} disabled={blockReasons.length > 0} title={blockReasons.join('\n')} aria-describedby={blockReasons.length > 0 ? 'submit-block-reason' : undefined}>
               <Send size={16} /> Xác nhận nộp bài
             </button>
           )}
@@ -198,8 +209,10 @@ export default function LabReportModal() {
       <div ref={sheetRef} id="print-report" className="mx-auto max-w-[210mm] space-y-3 bg-white p-4 text-slate-900 sm:p-6">
         <header className="border-b-2 border-slate-800 pb-2 text-center">
           <p className="text-xs uppercase">{s.settings.schoolName?.trim() || 'Trường: ……………………………………'}</p>
-          <h1 className="text-lg font-bold uppercase">Phiếu báo cáo thí nghiệm {SUBJECT_LABELS[s.plugin.subject]} 10</h1>
-          <p className="text-sm font-semibold">{s.plugin.title}</p>
+          <h1 className="text-lg font-bold uppercase">{sheetHeading('Phiếu báo cáo thí nghiệm', s.plugin)}</h1>
+          <p className="text-sm font-semibold">
+            {s.plugin.title} <ExtensionBadge plugin={s.plugin} className="align-middle !text-amber-700" />
+          </p>
           <p className="text-xs">{s.plugin.sgkRef}</p>
         </header>
         <section className="grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">
@@ -263,9 +276,9 @@ export default function LabReportModal() {
             </tbody>
           </table>
           <p className="mt-1 text-sm">
-            Trắc nghiệm trước: <b>{preSkipped ? 'Đã bỏ qua' : `${pre.score}/${pre.max}`}</b> → sau: <b>{postSkipped ? 'Đã bỏ qua' : `${post.score}/${post.max}`}</b>
+            Trắc nghiệm trước: <b>{preSkipped ? 'Đã bỏ qua' : `${pre.score}/${pre.max}`}</b> → sau: <b>{postSkipped ? 'Đã bỏ qua' : `${post.score}/${post.max}`}</b>{' '}
             {!preSkipped && !postSkipped && post.score > pre.score && (
-              <span className="ml-1 font-semibold">
+              <span className="ml-1.5 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-emerald-100 px-1.5 font-semibold text-emerald-800">
                 <TrendingUp size={14} className="mr-0.5 inline align-[-2px]" aria-hidden="true" />
                 Tiến bộ!
               </span>

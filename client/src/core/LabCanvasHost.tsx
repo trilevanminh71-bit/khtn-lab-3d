@@ -3,13 +3,18 @@
  *  - Đổi bài → dựng lại cảnh (giải phóng cảnh cũ), áp tài nguyên tùy biến.
  *  - Đổi trạng thái mô phỏng (visual/visualNonce) → handle.update.
  *  - Bước hiện tại → làm nổi bật dụng cụ cần thao tác.
- *  - Split-Screen, chất lượng đồ họa, Debug, Về góc nhìn chuẩn.
+ *  - Split-Screen, chất lượng đồ họa (trần = "Chất lượng 3D" trong Cài đặt, Tự động → dò theo máy), Debug, Về góc nhìn chuẩn.
  *  - Chạm/kéo thả trong 3D → store.triggerInteraction → thông báo kết quả.
+ *  - Khung hình theo tỉ lệ màn hình (core/aspectFraming.ts): khung hẹp hơn tỉ lệ thiết kế của cảnh → lùi camera "nhà" ra xa
+ *    (lúc dựng cảnh và mỗi khi đổi kích thước, nếu học sinh chưa tự xoay camera) để dụng cụ không tràn mép.
+ *  - Giao diện tối: mặt bàn dịu màu (toneBench); Thí nghiệm tự do bàn trống → gợi ý 2 dòng + liên kết hướng dẫn.
  */
 import { useEffect, useRef, useState } from 'react';
 import { ThreeEngineCore } from './ThreeEngineCore';
 import { useLabStore } from '../store/useLabStore';
-import { applyAssetOverrides, buildEmptyBenchScene, buildSceneForPlugin } from '../engines/sceneFactory';
+import { applyAssetOverrides, buildEmptyBenchScene, buildSceneForPlugin, designAspectOf } from '../engines/sceneFactory';
+import { toneBench, type SceneHandle } from '../engines/sceneKit';
+import { DEFAULT_DESIGN_ASPECT, framingFactor, pulledBackPosition } from './aspectFraming';
 import { buildSandboxScene, type SandboxSceneHandle } from '../engines/sandboxSceneBuilder';
 import { equipmentById } from '../data/equipmentCatalog';
 import { EQUIP_DRAG_TYPE, takeOut } from '../components/SandboxPanel';
@@ -18,7 +23,9 @@ import { generateHiddenParams, mulberry32, sessionSeed } from '../utils/randomiz
 import { APP_CONFIG } from '../config/appConfig';
 import { logAction } from '../utils/bugSnapshot';
 import { useIsLight } from '../utils/theme';
+import { resolveQualityLevel } from './deviceTier';
 import type { LabPluginDef } from '../types/lab';
+import type { Vector3 } from 'three';
 
 export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -48,6 +55,31 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   const sandboxItems = useLabStore((s) => s.sandboxItems);
   const wasSandbox = useRef(false);
   const sandboxHandle = useRef<SandboxSceneHandle | null>(null);
+  /** Vị trí camera thiết kế gốc + tỉ lệ thiết kế của từng cảnh (trước khi lùi theo tỉ lệ khung) */
+  const homes = useRef(new WeakMap<SceneHandle, { pos: Vector3; design: number }>());
+
+  /** Đặt vị trí "nhà" của camera cho cảnh theo tỉ lệ khung hiện tại (resetCamera / góc nhìn chuẩn đều dùng vị trí này) */
+  const fitHome = (h: SceneHandle, design = DEFAULT_DESIGN_ASPECT): void => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    let home = homes.current.get(h);
+    if (!home) {
+      home = { pos: h.cameraPosition.clone(), design };
+      homes.current.set(h, home);
+    }
+    h.cameraPosition.copy(pulledBackPosition(home.pos, h.cameraTarget, framingFactor(engine.camera.aspect, engine.camera.fov, home.design)));
+  };
+
+  /** Khung đổi kích thước: tính lại vị trí "nhà"; camera đang đứng ở nhà cũ (học sinh chưa xoay) → chuyển ngay sang nhà mới */
+  const refit = (): void => {
+    const engine = engineRef.current;
+    const h = engine?.getMainHandle();
+    if (!engine || !h) return;
+    const before = h.cameraPosition.clone();
+    fitHome(h);
+    const atHome = engine.camera.position.distanceTo(before) < 0.05 && engine.controls.target.distanceTo(h.cameraTarget) < 0.05;
+    if (atHome && before.distanceTo(h.cameraPosition) > 0.01) engine.resetCamera(true);
+  };
 
   // Khởi tạo engine một lần
   useEffect(() => {
@@ -107,7 +139,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
           onContextLost();
         }
       },
-      { quality: st.qualityLevel, autoAdaptive: st.settings.autoAdaptiveFps, minFps: APP_CONFIG.minFps, highContrast: st.settings.highContrast, light: document.documentElement.classList.contains('theme-light'), showTrail: st.settings.showTrail }
+      { quality: resolveQualityLevel(st.settings.graphicsQuality, st.settings.lowEndGraphics), startQuality: st.qualityLevel, autoAdaptive: st.settings.autoAdaptiveFps, minFps: APP_CONFIG.minFps, highContrast: st.settings.highContrast, light: document.documentElement.classList.contains('theme-light'), showTrail: st.settings.showTrail }
     );
     engineRef.current = engine;
     // Chế độ phát triển: cho phép kiểm tra engine từ DevTools
@@ -118,6 +150,22 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     };
   }, [onContextLost]);
 
+  // Khung đổi kích thước (xoay máy, thu/mở bảng bên, kéo cửa sổ) → khung hình lại theo tỉ lệ mới (sau khi lõi 3D cập nhật camera)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const obs = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(refit);
+    });
+    obs.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      obs.disconnect();
+    };
+  }, []);
+
   // Chế độ Tự do thí nghiệm: dựng bàn với dụng cụ đã chọn (giữ góc nhìn khi chỉ thêm/bớt dụng cụ)
   useEffect(() => {
     const engine = engineRef.current;
@@ -125,6 +173,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     const st = useLabStore.getState();
     const h = buildSandboxScene(sandboxItems, st.sandboxWorld, st.sandboxSel, (dt) => useLabStore.getState().sandboxAdvance(dt));
     sandboxHandle.current = h;
+    fitHome(h);
     engine.setMainScene(h, wasSandbox.current);
     wasSandbox.current = true;
   }, [sandboxOn, sandboxItems]);
@@ -149,10 +198,13 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     wasSandbox.current = false;
     // Chưa chọn bài → chỉ bàn trống
     if (!lessonPicked) {
-      engine.setMainScene(buildEmptyBenchScene());
+      const bench = buildEmptyBenchScene();
+      fitHome(bench);
+      engine.setMainScene(bench);
       return;
     }
     const handle = buildSceneForPlugin(plugin);
+    fitHome(handle, designAspectOf(plugin));
     engine.setMainScene(handle);
     reactedRef.current = new Set();
     const st = useLabStore.getState();
@@ -191,6 +243,18 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     engine.setCompareScene(h);
   }, [split, compareId, plugins]);
 
+  // Bật/tắt chia đôi màn hình: mỗi nửa hẹp lại → khung hình lại (kích thước khung chứa không đổi nên ResizeObserver không báo)
+  useEffect(() => {
+    refit();
+  }, [split, compareId]);
+
+  // Giao diện tối: mặt bàn xám dịu (không trắng lóa); dựng lại cảnh / đổi giao diện đều áp lại
+  useEffect(() => {
+    const engine = engineRef.current;
+    const dark = !light && !settings.highContrast;
+    for (const h of [engine?.getMainHandle(), engine?.getCompareHandle()]) if (h) toneBench(h.root, dark);
+  }, [light, settings.highContrast, plugin, sceneNonce, sandboxOn, sandboxItems, lessonPicked, split, compareId, plugins]);
+
   useEffect(() => {
     if (useLabStore.getState().sandboxOn) return;
     engineRef.current?.getMainHandle()?.update(visual, nonce);
@@ -199,6 +263,11 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   useEffect(() => {
     engineRef.current?.setQuality(quality);
   }, [quality]);
+
+  // Đổi "Chất lượng 3D" trong Cài đặt → đổi trần để Auto-FPS không tăng quá mức người dùng chọn (hoặc mức tự dò)
+  useEffect(() => {
+    engineRef.current?.setOptions({ quality: resolveQualityLevel(settings.graphicsQuality, settings.lowEndGraphics) });
+  }, [settings.graphicsQuality, settings.lowEndGraphics]);
 
   useEffect(() => {
     engineRef.current?.setOptions({ autoAdaptive: settings.autoAdaptiveFps, highContrast: settings.highContrast, light, showTrail: settings.showTrail });
@@ -279,13 +348,25 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
           {hover}
         </div>
       )}
+      {/* Thí nghiệm tự do, bàn trống: gợi ý ngắn (không chặn kéo thả — chỉ liên kết nhận chạm); biến mất khi có dụng cụ đầu tiên */}
+      {sandboxOn && sandboxItems.length === 0 && (
+        <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-4">
+          <div className="max-w-xs rounded-xl border border-slate-700 bg-slate-900/85 px-4 py-3 text-center text-sm text-slate-100 shadow-lg" role="note">
+            <p className="font-semibold">Bàn thí nghiệm đang trống</p>
+            <p className="mt-0.5 text-slate-300">Bấm “Ra bàn” trên một dụng cụ trong tủ, hoặc kéo thẻ thả vào đây.</p>
+            <button type="button" className="pointer-events-auto mt-1.5 min-h-[32px] text-xs font-semibold text-lab-400 underline underline-offset-2" onClick={() => useLabStore.getState().openModal('guide')}>
+              Xem hướng dẫn Thí nghiệm tự do
+            </button>
+          </div>
+        </div>
+      )}
       {split && (
         <>
           <div className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 bg-white/40" aria-hidden="true" />
-          <span className="chip pointer-events-none absolute left-2 top-2 z-10 bg-slate-900/90 text-slate-100">Bên trái: {plugin.shortTitle} (đang làm)</span>
-          <label className="absolute left-[calc(50%+0.5rem)] top-2 z-10 flex items-center gap-1 rounded-lg bg-slate-900/90 px-2 py-1 text-xs text-slate-100">
-            Bên phải (chỉ xem):
-            <select className="input w-auto py-0.5 text-xs" value={compareId ?? ''} onChange={(e) => useLabStore.getState().setSplitScreen(true, e.target.value)} aria-label="Chọn bài hiển thị bên phải">
+          <span className="chip pointer-events-none absolute left-2 top-2 z-10 block max-w-[calc(50%-1rem)] truncate bg-slate-900/90 text-slate-100" title={plugin.shortTitle}>Bên trái: {plugin.shortTitle} (đang làm)</span>
+          <label className="absolute left-[calc(50%+0.5rem)] top-2 z-10 flex max-w-[calc(50%-1rem)] flex-col items-start gap-1 rounded-lg bg-slate-900/90 px-2 py-1 text-xs text-slate-100">
+            <span className="whitespace-nowrap">Bên phải (chỉ xem):</span>
+            <select className="input w-full max-w-[14rem] truncate py-0.5 text-xs" value={compareId ?? ''} onChange={(e) => useLabStore.getState().setSplitScreen(true, e.target.value)} aria-label="Chọn bài hiển thị bên phải">
               {plugins.filter((p) => p.id !== plugin.id).map((p) => (
                 <option key={p.id} value={p.id}>{p.shortTitle}</option>
               ))}

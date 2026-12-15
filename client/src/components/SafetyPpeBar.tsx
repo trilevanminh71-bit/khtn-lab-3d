@@ -81,7 +81,7 @@ export function SafetyPpeBar() {
                 <li key={c.name} className="rounded-lg border-2 border-amber-500/60 bg-amber-50 p-3 text-slate-900">
                   <div className="flex items-baseline justify-between gap-2">
                     <b className="text-base">{c.name}</b>
-                    <span className="font-mono">{c.formula}</span>
+                    <span className="font-sans text-lg font-semibold tracking-wide">{c.formula}</span>
                   </div>
                   <div className="text-sm">Nồng độ: {c.concentration}</div>
                   <div className="mt-1 flex flex-wrap gap-1">

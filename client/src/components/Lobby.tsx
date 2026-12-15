@@ -1,12 +1,14 @@
 /**
  * components/Lobby.tsx — Tầng 1: Sảnh đăng nhập ngoài Phòng Lab (toàn màn hình, KHÔNG tải cảnh 3D → vào trang rất nhanh).
  *  - Cột trái: giới thiệu Atomix 3D bằng vài dòng ngắn, nút Sáng/Tối.
+ *    Màn hình nhỏ (dưới lg): thẻ đăng nhập lên ngay dưới tiêu đề (nút "Vào phòng thí nghiệm" không bị đẩy khỏi màn hình),
+ *    phần giới thiệu dài gom vào mục gập "Tìm hiểu thêm" phía dưới.
  *  - Cột phải: thẻ đăng nhập 2 tab Học sinh / Giáo viên (components/LoginForms.tsx), cùng một địa chỉ trang chính.
  *    Học sinh → Phòng Lab (Làm bài tập + Thí nghiệm tự do). Giáo viên (đúng PIN) → Khu vực giáo viên riêng
  *    (TeacherApp: chỉ có Cổng giáo viên, không có Phòng Lab). Trong Phòng Lab học sinh không có lối vào Cổng giáo viên.
  *  - Đã có phiên (bấm "Ra sảnh" từ trong Lab): hiện thẻ "Quay lại Phòng Lab" và "Đăng xuất".
  */
-import { Bot, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, Sun, UserRound } from 'lucide-react';
+import { Bot, ChevronDown, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { profileBadge } from '../utils/userProfile';
@@ -27,6 +29,8 @@ const FACTS = [
   'Làm xong in được phiếu báo cáo A4 có bảng số liệu, đồ thị và sai số.',
   'Bí chỗ nào thì hỏi trợ lý — trợ lý chỉ gợi ý bằng câu hỏi, không làm hộ.'
 ];
+
+const INTRO = 'Làm thí nghiệm ngay trên trình duyệt, máy yếu hay mất mạng vẫn chạy. Số liệu và phiếu báo cáo lưu theo tên từng em.';
 
 /** Trạng thái máy chủ AI: đang đánh thức (gói miễn phí ngủ khi không dùng) / sẵn sàng / ngoại tuyến */
 function ServerPill() {
@@ -68,7 +72,7 @@ export function Lobby() {
       <main className="relative mx-auto grid min-h-screen w-full max-w-[1600px] items-center gap-4 px-4 py-4 lg:grid-cols-2 lg:gap-6 lg:px-6">
         {/* Cột trái: giới thiệu */}
         <section aria-labelledby="lobby-title" className="flex flex-col justify-center lg:px-6">
-          <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="mb-3 flex items-center justify-between gap-3 lg:mb-5">
             <div className="flex items-center gap-3">
               <span
                 className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-600"
@@ -88,20 +92,21 @@ export function Lobby() {
               <span className="text-xs">{light ? 'Tối' : 'Sáng'}</span>
             </button>
           </div>
-          <h1 id="lobby-title" className="text-2xl font-bold leading-snug sm:text-3xl xl:text-5xl xl:leading-tight">
+          <h1 id="lobby-title" className="text-xl font-bold leading-snug sm:text-3xl xl:text-5xl xl:leading-tight">
             Phòng thí nghiệm ảo
             <br />
             Khoa học Tự nhiên lớp 10
           </h1>
-          <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base xl:text-lg">
-            Làm thí nghiệm ngay trên trình duyệt, máy yếu hay mất mạng vẫn chạy. Số liệu và phiếu báo cáo lưu theo tên từng em.
-          </p>
-          <ul className="mt-5 max-w-2xl list-disc space-y-1.5 pl-5 text-sm text-slate-400 marker:text-slate-600 xl:text-base">
-            {FACTS.map((fact) => (
-              <li key={fact}>{fact}</li>
-            ))}
-          </ul>
-          <LabIllustration className="mt-8 hidden w-full max-w-xl sm:block" />
+          {/* Màn hình lớn: giới thiệu đầy đủ ở cột trái (màn hình nhỏ xem trong "Tìm hiểu thêm" dưới thẻ đăng nhập) */}
+          <div className="hidden lg:block">
+            <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base xl:text-lg">{INTRO}</p>
+            <ul className="mt-5 max-w-2xl list-disc space-y-1.5 pl-5 text-sm text-slate-400 marker:text-slate-600 xl:text-base">
+              {FACTS.map((fact) => (
+                <li key={fact}>{fact}</li>
+              ))}
+            </ul>
+            <LabIllustration className="mt-8 w-full max-w-xl" />
+          </div>
         </section>
 
         {/* Cột phải: thẻ đăng nhập */}
@@ -156,6 +161,20 @@ export function Lobby() {
             </div>
           </div>
         </section>
+
+        {/* Màn hình nhỏ: giới thiệu gập lại, đặt SAU thẻ đăng nhập */}
+        <details className="group rounded-xl border border-slate-700 px-4 py-2 lg:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            Tìm hiểu thêm về phòng thí nghiệm
+            <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <p className="mt-1 text-sm text-slate-300">{INTRO}</p>
+          <ul className="mt-3 list-disc space-y-1.5 pb-2 pl-5 text-sm text-slate-400 marker:text-slate-600">
+            {FACTS.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
+          </ul>
+        </details>
       </main>
     </div>
   );

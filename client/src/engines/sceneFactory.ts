@@ -30,6 +30,22 @@ export function buildEmptyBenchScene(): SceneHandle {
   };
 }
 
+/**
+ * Tỉ lệ khung thiết kế (rộng / cao) mà góc nhìn mặc định của cảnh được canh cho vừa (xem core/aspectFraming.ts).
+ * Cảnh trải ngang dài (máng nghiêng MC964, đệm khí, mạch điện) cần khung rộng hơn → khung hẹp sẽ lùi camera sớm hơn.
+ */
+export function designAspectOf(plugin: Pick<LabPluginDef, 'sceneTemplate' | 'sceneOptions'>): number {
+  switch (plugin.sceneTemplate) {
+    case 'track':
+      return plugin.sceneOptions.rig === 'freefall2' ? 1.2 : 1.6;
+    case 'airtrack':
+    case 'circuit':
+      return 1.5;
+    default:
+      return 1.35;
+  }
+}
+
 export function buildSceneForPlugin(plugin: LabPluginDef): SceneHandle {
   switch (plugin.sceneTemplate) {
     case 'track':

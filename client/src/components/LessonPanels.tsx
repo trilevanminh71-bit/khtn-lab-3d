@@ -76,7 +76,7 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
         <History size={18} /> Làm bài
       </h3>
       <p className="mt-0.5 text-sm text-slate-200">
-        <b>{p.shortTitle}</b> · bước {Math.min(draft.completedSteps.length + 1, p.steps.length)}/{p.steps.length} · {draft.trials.length} lần đo
+        <b>{p.shortTitle}</b> · thao tác {Math.min(draft.completedSteps.length + 1, p.steps.length)}/{p.steps.length} · {draft.trials.length} lần đo
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         <button

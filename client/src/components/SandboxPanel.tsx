@@ -7,8 +7,9 @@
  *  - Bàn: chạm chọn dụng cụ → điều khiển như đồ thật, di chuyển/lắp ghép (SandboxControls).
  *  - Kiểm tra nhẹ nhàng: cặp dụng cụ không nên để gần nhau, bảo hộ còn thiếu → nhắc, KHÔNG chặn.
  *  - Không tạo số liệu đo, không tính vào bài nộp; "Làm bài tập" quay về bài chính thức (số liệu giữ nguyên).
+ *  - Bấm môn học trên thanh trên cùng khi đang ở chế độ này → mở đúng ngăn tủ của môn đó (không mở danh sách bài).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Atom, Boxes, CircleCheck, Dna, FlaskConical, Glasses, GripVertical, Hand, Plus, Search, ShieldCheck, Tag, TriangleAlert, Undo2 } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import {
@@ -104,6 +105,16 @@ export function SandboxPanel() {
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();
 
+  // Nút môn học trên thanh trên cùng (Navbar mở danh sách bài) → ở chế độ tự do thì lọc tủ theo môn thay vì mở danh sách bài
+  useEffect(() => {
+    return useLabStore.subscribe((s, prev) => {
+      if (!s.sandboxOn || s.modal !== 'lessons' || prev.modal === 'lessons') return;
+      setDrawer(s.pickerSubject);
+      setQ('');
+      s.closeModal();
+    });
+  }, []);
+
   const list = EQUIPMENT.filter((e) =>
     query
       ? e.name.toLowerCase().includes(query) || e.id.includes(query)
@@ -132,10 +143,13 @@ export function SandboxPanel() {
             <ArrowLeft size={14} /> Làm bài tập
           </button>
         </div>
-        <p className="rounded bg-sky-900/40 p-1.5 text-[11px] text-sky-100">
-          Lấy dụng cụ từ tủ (bấm "Ra bàn" hoặc kéo thẻ vào khung 3D). Bấm giữ & kéo dụng cụ để di chuyển, giữ{' '}
-          <b>Shift</b> để nâng/hạ; kéo lại gần chỗ lắp (cốc lên kiềng đèn cồn, bình dưới burette, lam kính lên kính hiển vi…) sẽ hiện{' '}
-          <b>vòng xanh "Thả để lắp"</b>. Mở nắp chai rồi chọn cốc để rót hóa chất và xem phản ứng. <b>Không tính vào bài nộp.</b>
+        <p className="rounded bg-sky-900/40 p-1.5 text-[11px] leading-snug text-sky-100">
+          Bấm <b>"Ra bàn"</b> hoặc kéo thẻ vào khung 3D; kéo để di chuyển, <b>Shift</b> để nâng/hạ.
+          <br />
+          Rót hóa chất: mở nắp chai rồi chọn cốc. <b>Không tính điểm.</b>{' '}
+          <button type="button" className="underline underline-offset-2 hover:text-white" onClick={() => st().openModal('guide')}>
+            Xem hướng dẫn
+          </button>
         </p>
       </div>
 

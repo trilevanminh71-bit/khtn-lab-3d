@@ -8,11 +8,11 @@
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
+import { Bot, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { currentAccountId, useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
-import { clearDraft, saveDraft } from '../offline/db';
+import { clearDraft } from '../offline/db';
 import { createGuard } from '../utils/debounceGuard';
 import { absError, mean } from '../engines/statistics';
 import { fmtVi } from '../services/appServices';
@@ -29,8 +29,10 @@ import type { TrialRecord } from '../types/lab';
 import { validTrials, valueIssue } from '../utils/trialTable';
 import { checkSubmission } from '../utils/submitCheck';
 import type { QuizQuestion } from '../types/lab';
+import { ExtensionBadge } from './ExtensionBadge';
 
-const measureGuard = createGuard(700);
+const MEASURE_GUARD_MS = 700;
+const measureGuard = createGuard(MEASURE_GUARD_MS);
 type Tab = 'steps' | 'data' | 'result';
 
 /* ------------------------------ Trắc nghiệm ------------------------------ */
@@ -217,7 +219,7 @@ export function LabHUD() {
   const params = useLabStore((s) => s.params);
   const [tab, setTab] = useState<Tab>('steps');
   const [quizOpen, setQuizOpen] = useState(false);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const savedAt = useLabStore((s) => s.lastSavedAt);
   const st = useLabStore.getState;
   const stepIdx = Math.min(plugin.steps.length, plugin.steps.findIndex((s) => !completed.includes(s.id)) === -1 ? plugin.steps.length : plugin.steps.findIndex((s) => !completed.includes(s.id)));
   const currentStep = plugin.steps[stepIdx];
@@ -239,14 +241,10 @@ export function LabHUD() {
   }, [plugin, startedAt]);
 
 
-  // Tự lưu nháp mỗi 5 giây
+  // Tự lưu nháp mỗi 5 giây (flushDraft tự bỏ qua khi chưa có gì để lưu / đã nộp, và cập nhật chip "Đã lưu lúc …")
   useEffect(() => {
     const id = setInterval(() => {
-      const s = useLabStore.getState();
-      if (s.submitted || (s.trials.length === 0 && s.completedSteps.length === 0)) return;
-      void saveDraft(s.getDraft())
-        .then(() => setSavedAt(Date.now()))
-        .catch(() => undefined);
+      void useLabStore.getState().flushDraft();
     }, APP_CONFIG.autosaveMs);
     return () => clearInterval(id);
   }, []);
@@ -265,7 +263,22 @@ export function LabHUD() {
     const r = st().performCurrentStep();
     st().toast(r.ok ? 'success' : 'warning', r.message);
   };
+  // Trong lúc khóa chống bấm đúp: nút Đo hiện trạng thái bận (aria-busy + chữ "Đang đo…") rồi tự mở lại
+  const [measureBusy, setMeasureBusy] = useState(false);
+  const busyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (busyTimer.current) clearTimeout(busyTimer.current);
+    };
+  }, []);
+  const markMeasureBusy = (): void => {
+    setMeasureBusy(true);
+    if (busyTimer.current) clearTimeout(busyTimer.current);
+    busyTimer.current = setTimeout(() => setMeasureBusy(false), MEASURE_GUARD_MS + 30);
+  };
   const doMeasure = (): void => {
+    if (measureGuard.isLocked()) return;
+    markMeasureBusy();
     void measureGuard.run(() => {
       const r = st().takeMeasurement();
       st().toast(r.ok ? 'info' : 'warning', r.message);
@@ -276,6 +289,8 @@ export function LabHUD() {
     st().toast(r.ok ? 'success' : 'warning', r.message);
   };
   const doAuto = (n: number): void => {
+    if (measureGuard.isLocked()) return;
+    markMeasureBusy();
     void measureGuard.run(() => {
       const r = st().autoMeasure(n);
       st().toast(r.ok ? 'success' : 'warning', r.message);
@@ -347,6 +362,7 @@ export function LabHUD() {
             ? { label: 'Chỉnh xong – sang bước sau', run: doStep, icon: CheckCircle2 }
             : { label: 'Làm bước này', run: doStep, icon: Play };
   const PrimaryIcon = primary.icon;
+  const primaryBusy = measureBusy && primary.run === doMeasure;
   const tuning = !currentStep || ['adjust', 'measure', 'record'].includes(currentStep.action);
   const measured = plugin.steps.some((x) => x.action === 'measure' && completed.includes(x.id));
   const conceptual = ['molecule', 'cell', 'membrane', 'signal'].includes(plugin.sceneTemplate);
@@ -380,7 +396,7 @@ export function LabHUD() {
       <div className="space-y-1.5 border-b border-slate-700 p-2">
         <div className="flex gap-1.5">
           <button className="btn min-h-[44px] min-w-0 flex-1 justify-between text-left" onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${plugin.shortTitle}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
-            <span className="truncate font-semibold">{plugin.shortTitle}</span>
+            <span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-semibold">{plugin.shortTitle}</span><ExtensionBadge plugin={plugin} /></span>
             <span className="shrink-0 text-xs text-lab-400">Đổi bài</span>
           </button>
           <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Tủ dụng cụ – Tự do thí nghiệm" title="Tủ dụng cụ: tự lấy dụng cụ ra làm thử (không tính vào bài nộp)">
@@ -433,7 +449,7 @@ export function LabHUD() {
             {/* Bước hiện tại: một thẻ, một nút chính */}
             <section className="rounded-xl border-2 border-lab-500 bg-lab-900/40 p-3" aria-label="Bước hiện tại">
               <div className="flex items-center gap-2 text-xs text-slate-300">
-                <b className="text-lab-400">{currentStep ? `Bước ${stepIdx + 1}/${plugin.steps.length}` : 'Xong hết các bước rồi!'}</b>
+                <b className="text-lab-400">{currentStep ? `Thao tác ${stepIdx + 1}/${plugin.steps.length}` : 'Xong hết các bước rồi!'}</b>
                 <span className="h-1.5 flex-1 overflow-hidden rounded bg-slate-700" role="progressbar" aria-valuemin={0} aria-valuemax={plugin.steps.length} aria-valuenow={stepIdx} aria-label="Tiến độ">
                   <span className="block h-full bg-lab-500" style={{ width: `${(stepIdx / Math.max(1, plugin.steps.length)) * 100}%` }} />
                 </span>
@@ -463,13 +479,14 @@ export function LabHUD() {
                 </p>
               )}
               <button
-                className={`btn-primary mt-2.5 min-h-[50px] w-full text-base ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''}`}
+                className={`btn-primary mt-2.5 min-h-[50px] w-full text-base ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''} ${primaryBusy ? 'cursor-wait opacity-60' : ''}`}
                 onClick={ppeBlocked ? pointToPpe : primary.run}
                 aria-disabled={ppeBlocked}
+                aria-busy={primaryBusy}
                 title={ppeBlocked ? 'Cần đeo đủ đồ bảo hộ trước' : undefined}
-                disabled={!!pending && !!session && (!pendingReady || !!pendingIssue)}
+                disabled={primaryBusy || (!!pending && !!session && (!pendingReady || !!pendingIssue))}
               >
-                <PrimaryIcon size={19} /> {primary.label}
+                {primaryBusy ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <PrimaryIcon size={19} />} {primaryBusy ? 'Đang đo…' : primary.label}
               </button>
               {pending && session && pendingReady && pendingIssue && (
                 <p className="mt-1.5 rounded border border-amber-500/70 bg-amber-900/40 p-1.5 text-sm text-amber-100" role="alert">
@@ -483,14 +500,14 @@ export function LabHUD() {
                 </button>
               )}
               {!pending && session && measured && !submitted && (!currentStep || (currentStep.action === 'record' && need === 0)) && (
-                <button className="btn mt-1.5 w-full" onClick={doMeasure}>
-                  <Ruler size={16} /> Đo thêm lần nữa
+                <button className={`btn mt-1.5 w-full ${measureBusy ? 'cursor-wait opacity-60' : ''}`} onClick={doMeasure} disabled={measureBusy} aria-busy={measureBusy}>
+                  {measureBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Ruler size={16} />} {measureBusy ? 'Đang đo…' : 'Đo thêm lần nữa'}
                 </button>
               )}
               {!pending && session && !submitted && !manualOnly && currentStep && ['measure', 'record'].includes(currentStep.action) && missingPpe.length === 0 && (
                 <div className="mt-1.5 grid grid-cols-2 gap-1">
                   {[3, 5].map((n) => (
-                    <button key={n} className="btn text-xs" onClick={() => doAuto(n)} title={`Đo và ghi tự động ${n} lần liên tiếp với thông số đang chọn`}>
+                    <button key={n} className={`btn text-xs ${measureBusy ? 'cursor-wait opacity-60' : ''}`} disabled={measureBusy} aria-busy={measureBusy} onClick={() => doAuto(n)} title={`Đo và ghi tự động ${n} lần liên tiếp với thông số đang chọn`}>
                       <Repeat size={14} /> Đo lặp ×{n}
                     </button>
                   ))}
@@ -516,7 +533,7 @@ export function LabHUD() {
                   ))}
                 </ul>
                 <p>{plugin.theory}</p>
-                {plugin.equation && <p className="rounded bg-slate-950 p-1 text-center font-mono text-amber-200">{plugin.equation}</p>}
+                {plugin.equation && <p className="rounded bg-slate-950 p-1 text-center font-sans text-base text-amber-200">{plugin.equation}</p>}
                 <p className="rounded border border-slate-700 p-1.5 text-xs text-slate-400">
                   <b>Lưu ý về mô phỏng:</b> {MODEL_NOTE[plugin.subject]}
                 </p>

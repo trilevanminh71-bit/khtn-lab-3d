@@ -30,7 +30,7 @@ export function SimControls() {
   // Giá trị đang chọn của ô góc nhìn (khớp với góc nhìn thật của camera)
   const stepIdx = view.kind === 'step' ? plugin.steps.findIndex((s) => s.trigger === view.tag) : -1;
   const viewValue = view.kind === 'step' ? (stepIdx >= 0 ? `step:${stepIdx}` : 'overview') : view.kind;
-  const viewText = view.kind === 'step' && stepIdx >= 0 ? `Bước ${stepIdx + 1}` : VIEWS.find(([k]) => k === view.kind)?.[1] ?? 'Toàn cảnh';
+  const viewText = view.kind === 'step' && stepIdx >= 0 ? `Thao tác ${stepIdx + 1}` : VIEWS.find(([k]) => k === view.kind)?.[1] ?? 'Toàn cảnh';
   const run = (): void => {
     const r = st().simRun();
     if (!r.ok) st().toast('info', r.message);
@@ -65,7 +65,7 @@ export function SimControls() {
               ))}
               {steps.map(({ s, i }) => (
                 <option key={s.id} value={`step:${i}`}>
-                  {i === current ? '▶ ' : ''}Bước {i + 1}: {s.title}
+                  {i === current ? '▶ ' : ''}Thao tác {i + 1}: {s.title}
                 </option>
               ))}
             </select>

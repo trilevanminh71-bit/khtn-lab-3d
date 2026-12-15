@@ -20,6 +20,18 @@ export interface SubmitCheck {
   validCount: number;
 }
 
+/**
+ * Đưa nhãn đại lượng vào giữa câu ("Chưa nhập …"): chỉ hạ chữ cái ĐẦU, và giữ nguyên khi nhãn mở đầu bằng
+ * công thức / kí hiệu hóa học hoặc chữ viết tắt in hoa (Fe²⁺, FeSO₄, KMnO₄, pH, R, U, ADN…) để không biến "Fe²⁺" thành "fe²⁺".
+ */
+export function labelInSentence(label: string): string {
+  const first = label.split(/[\s(,:–—-]/)[0] ?? '';
+  // Một chữ cái đứng riêng (R, U, I, v…) hoặc có chữ số / chỉ số / chữ hoa thứ hai → kí hiệu, công thức, viết tắt
+  const symbolic = first.length === 1 || /[0-9₀-₉⁰-⁹⁺⁻]/.test(first) || /^.\S*[A-ZĐ]/u.test(first);
+  if (!first || symbolic) return label;
+  return label.charAt(0).toLocaleLowerCase('vi-VN') + label.slice(1);
+}
+
 export function checkSubmission(input: {
   plugin: LabPluginDef;
   trials: TrialRecord[];
@@ -38,7 +50,7 @@ export function checkSubmission(input: {
   if (input.sandbox) blockers.push('Đang ở chế độ Tự do thí nghiệm — bấm "Quay lại bài" trước khi nộp.');
   if (valid.length < plugin.minTrials) blockers.push(`Cần ít nhất ${plugin.minTrials} lần đo hợp lệ (đang có ${valid.length}).`);
   const value = parseViNumber(input.studentValue);
-  if (!Number.isFinite(value)) blockers.push(`Chưa nhập ${plugin.result.label.toLowerCase()}.`);
+  if (!Number.isFinite(value)) blockers.push(`Chưa nhập ${labelInSentence(plugin.result.label)}.`);
   if (input.conclusion.trim().length < 15) blockers.push('Chưa viết kết luận (ít nhất một câu).');
   if (valid.length > 0 && Number.isFinite(value)) {
     let est = Number.NaN;

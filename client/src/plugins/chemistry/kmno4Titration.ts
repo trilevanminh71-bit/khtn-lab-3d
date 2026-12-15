@@ -11,7 +11,7 @@ export const kmno4TitrationPlugin: LabPluginDef = {
   version: 2,
   subject: 'chemistry',
   title: 'Chuẩn độ dung dịch iron(II) sulfate bằng potassium permanganate',
-  shortTitle: '[Hóa học 12 — Mở rộng] Chuẩn độ Fe²⁺ bằng KMnO₄',
+  shortTitle: 'Chuẩn độ Fe²⁺ bằng KMnO₄',
   sgkRef: 'Mở rộng từ Hóa học 10 – Bài 15: Phản ứng oxi hóa – khử (nội dung chuẩn độ thuộc Hóa học 12)',
   chapter: 'Chương 4. Phản ứng oxi hóa – khử',
   grade: 10,

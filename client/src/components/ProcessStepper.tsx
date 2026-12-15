@@ -13,6 +13,9 @@ import { useLabStore } from '../store/useLabStore';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { PROCESS_STEPS, processInputOf, processStatus, type ProcessStepId } from '../utils/processSteps';
 
+/** Nhãn rút gọn cho màn hình hẹp (< 640 px) để không bị cắt thành "Mô ph…" */
+const MOBILE_SHORT: Record<ProcessStepId, string> = { pretest: 'Đầu giờ', ppe: 'Bảo hộ', simulate: 'Làm', data: 'Số liệu', report: 'Nộp' };
+
 export interface ProcessStepperProps {
   /** Mở câu hỏi trước thí nghiệm */
   onPretest(): void;
@@ -142,8 +145,9 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
   const small = 'btn min-h-[32px] px-2 text-xs';
   const skipBtn = (id: ProcessStepId) =>
     viewState !== 'done' && viewState !== 'skipped' ? (
-      <button type="button" className="btn-ghost min-h-[32px] px-2 text-xs" onClick={() => skip(id)}>
-        <SkipForward size={12} aria-hidden="true" /> Bỏ qua bước này
+      // Hành động phụ: chữ nhỏ, mờ, dồn về bên phải (không tranh chỗ với nút chính của bước)
+      <button type="button" className="ml-auto inline-flex min-h-[28px] items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline" onClick={() => skip(id)}>
+        <SkipForward size={11} aria-hidden="true" /> Bỏ qua bước này
       </button>
     ) : null;
 
@@ -269,7 +273,9 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
                 {states[i] === 'done' ? <Check size={11} aria-hidden="true" /> : states[i] === 'skipped' ? <Minus size={11} aria-hidden="true" /> : null}
                 {i + 1}
               </span>
-              <span className={`w-full truncate text-center ${states[i] === 'skipped' ? 'line-through' : ''}`}>{states[i] === 'skipped' ? 'Bỏ qua' : x.short}</span>
+              <span className={`w-full truncate whitespace-nowrap text-center ${states[i] === 'skipped' ? 'line-through' : ''}`}>
+                {states[i] === 'skipped' ? 'Bỏ qua' : (<><span className="sm:hidden">{MOBILE_SHORT[x.id]}</span><span className="hidden sm:inline">{x.short}</span></>)}
+              </span>
             </button>
             {i < PROCESS_STEPS.length - 1 && <ChevronRight size={10} className="shrink-0 text-slate-600" aria-hidden="true" />}
           </li>

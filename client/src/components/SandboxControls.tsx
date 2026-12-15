@@ -469,7 +469,7 @@ function MixPanel({ slot }: { slot: number }) {
             {seen.map((r) => (
               <li key={r.bit}>
                 <b>{r.title}</b>
-                <span className="block font-mono text-[10px] text-cyan-200">{r.equation}</span>
+                <span className="block font-sans text-xs text-cyan-200">{r.equation}</span>
                 <span className="block text-[10px] text-slate-400">{r.observe}</span>
               </li>
             ))}

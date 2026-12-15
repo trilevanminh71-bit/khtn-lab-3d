@@ -423,7 +423,10 @@ export type ColorBlindMode = 'none' | 'deuteranopia' | 'protanopia' | 'tritanopi
 
 /** Cài đặt người dùng */
 export interface AppSettings {
+  /** Cài đặt cũ "Đồ họa máy yếu" — giữ để tương thích; true ⇔ graphicsQuality = 'low' */
   lowEndGraphics: boolean;
+  /** Chất lượng 3D: Tự động (dò theo cấu hình máy) / Thấp / Trung bình / Cao */
+  graphicsQuality: 'auto' | 'low' | 'medium' | 'high';
   autoAdaptiveFps: boolean;
   fontScale: number;
   colorBlindMode: ColorBlindMode;

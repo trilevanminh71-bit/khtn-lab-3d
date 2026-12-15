@@ -206,6 +206,20 @@ function LabApp() {
     setTimeout(() => setGlKey((k) => k + 1), 800);
   }, []);
 
+  const inLab = !modal && !tutorOpen;
+  const toastStack = (
+    <div
+      className={`pointer-events-none z-[90] flex -translate-x-1/2 gap-2 ${inLab ? 'absolute bottom-[4.25rem] left-1/2 w-[min(92%,420px)] flex-col' : 'fixed left-1/2 top-14 w-[min(92vw,420px)] flex-col sm:top-16'}`}
+      aria-live="polite"
+    >
+      {toasts.map((t) => (
+        <div key={t.id} className={`pointer-events-auto rounded-lg border-l-4 bg-slate-900/95 px-3 py-2 text-sm text-slate-100 shadow-lg ${TOAST_STYLE[t.kind]}`} onClick={() => useLabStore.getState().dismissToast(t.id)}>
+          {t.text}
+        </div>
+      ))}
+    </div>
+  );
+
   const rootClass = [
     'flex h-full flex-col',
     settings.colorBlindMode !== 'none' ? `cb-${settings.colorBlindMode}` : '',
@@ -263,6 +277,8 @@ function LabApp() {
           {incidents.length === 0 && <SceneDock />}
           <SimControls />
           <FloatingLabTools />
+          {/* Thông báo của Phòng Lab: giữa-đáy khung 3D, phía trên thanh điều khiển mô phỏng → không bao giờ che thanh Bảo hộ */}
+          {!modal && !tutorOpen && toastStack}
         </section>
         <LabHUD />
       </main>
@@ -299,13 +315,8 @@ function LabApp() {
         </TutorErrorBoundary>
       )}
 
-      <div className="pointer-events-none fixed top-14 left-1/2 z-[90] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2 sm:top-16" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`pointer-events-auto rounded-lg border-l-4 bg-slate-900/95 px-3 py-2 text-sm text-slate-100 shadow-lg ${TOAST_STYLE[t.kind]}`} onClick={() => useLabStore.getState().dismissToast(t.id)}>
-            {t.text}
-          </div>
-        ))}
-      </div>
+      {/* Đang mở hộp thoại: thông báo nổi ở đầu màn hình (trên nền mờ của hộp thoại) */}
+      {(modal || tutorOpen) && toastStack}
     </div>
   );
 }

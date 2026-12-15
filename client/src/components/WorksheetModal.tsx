@@ -6,7 +6,7 @@
 import { useRef } from 'react';
 import { Download, FileSpreadsheet, Printer } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
-import { SUBJECT_LABELS } from '../config/appConfig';
+import { sheetHeading } from '../utils/lessonMeta';
 import { gradeQuiz } from '../engines/gradingEngine';
 import { exportElement, printElement } from '../utils/printSheet';
 import { buildColumns, cellText, columnTitle, derivedValues, safeSummary } from '../utils/trialTable';
@@ -15,6 +15,7 @@ import { sanitizeCode } from '../utils/qrSyncCodec';
 import { ModalShell } from './ModalShell';
 import { TrialTable } from './TrialTable';
 import { ChartGrid } from './DataChart';
+import { ExtensionBadge } from './ExtensionBadge';
 
 export default function WorksheetModal() {
   const plugin = useLabStore((s) => s.plugin);
@@ -79,8 +80,10 @@ export default function WorksheetModal() {
       <div ref={ref} id="print-report" className="mx-auto max-w-[210mm] space-y-3 bg-white p-4 text-slate-900 sm:p-6">
         <header className="border-b-2 border-slate-800 pb-2 text-center">
           <p className="text-xs uppercase">{school.trim() || 'Trường: ……………………………………'}</p>
-          <h1 className="text-lg font-bold uppercase">Phiếu thí nghiệm {SUBJECT_LABELS[plugin.subject]} 10</h1>
-          <p className="text-sm font-semibold">{plugin.title}</p>
+          <h1 className="text-lg font-bold uppercase">{sheetHeading('Phiếu thí nghiệm', plugin)}</h1>
+          <p className="text-sm font-semibold">
+            {plugin.title} <ExtensionBadge plugin={plugin} className="align-middle !text-amber-700" />
+          </p>
           <p className="text-xs">{plugin.sgkRef}</p>
         </header>
         <section className="grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">

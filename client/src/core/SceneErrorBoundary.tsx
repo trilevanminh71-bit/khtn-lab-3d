@@ -51,7 +51,7 @@ export class SceneErrorBoundary extends Component<Props, State> {
           <p className="text-lg font-semibold text-amber-300">Cảnh 3D gặp sự cố</p>
           <p className="max-w-md text-sm text-slate-300">{this.state.error}</p>
           <p className="text-xs text-slate-400">
-            {this.state.attempt < 3 ? 'Đang tự khôi phục…' : 'Đã thử khôi phục 3 lần. Hãy bật "Đồ họa máy yếu" trong Cài đặt.'}
+            {this.state.attempt < 3 ? 'Đang tự khôi phục…' : 'Đã thử khôi phục 3 lần. Hãy chọn "Chất lượng 3D: Thấp" trong Cài đặt.'}
           </p>
           <button className="btn-primary" onClick={() => this.setState({ error: null, attempt: 0, key: this.state.key + 1 })}>
             Khôi phục ngay

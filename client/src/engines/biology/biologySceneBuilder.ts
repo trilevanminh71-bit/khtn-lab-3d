@@ -143,8 +143,9 @@ export function buildMicroscopeScene(options: SceneOptions): SceneHandle {
     root,
     interactive,
     snapPoints,
-    cameraPosition: new THREE.Vector3(0.6, 1.4, 2.3),
-    cameraTarget: new THREE.Vector3(0.1, 0.7, 0),
+    // Lùi xa & nâng nhẹ điểm nhìn: nhãn "Thị trường kính hiển vi" phía trên đĩa thị trường không bị mép khung cắt
+    cameraPosition: new THREE.Vector3(0.6, 1.5, 2.75),
+    cameraTarget: new THREE.Vector3(0.1, 0.8, 0),
     react(tag: string) {
       if (tag === 'light') lightOn = true;
       if (tag === 'objective-turret') targetRot += Math.PI / 2;

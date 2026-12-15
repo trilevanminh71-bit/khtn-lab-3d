@@ -34,6 +34,7 @@ import { loadLatestProcess, loadProcess, saveProcess, type KeyValueStore, type P
 import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
 import { accountIdOf } from '../utils/accountKey';
 import { saveDraft } from '../offline/db';
+import { resolveQualityLevel } from '../core/deviceTier';
 
 export type ModalId =
   | 'guide'
@@ -52,6 +53,17 @@ export type ModalId =
 
 /** Góc nhìn chuẩn: toàn cảnh / chính diện / từ trên / bên cạnh / cận cảnh dụng cụ của một bước */
 export type CameraViewKind = 'overview' | 'front' | 'top' | 'side' | 'step';
+
+/** Trạng thái lưu nháp hiển thị cho học sinh */
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+
+/** Khóa nhận diện một lượt làm bài: tài khoản + bài + thời điểm bắt đầu lượt */
+export function draftStatusKey(d: Pick<DraftRecord, 'accountId' | 'pluginId' | 'startedAt'>): string {
+  return `${d.accountId ?? ''}::${d.pluginId}::${d.startedAt}`;
+}
+
+/** Nội dung nháp đã lưu thành công gần nhất (bỏ savedAt) — lần tự lưu không có gì mới thì không nháy "Đang lưu…" */
+let lastSavedSignature = '';
 
 export type PinTarget = 'teacher' | 'cms' | 'wizard' | 'assets' | 'khkt' | 'settings-pin';
 
@@ -99,7 +111,12 @@ function savePinUntil(v: number): void {
 function loadSettings(): AppSettings {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SETTINGS_KEY) : null;
-    if (raw) return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) };
+    if (raw) {
+      const stored = JSON.parse(raw) as Partial<AppSettings>;
+      // Cài đặt cũ chưa có "Chất lượng 3D": đã bật "Đồ họa máy yếu" thì giữ mức Thấp, còn lại Tự động
+      const graphicsQuality = stored.graphicsQuality ?? (stored.lowEndGraphics ? 'low' : 'auto');
+      return { ...DEFAULT_SETTINGS, ...stored, graphicsQuality };
+    }
   } catch {
     /* localStorage bị chặn → dùng mặc định */
   }
@@ -174,6 +191,12 @@ export interface LabState {
   pinTarget: PinTarget | null;
   perf: PerfStats | null;
   qualityLevel: number;
+  /** Thời điểm (ms) lần lưu nháp thành công gần nhất (null = chưa lưu lần nào trong phiên) — chip "Đã lưu lúc …" */
+  lastSavedAt: number | null;
+  /** Trạng thái lưu nháp vào IndexedDB: chưa lưu / đang lưu / đã lưu / lỗi (bài vẫn ở trong bộ nhớ máy) */
+  saveState: SaveState;
+  /** Nháp mà saveState / lastSavedAt nói tới: "tàiKhoản::bài::lượt" (đổi bài, đổi tài khoản → không dùng trạng thái cũ) */
+  saveKey: string;
   online: boolean;
   serverOnline: boolean;
   /** Trạng thái máy chủ cloud: đang đánh thức (gói miễn phí ngủ khi không dùng) / sẵn sàng / không kết nối được */
@@ -409,7 +432,11 @@ export const useLabStore = create<LabState>((set, get) => ({
   pinUntil: loadPinUntil(),
   pinTarget: null,
   perf: null,
-  qualityLevel: initialSettings.lowEndGraphics ? 0 : 2,
+  // Mức đồ họa ban đầu: Tự động → dò theo RAM / CPU / màn hình; chọn tay → đúng mức đó (Auto-FPS vẫn hạ khi giật)
+  qualityLevel: resolveQualityLevel(initialSettings.graphicsQuality, initialSettings.lowEndGraphics),
+  lastSavedAt: null,
+  saveState: 'idle',
+  saveKey: '',
   online: typeof navigator === 'undefined' ? true : navigator.onLine,
   serverOnline: false,
   serverStatus: 'unknown',
@@ -1007,7 +1034,20 @@ export const useLabStore = create<LabState>((set, get) => ({
     if (st.submitted || (st.trials.length === 0 && st.completedSteps.length === 0)) return Promise.resolve();
     // Ảnh chụp lấy NGAY (đồng bộ) để thao tác thay trạng thái ngay sau đó không làm mất dữ liệu
     const draft = st.getDraft();
-    return saveDraft(draft).catch(() => undefined);
+    const key = draftStatusKey(draft);
+    const signature = `${key}|${JSON.stringify({ ...draft, savedAt: 0 })}`;
+    // Có nội dung mới (hoặc lần trước lỗi) → hiện "Đang lưu…"; tự lưu lặp lại nội dung cũ thì lưu lặng lẽ
+    if (signature !== lastSavedSignature || st.saveState === 'error' || st.saveKey !== key) set({ saveState: 'saving', saveKey: key });
+    return saveDraft(draft).then(
+      () => {
+        lastSavedSignature = signature;
+        if (get().saveKey === key) set({ saveState: 'saved', lastSavedAt: Date.now() });
+      },
+      () => {
+        lastSavedSignature = '';
+        if (get().saveKey === key) set({ saveState: 'error' });
+      }
+    );
   },
   simulateIncident(id) {
     const st = get();
@@ -1021,7 +1061,14 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
 
   updateSettings(patch) {
-    const settings = { ...get().settings, ...patch };
+    const merged = { ...get().settings, ...patch };
+    // "Chất lượng 3D" và cờ cũ "Đồ họa máy yếu" luôn khớp nhau
+    const settings: AppSettings =
+      patch.graphicsQuality !== undefined
+        ? { ...merged, lowEndGraphics: patch.graphicsQuality === 'low' }
+        : patch.lowEndGraphics !== undefined
+          ? { ...merged, graphicsQuality: patch.lowEndGraphics ? 'low' : 'auto' }
+          : merged;
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     } catch {
@@ -1029,7 +1076,8 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
     soundEngine.setEnabled(settings.soundEnabled);
     setHapticsEnabled(settings.hapticsEnabled);
-    const q = patch.lowEndGraphics === undefined ? get().qualityLevel : patch.lowEndGraphics ? 0 : 2;
+    const graphicsChanged = patch.graphicsQuality !== undefined || patch.lowEndGraphics !== undefined;
+    const q = graphicsChanged ? resolveQualityLevel(settings.graphicsQuality, settings.lowEndGraphics) : get().qualityLevel;
     set({ settings, qualityLevel: q });
   },
   setSplitScreen(on, compareId) {

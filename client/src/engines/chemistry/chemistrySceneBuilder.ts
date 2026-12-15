@@ -226,7 +226,7 @@ export function buildBeakerScene(options: SceneOptions): SceneHandle {
     root,
     interactive,
     snapPoints,
-    cameraPosition: new THREE.Vector3(0.3, 1.5, 2.4),
+    cameraPosition: new THREE.Vector3(0.3, 1.6, 2.7),
     cameraTarget: new THREE.Vector3(0, 0.3, 0),
     update(v: SceneVisualState, nonce: number) {
       // Chuỗi rỗng = chưa có kết quả → ẩn nhãn nổi
@@ -370,8 +370,9 @@ export function buildTitrationScene(options: SceneOptions): SceneHandle {
     root,
     interactive,
     snapPoints,
-    cameraPosition: new THREE.Vector3(0.9, 1.4, 2.2),
-    cameraTarget: new THREE.Vector3(0, 0.8, 0),
+    // Lùi xa & nâng điểm nhìn: thấy trọn đỉnh burette + nhãn chất chuẩn và bình nón (không bị thanh Bảo hộ / mép khung cắt)
+    cameraPosition: new THREE.Vector3(0.7, 1.65, 2.9),
+    cameraTarget: new THREE.Vector3(-0.1, 0.95, 0.1),
     update(v: SceneVisualState) {
       const pct = Math.min(1, Math.max(0, vis.num(v, 'burettePercent', 1)));
       const h = Math.max(0.001, (buretteLen - 0.05) * pct);

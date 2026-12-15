@@ -23,7 +23,7 @@ export function PpeInfoButton({ item, className = '' }: { item: PpeItem; classNa
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <Info size={16} aria-hidden="true" />
+        <Info size={16} aria-hidden="true" /><span className="ml-1 hidden text-xs font-semibold sm:inline">Tác dụng</span>
       </button>
       {open && (
         <ModalShell

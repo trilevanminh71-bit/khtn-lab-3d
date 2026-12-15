@@ -8,7 +8,7 @@
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, BookOpen, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
+import { Bot, BookOpen, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { currentAccountId, useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
@@ -402,9 +402,6 @@ export function LabHUD() {
           <button className="btn min-h-[44px] min-w-0 flex-1 justify-between text-left" onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${plugin.shortTitle}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
             <span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-semibold">{plugin.shortTitle}</span><ExtensionBadge plugin={plugin} /></span>
             <span className="shrink-0 text-xs text-lab-400">Đổi bài</span>
-          </button>
-          <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Tủ dụng cụ – Tự do thí nghiệm" title="Tủ dụng cụ: tự lấy dụng cụ ra làm thử (không tính vào bài nộp)">
-            <Boxes size={17} aria-hidden="true" />
           </button>
           {hasNotes && (
             <button className="btn min-h-[44px] min-w-[44px] shrink-0 px-2.5 sm:hidden" onClick={() => setNotesOpen(true)} aria-label="Chú thích dụng cụ" title="Chú thích dụng cụ" aria-haspopup="dialog" data-testid="equipment-notes-button-icon">

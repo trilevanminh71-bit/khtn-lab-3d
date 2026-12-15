@@ -16,10 +16,16 @@ installGlobalErrorCapture();
 
 // Service Worker (registerType 'prompt'): báo khi có bản mới để người dùng tự chọn cập nhật, báo khi đã sẵn sàng chạy offline
 if ('serviceWorker' in navigator) {
+  // Mốc mở trang: bản mới phát hiện ngay lúc vừa mở (chưa kịp làm gì) thì tự cập nhật, không để học sinh kẹt ở bản cũ
+  const bootAt = Date.now();
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
-      // Thanh thông báo không chặn thao tác: học sinh tự chọn lúc cập nhật, không bị tải lại giữa lúc làm thí nghiệm
+      if (Date.now() - bootAt < 20_000) {
+        void updateSW(true);
+        return;
+      }
+      // Đang dùng dở: thanh thông báo không chặn thao tác, học sinh tự chọn lúc cập nhật, không bị tải lại giữa lúc làm thí nghiệm
       showUpdateBanner(() => void updateSW(true));
     },
     onOfflineReady() {

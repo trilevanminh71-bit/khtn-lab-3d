@@ -4,7 +4,7 @@
  * Chỉ dành cho học sinh / khách (giáo viên có màn hình riêng TeacherHome). Menu phụ chứa: So sánh 3D, Chế độ KHKT (PIN), Cài đặt, trạng thái mạng / máy chủ / đồ họa.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Columns2, FlaskConical, HelpCircle, LayoutGrid, Menu, Moon, Settings, Sun, Trophy, WifiOff } from 'lucide-react';
+import { Boxes, ClipboardList, Columns2, FlaskConical, HelpCircle, Menu, Moon, Settings, Sun, Trophy, WifiOff } from 'lucide-react';
 import { useIsLight } from '../utils/theme';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { useLabStore } from '../store/useLabStore';
@@ -18,6 +18,7 @@ const QUALITY_LABEL = ['Thấp', 'Trung bình', 'Cao'];
 export function Navbar() {
   const subject = useLabStore((s) => s.subject);
   const online = useLabStore((s) => s.online);
+  const sandboxOn = useLabStore((s) => s.sandboxOn);
   const server = useLabStore((s) => s.serverOnline);
   const quality = useLabStore((s) => s.qualityLevel);
   const split = useLabStore((s) => s.splitScreen);
@@ -57,9 +58,25 @@ export function Navbar() {
     <header className="no-print flex items-center gap-1.5 border-b border-slate-800 bg-slate-950 px-2 py-1.5 sm:gap-2 sm:px-3" data-tour="navbar">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white" aria-hidden="true"><FlaskConical size={20} /></span>
       <span className="hidden text-sm font-bold md:block">{APP_CONFIG.appName}</span>
-      <button className="btn min-h-[44px] px-2.5" onClick={() => st().setModeChooser(true)} aria-label="Chọn chế độ" title="Quay lại chọn chế độ: Thí nghiệm tự do / Làm bài tập">
-        <LayoutGrid size={18} /> <span className="hidden text-xs lg:inline">Chế độ</span>
-      </button>
+      {/* Một nút chuyển qua lại: đang làm bài tập → sang Phòng tự do; đang ở Phòng tự do → về Làm bài tập (chọn bài đã có nút "Đổi bài" riêng) */}
+      {sandboxOn ? (
+        <button
+          className="btn min-h-[44px] px-2.5"
+          onClick={() => {
+            st().setSandbox(false);
+            if (!st().session) st().openLobby('student');
+            else if (!st().lessonPicked) st().openLessons(st().subject);
+          }}
+          aria-label="Chuyển sang Làm bài tập"
+          title="Về Làm bài tập (số liệu bài đã ghi vẫn giữ nguyên)"
+        >
+          <ClipboardList size={18} aria-hidden="true" /> <span className="hidden text-xs sm:inline">Làm bài tập</span>
+        </button>
+      ) : (
+        <button className="btn min-h-[44px] px-2.5" onClick={() => st().setSandbox(true)} aria-label="Chuyển sang Phòng tự do" title="Sang Phòng thí nghiệm tự do: tự lấy dụng cụ ra làm thử, không chấm điểm (bài đang làm vẫn được lưu)">
+          <Boxes size={18} aria-hidden="true" /> <span className="hidden text-xs sm:inline">Phòng tự do</span>
+        </button>
+      )}
       <nav className="flex min-w-0 flex-1 justify-center gap-1" aria-label="Chọn môn học" data-tour="subjects">
         {(Object.keys(SUBJECT_LABELS) as SubjectId[]).map((s) => {
           const Icon = SUBJECT_ICONS[s];

@@ -51,7 +51,7 @@ export const thiosulfateRatePlugin: LabPluginDef = {
   ],
   ppeRequired: ['goggles', 'gloves', 'labelCheck'],
   ppeNotes: {
-    goggles: 'Sulfuric acid ăn mòn và khi phản ứng tạo lưu huỳnh; giọt bắn khi trộn hoặc lắc cốc có thể gây bỏng mắt.',
+    goggles: 'Sulfuric acid ăn mòn và khi phản ứng tạo sulfur (S); giọt bắn khi trộn hoặc lắc cốc có thể gây bỏng mắt.',
     gloves: 'Sulfuric acid gây bỏng da; găng tay tránh để acid dính tay khi rót và đổ bỏ dung dịch sau phản ứng.',
     labelCheck: 'Đọc nhãn để dùng đúng nồng độ sodium thiosulfate 0,02 đến 0,15 M và biết H₂SO₄ 1 M là chất ăn mòn.'
   },

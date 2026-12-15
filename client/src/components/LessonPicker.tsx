@@ -39,6 +39,8 @@ export function LessonPicker() {
       st().closeModal();
     };
     if (currentId && id !== currentId && hasUnsavedWork()) {
+      // Lưu nháp NGAY để câu "đã được lưu nháp" là thật (không phụ thuộc chu kì tự lưu 5 giây); loadPlugin lưu lần nữa lúc chuyển
+      void st().flushDraft();
       st().askConfirm({ title: 'Chuyển sang bài khác?', message: 'Bài đang làm đã được lưu nháp, em có thể quay lại làm tiếp.', confirmLabel: 'Chuyển bài', onConfirm: go });
     } else go();
   };

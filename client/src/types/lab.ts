@@ -498,6 +498,8 @@ export interface DraftRecord {
   preAnswers: number[];
   postAnswers: number[];
   startedAt: number;
+  /** Bộ đếm lần đo (quyết định nhiễu ngẫu nhiên mỗi lần đo); thiếu (nháp cũ) → lấy số lần đo đã ghi */
+  measureSeq?: number;
   savedAt: number;
 }
 

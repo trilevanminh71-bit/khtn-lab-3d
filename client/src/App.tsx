@@ -6,7 +6,7 @@
  *  - Modal lớn nạp lười bằng React.lazy để giảm dung lượng tải lần đầu.
  */
 import { TriangleAlert } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Navbar } from './components/Navbar';
 import { LessonPicker } from './components/LessonPicker';
 import { LabHUD } from './components/LabHUD';
@@ -29,6 +29,7 @@ import { flushSyncQueue } from './offline/db';
 import { currentApiUrl, reloadPlugins } from './services/appServices';
 import { RemoteSyncManager } from './offline/RemoteSyncManager';
 import { SOLVER_IDS } from './engines/solverRegistry';
+import { logAction } from './utils/bugSnapshot';
 
 const UserGuideModal = lazy(() => import('./components/UserGuideModal'));
 const LabReportModal = lazy(() => import('./components/LabReportModal'));
@@ -48,7 +49,72 @@ const PPE_TEXT = { goggles: 'đeo kính', gloves: 'đeo găng tay', labelCheck: 
 
 const closeTutor = (): void => useLabStore.getState().setTutorOpen(false);
 
+interface AppErrorBoundaryProps {
+  children: ReactNode;
+  /** Có thì hiện thêm nút "Đóng và quay lại" (ví dụ đóng cửa sổ đang lỗi) rồi thử hiển thị lại */
+  onDismiss?: () => void;
+}
+
+/**
+ * Lưới an toàn cấp ứng dụng: một lỗi bất ngờ (công thức bài lỗi, dữ liệu hỏng…) trong cửa sổ/bảng
+ * không được làm trắng cả trang. Bắt lỗi → lưu nháp ngay → hiện màn hình khôi phục tiếng Việt.
+ */
+class AppErrorBoundary extends Component<AppErrorBoundaryProps, { error: string | null }> {
+  state = { error: null as string | null };
+
+  static getDerivedStateFromError(err: unknown): { error: string } {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    logAction('app-crash', `${error.message} ${info.componentStack ?? ''}`.slice(0, 280));
+    // Bảo đảm câu "Bài làm đã được lưu nháp" là thật
+    void useLabStore.getState().flushDraft();
+  }
+
+  private dismiss = (): void => {
+    this.props.onDismiss?.();
+    this.setState({ error: null });
+  };
+
+  render(): ReactNode {
+    if (this.state.error === null) return this.props.children;
+    return (
+      <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="app-crash-title">
+        <div className="w-full max-w-md space-y-3 rounded-xl border border-amber-400/60 bg-slate-900 p-5 text-center text-slate-100 shadow-2xl">
+          <TriangleAlert size={36} className="mx-auto text-amber-300" aria-hidden="true" />
+          <h2 id="app-crash-title" className="text-lg font-bold text-amber-200">Ứng dụng gặp sự cố nhỏ</h2>
+          <p className="text-sm">Bài làm đã được lưu nháp. Em có thể quay lại hoặc tải lại trang rồi chọn "Làm tiếp" để tiếp tục.</p>
+          <p className="break-words rounded bg-slate-800 p-2 text-left text-xs text-slate-400">Chi tiết: {this.state.error}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {this.props.onDismiss && (
+              <button className="btn" onClick={this.dismiss}>
+                Đóng và quay lại
+              </button>
+            )}
+            <button className="btn-primary" onClick={() => window.location.reload()}>
+              Tải lại trang
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
+/** Đóng cửa sổ đang mở (cửa sổ gây lỗi) để người dùng quay lại phòng Lab */
+const dismissCrashedModal = (): void => useLabStore.getState().closeModal();
+
+/** Ứng dụng phòng Lab, bọc lưới an toàn ngoài cùng: lỗi ở bất kì đâu cũng không làm trắng trang */
 export default function App() {
+  return (
+    <AppErrorBoundary>
+      <LabApp />
+    </AppErrorBoundary>
+  );
+}
+
+function LabApp() {
   const modal = useLabStore((s) => s.modal);
   const modeChooser = useLabStore((s) => s.modeChooser);
   const settings = useLabStore((s) => s.settings);
@@ -109,6 +175,23 @@ export default function App() {
       clearInterval(id);
       window.removeEventListener('online', on);
       window.removeEventListener('offline', off);
+    };
+  }, []);
+
+  // Ẩn tab / chuyển ứng dụng / đóng trang: lưu nháp NGAY (không chờ chu kì tự lưu 5 giây).
+  // pagehide chạy cả khi trình duyệt di động đóng tab hoặc đưa trang vào bộ nhớ đệm quay lại (bfcache).
+  useEffect(() => {
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'hidden') void useLabStore.getState().flushDraft();
+    };
+    const onPageHide = (): void => {
+      void useLabStore.getState().flushDraft();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
     };
   }, []);
 
@@ -191,6 +274,8 @@ export default function App() {
       <ConfirmDialogModal />
       <PinGuardModal />
 
+      {/* Cửa sổ lỗi (ví dụ công thức bài No-Code sai) chỉ đóng cửa sổ đó, không làm trắng cả phòng Lab */}
+      <AppErrorBoundary onDismiss={dismissCrashedModal}>
       <Suspense fallback={<div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 text-white backdrop-blur-sm">Đang tải…</div>}>
         {modal === 'guide' && <UserGuideModal />}
         {modal === 'report' && <LabReportModal />}
@@ -203,6 +288,7 @@ export default function App() {
         {modal === 'meniscus' && <MeniscusReaderModal />}
         {modal === 'worksheet' && <WorksheetModal />}
       </Suspense>
+      </AppErrorBoundary>
 
       {/* Trợ lý AI có Suspense + Error Boundary riêng: lỗi ở đây không được làm sập ứng dụng */}
       {tutorOpen && (

@@ -33,6 +33,15 @@ const FUNCS: Record<string, { arity: number; fn: (...a: number[]) => number }> =
 
 const CONSTS: Record<string, number> = { PI: Math.PI, E: Math.E, G: 9.8 };
 
+/**
+ * Chỉ nhận khóa RIÊNG của bảng (không đi theo prototype): tên như "constructor", "toString",
+ * "__proto__" không được coi là biến/hàm hợp lệ. Dùng hasOwnProperty.call thay Object.hasOwn
+ * để chạy được trên trình duyệt cũ ở phòng máy (lib ES2021).
+ */
+function hasOwn(obj: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 const PREC: Record<string, number> = { '+': 1, '-': 1, '*': 2, '/': 2, neg: 3, '^': 4 };
 const RIGHT_ASSOC = new Set(['^', 'neg']);
 
@@ -85,7 +94,7 @@ export function toRpn(tokens: Token[]): RpnItem[] {
     else if (tk.t === 'id') {
       const next = tokens[i + 1];
       if (next && next.t === 'lp') {
-        if (!FUNCS[tk.v]) throw new FormulaError(`Hàm "${tk.v}" không được hỗ trợ`);
+        if (!hasOwn(FUNCS, tk.v)) throw new FormulaError(`Hàm "${tk.v}" không được hỗ trợ`);
         stack.push({ k: 'fn', v: tk.v });
       } else out.push({ k: 'var', v: tk.v });
     } else if (tk.t === 'op') {
@@ -124,10 +133,11 @@ export function evaluateFormula(expr: string, vars: Record<string, number>): num
   for (const it of rpn) {
     if (it.k === 'num') st.push(it.v);
     else if (it.k === 'var') {
-      if (it.v in vars) st.push(vars[it.v]);
-      else if (it.v in CONSTS) st.push(CONSTS[it.v]);
+      if (hasOwn(vars, it.v)) st.push(vars[it.v]);
+      else if (hasOwn(CONSTS, it.v)) st.push(CONSTS[it.v]);
       else throw new FormulaError(`Biến "${it.v}" chưa được khai báo`);
     } else if (it.k === 'fn') {
+      if (!hasOwn(FUNCS, it.v)) throw new FormulaError(`Hàm "${it.v}" không được hỗ trợ`);
       const f = FUNCS[it.v];
       if (st.length < f.arity) throw new FormulaError(`Hàm ${it.v} thiếu đối số`);
       const args = st.splice(st.length - f.arity, f.arity);

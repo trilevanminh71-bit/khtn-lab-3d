@@ -112,20 +112,37 @@ export interface TTestResult {
   p: number;
 }
 
+/**
+ * Kiểm định t Welch. Các trường hợp suy biến trả kết quả xác định (không để NaN lọt ra bảng KHKT):
+ *  - nhóm nào có < 2 giá trị → không đủ dữ liệu: t = 0, df = 0, p = 1 (không kết luận khác biệt);
+ *  - cả hai nhóm phương sai 0: trung bình bằng nhau → t = 0, p = 1; khác nhau → t = ±∞, p = 0 (khác biệt tuyệt đối).
+ */
 export function welchTTest(a: number[], b: number[]): TTestResult {
+  if (a.length < 2 || b.length < 2) return { t: 0, df: 0, p: 1 };
   const va = stdDev(a) ** 2 / a.length;
   const vb = stdDev(b) ** 2 / b.length;
-  const t = (mean(a) - mean(b)) / Math.sqrt(va + vb);
+  const diff = mean(a) - mean(b);
+  if (!Number.isFinite(diff)) return { t: 0, df: 0, p: 1 };
+  if (va + vb === 0) {
+    const df = a.length + b.length - 2;
+    return diff === 0 ? { t: 0, df, p: 1 } : { t: diff > 0 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY, df, p: 0 };
+  }
+  const t = diff / Math.sqrt(va + vb);
   const df = (va + vb) ** 2 / (va ** 2 / (a.length - 1) + vb ** 2 / (b.length - 1));
-  return { t, df, p: tTwoTailedP(Math.abs(t), df) };
+  const p = tTwoTailedP(Math.abs(t), df);
+  return { t, df, p: Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 1 };
 }
 
 /** Cohen's d với độ lệch chuẩn gộp */
+/** Cohen's d với độ lệch chuẩn gộp; thiếu dữ liệu (nhóm rỗng, tổng < 3 giá trị) hoặc độ lệch gộp = 0 / không xác định → 0 */
 export function cohenD(a: number[], b: number[]): number {
+  if (a.length === 0 || b.length === 0 || a.length + b.length - 2 <= 0) return 0;
   const sa = stdDev(a);
   const sb = stdDev(b);
   const pooled = Math.sqrt(((a.length - 1) * sa * sa + (b.length - 1) * sb * sb) / (a.length + b.length - 2));
-  return pooled === 0 ? 0 : (mean(a) - mean(b)) / pooled;
+  if (!Number.isFinite(pooled) || pooled === 0) return 0;
+  const d = (mean(a) - mean(b)) / pooled;
+  return Number.isFinite(d) ? d : 0;
 }
 
 /** Hệ số tăng trưởng Hake: g = (post − pre) / (max − pre); pre = max → 0 */

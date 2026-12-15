@@ -48,9 +48,30 @@ export function fmtVi(x: number, digits = 3): string {
   return x.toLocaleString('vi-VN', { maximumFractionDigits: digits });
 }
 
-/** Đọc số người dùng nhập (chấp nhận dấu phẩy hoặc chấm) */
+/**
+ * Đọc số người dùng nhập (chấp nhận dấu phẩy hoặc chấm thập phân).
+ *  - Có cả "." và "," → dấu xuất hiện SAU CÙNG là dấu thập phân, dấu còn lại là phân cách hàng nghìn:
+ *    "1.234,5" (kiểu Việt) = 1234,5; "1,234.5" (kiểu Anh) = 1234.5.
+ *  - Chỉ có "," → dấu phẩy thập phân ("9,81"); nhiều dấu phẩy ("1,234,567") → phân cách hàng nghìn.
+ *  - Chỉ có "." → dấu chấm thập phân ("9.81"); nhiều dấu chấm ("1.234.567") → phân cách hàng nghìn.
+ * Chuỗi không phải số → NaN.
+ */
 export function parseViNumber(s: string): number {
-  const t = s.trim().replace(/\s/g, '').replace(',', '.');
+  let t = s.trim().replace(/\s/g, '');
   if (!t) return Number.NaN;
+  const lastDot = t.lastIndexOf('.');
+  const lastComma = t.lastIndexOf(',');
+  if (lastDot >= 0 && lastComma >= 0) {
+    const decimal = lastDot > lastComma ? '.' : ',';
+    const thousands = decimal === '.' ? ',' : '.';
+    t = t.split(thousands).join('');
+    // Sau khi bỏ phân cách hàng nghìn, chỉ còn đúng một dấu thập phân mới hợp lệ
+    if (t.split(decimal).length !== 2) return Number.NaN;
+    t = t.replace(decimal, '.');
+  } else if (lastComma >= 0) {
+    t = t.split(',').length > 2 ? t.split(',').join('') : t.replace(',', '.');
+  } else if (lastDot >= 0 && t.split('.').length > 2) {
+    t = t.split('.').join('');
+  }
   return Number(t);
 }

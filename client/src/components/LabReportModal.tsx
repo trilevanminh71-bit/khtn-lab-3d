@@ -54,7 +54,13 @@ export default function LabReportModal() {
     const last = s.trials[s.trials.length - 1];
     const base = s.solveContext();
     const ctx = last ? { ...base, params: last.params } : base;
-    const trueValue = solver.trueResult(ctx);
+    // Công thức bài lỗi → NaN: phiếu vẫn mở được, đáp án hiện "không tính được" thay vì làm sập ứng dụng
+    let trueValue = Number.NaN;
+    try {
+      trueValue = solver.trueResult(ctx);
+    } catch {
+      trueValue = Number.NaN;
+    }
     let dataEstimate = Number.NaN;
     try {
       dataEstimate = solver.estimateFromTrials(validTrials(s.plugin, s.trials), ctx);
@@ -147,9 +153,12 @@ export default function LabReportModal() {
       });
       const qrUrl = await QRCode.toDataURL(qrText, { errorCorrectionLevel: 'L', margin: 2, width: 320 });
       try {
-        await addSubmission(rec);
-        await db.surveys.add({ pluginId: rec.pluginId, studentCode: rec.studentCode, ratings: likert, comment, createdAt: rec.createdAt });
-        await enqueueSync(rec);
+        // Bài trùng uid (đã nộp trước đó) → không thêm khảo sát / không xếp hàng gửi lại lần nữa
+        const isNew = await addSubmission(rec);
+        if (isNew) {
+          await db.surveys.add({ pluginId: rec.pluginId, studentCode: rec.studentCode, ratings: likert, comment, createdAt: rec.createdAt });
+          await enqueueSync(rec);
+        }
         await audit('submit', `${uid} điểm ${rec.score}`);
         const n = await flushSyncQueue(currentApiUrl(), 4000);
         const saved = await db.submissions.where('uid').equals(uid).first();
@@ -212,7 +221,7 @@ export default function LabReportModal() {
             {s.plugin.result.label}: <b>{fmtResult(report.studentValue)}</b> {s.plugin.result.unit}
             {(done || s.submitted) && (
               <>
-                {' '}— Giá trị thực (ẩn) của em: <b>{fmtVi(report.trueValue, s.plugin.result.decimals + 1)}</b> {s.plugin.result.unit}; sai số tương đối: <b>{report.relativeErrorPercent >= 999 ? '—' : `${fmtVi(report.relativeErrorPercent, 1)}%`}</b>
+                {' '}— Giá trị thực (ẩn) của em: <b>{Number.isFinite(report.trueValue) ? fmtVi(report.trueValue, s.plugin.result.decimals + 1) : 'không tính được (công thức bài lỗi)'}</b> {s.plugin.result.unit}; sai số tương đối: <b>{report.relativeErrorPercent >= 999 ? '—' : `${fmtVi(report.relativeErrorPercent, 1)}%`}</b>
               </>
             )}
           </p>

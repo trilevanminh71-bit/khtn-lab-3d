@@ -9,7 +9,7 @@ import { biologySolvers } from './biology/biologySolver';
 import { conceptBiologySolvers } from './biology/conceptSolver';
 import { conceptChemistrySolvers } from './chemistry/conceptSolver';
 import { chemistrySolvers } from './chemistry/chemistrySolver';
-import { evaluateFormula } from './formulaEvaluator';
+import { evaluateFormula, FormulaError } from './formulaEvaluator';
 import { physicsSolvers } from './physics/physicsSolver';
 import { practicalPhysicsSolvers } from './physics/practicalSolver';
 import { mean } from './statistics';
@@ -48,9 +48,19 @@ export const customFormulaSolver: LabSolver = {
     }
     return { progress: 0, intensity: progress, animMs: 0, readout: '—', gateFlash: false, turbidity: 0, bubbles: 0, liquidLevel: 0.5, liquidColor: '#bae6fd', protoplast: 0, specimen: 'onion', magnification: 100, blur: 0, burettePercent: 1, addedMl: 0, flaskColor: '#fefce8', switchOn: false, current: 0, voltage: 0, rheostat: progress, readoutA: '—', readoutV: '—' };
   },
+  /**
+   * Đáp án đúng = resultExpr. Biểu thức do giáo viên nhập bị lỗi (cú pháp, biến chưa khai báo)
+   * → trả NaN thay vì ném lỗi, để phiếu báo cáo / bảng đối chiếu hiện "không tính được" chứ không làm sập ứng dụng.
+   */
   trueResult(ctx) {
     const f = ctx.plugin.formula;
-    return f ? evaluateFormula(f.resultExpr, varsOf(ctx)) : Number.NaN;
+    if (!f) return Number.NaN;
+    try {
+      return evaluateFormula(f.resultExpr, varsOf(ctx));
+    } catch (e) {
+      if (e instanceof FormulaError) return Number.NaN;
+      throw e;
+    }
   },
   estimateFromTrials(trials: TrialRecord[], ctx) {
     const f = ctx.plugin.formula;

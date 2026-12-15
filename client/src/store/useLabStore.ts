@@ -33,6 +33,7 @@ import { logAction } from '../utils/bugSnapshot';
 import { loadLatestProcess, loadProcess, saveProcess, type KeyValueStore, type ProcessStepId } from '../utils/processSteps';
 import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
 import { accountIdOf } from '../utils/accountKey';
+import { saveDraft } from '../offline/db';
 
 export type ModalId =
   | 'guide'
@@ -278,6 +279,12 @@ export interface LabState {
   simReset(): void;
   setCameraView(kind: CameraViewKind, tag?: string | null): void;
   getDraft(): DraftRecord;
+  /**
+   * Lưu nháp NGAY (không chờ chu kì tự lưu 5 giây) nếu đang làm dở: chưa nộp và đã có số liệu hoặc bước đã làm.
+   * Gọi trước mọi thao tác thay thế trạng thái bài (đổi bài, đổi phiên, đăng xuất, mở nháp khác) và khi ẩn/đóng tab.
+   * Ảnh chụp trạng thái lấy đồng bộ ngay lúc gọi; ghi IndexedDB chạy nền. Trả về promise (không bao giờ bị từ chối).
+   */
+  flushDraft(): Promise<void>;
   simulateIncident(id: string): void;
   dismissIncident(id: string): void;
 
@@ -518,7 +525,14 @@ export const useLabStore = create<LabState>((set, get) => ({
   loginTeacher(p) {
     saveProfile(p);
     logAction('login-teacher');
-    set({ profile: p, lobbyOpen: false, modeChooser: false, pinTarget: 'teacher' });
+    // Giáo viên dùng chung máy với học sinh: lưu nháp của học sinh rồi bỏ phiên học sinh (cả bộ nhớ lẫn localStorage)
+    void get().flushDraft();
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* bỏ qua */
+    }
+    set({ profile: p, session: null, ...freshLabState(get().plugin, null), lessonPicked: false, sceneNonce: get().sceneNonce + 1, lobbyOpen: false, modeChooser: false, pinTarget: 'teacher' });
     get().setSandbox(false);
     get().pinVerified();
   },
@@ -530,6 +544,8 @@ export const useLabStore = create<LabState>((set, get) => ({
       /* bỏ qua */
     }
     logAction('logout');
+    // Lưu nháp của tài khoản đang đăng xuất trước khi xóa trạng thái
+    void get().flushDraft();
     savePinUntil(0);
     const m = get().modal;
     set({
@@ -539,6 +555,15 @@ export const useLabStore = create<LabState>((set, get) => ({
       ...freshLabState(get().plugin, null),
       sceneNonce: get().sceneNonce + 1,
       pinUntil: 0,
+      // Không để lại bàn Thí nghiệm tự do, chế độ KHKT, màn hình đôi hay trợ lý AI của người trước
+      sandboxOn: false,
+      sandboxItems: [],
+      sandboxWorld: createWorld([]),
+      sandboxSel: null,
+      khktMode: false,
+      splitScreen: false,
+      comparePluginId: null,
+      tutorOpen: false,
       modal: m === 'teacher' || m === 'cms' || m === 'wizard' || m === 'assets' || m === 'session' ? null : m,
       lobbyOpen: true,
       lobbyTab: 'student'
@@ -590,10 +615,21 @@ export const useLabStore = create<LabState>((set, get) => ({
   wipeSandboxSpill: () => set({ sandboxWorld: wipeSpill(get().sandboxWorld) }),
 
   setPlugins(list) {
-    const cur = get().plugin.id;
-    const updated = list.find((p) => p.id === cur);
-    set({ plugins: list });
-    if (updated && updated !== get().plugin) set({ ...freshLabState(updated, get().session), sceneNonce: get().sceneNonce + 1 });
+    const st = get();
+    const updated = list.find((p) => p.id === st.plugin.id);
+    // Danh mục nạp lại (validatePluginDef tạo object mới) nhưng nội dung bài đang mở KHÔNG đổi → giữ nguyên bài làm dở
+    const changed = !!updated && updated !== st.plugin && stableJson(updated) !== stableJson(st.plugin);
+    const compareGone = st.splitScreen && st.comparePluginId !== null && !list.some((p) => p.id === st.comparePluginId);
+    set({
+      plugins: list,
+      ...(compareGone ? { comparePluginId: pickCompareId(list, st.plugin, null) } : {})
+    });
+    if (changed && updated) {
+      // Bài vừa được sửa (CMS / Wizard / gói cập nhật) → lưu nháp bản cũ trước, rồi mở lại theo định nghĩa mới
+      void get().flushDraft();
+      const session = get().session;
+      set({ ...withSavedProcess(freshLabState(updated, session), session), sceneNonce: get().sceneNonce + 1 });
+    }
   },
   setSubject(s) {
     const first = get().plugins.find((p) => p.subject === s);
@@ -604,7 +640,11 @@ export const useLabStore = create<LabState>((set, get) => ({
     const p = get().plugins.find((x) => x.id === id);
     if (!p) return;
     logAction('load-plugin', id);
-    set({ ...withSavedProcess(freshLabState(p, get().session), get().session), sandboxOn: false, lessonPicked: true, cameraResetNonce: get().cameraResetNonce + 1, sceneNonce: get().sceneNonce + 1 });
+    void get().flushDraft();
+    const st = get();
+    // Màn hình đôi: bài bên phải không được trùng bài vừa mở bên trái
+    const compare = st.splitScreen && (st.comparePluginId === null || st.comparePluginId === p.id) ? pickCompareId(st.plugins, p, st.comparePluginId) : st.comparePluginId;
+    set({ ...withSavedProcess(freshLabState(p, st.session), st.session), comparePluginId: compare, sandboxOn: false, lessonPicked: true, cameraResetNonce: st.cameraResetNonce + 1, sceneNonce: st.sceneNonce + 1 });
   },
   setSession(s) {
     try {
@@ -613,6 +653,8 @@ export const useLabStore = create<LabState>((set, get) => ({
       /* bỏ qua */
     }
     logAction('session', `${s.classCode}/${s.studentCode}`);
+    // Nháp của tài khoản cũ được lưu (đúng accountId cũ) trước khi chuyển sang tài khoản mới
+    void get().flushDraft();
     set({ session: s, ...withSavedProcess(freshLabState(get().plugin, s), s), lessonPicked: false, sceneNonce: get().sceneNonce + 1 });
   },
   setParam(key, value) {
@@ -903,6 +945,8 @@ export const useLabStore = create<LabState>((set, get) => ({
       processSkipped: proc.skipped,
       processMarked: proc.marked,
       startedAt: d.startedAt,
+      // Bộ đếm lần đo quyết định nhiễu ngẫu nhiên: khôi phục để lần đo tiếp theo không lặp lại số đã có
+      measureSeq: Math.max(d.trials.length, d.measureSeq ?? 0),
       visual
     });
     return true;
@@ -954,8 +998,16 @@ export const useLabStore = create<LabState>((set, get) => ({
       preAnswers: st.preAnswers,
       postAnswers: st.postAnswers,
       startedAt: st.startedAt,
+      measureSeq: st.measureSeq,
       savedAt: Date.now()
     };
+  },
+  flushDraft() {
+    const st = get();
+    if (st.submitted || (st.trials.length === 0 && st.completedSteps.length === 0)) return Promise.resolve();
+    // Ảnh chụp lấy NGAY (đồng bộ) để thao tác thay trạng thái ngay sau đó không làm mất dữ liệu
+    const draft = st.getDraft();
+    return saveDraft(draft).catch(() => undefined);
   },
   simulateIncident(id) {
     const st = get();
@@ -1051,4 +1103,19 @@ function withSavedProcess<T extends ReturnType<typeof freshLabState>>(fresh: T, 
 /** Ghi trạng thái quy trình 5 bước của lượt làm hiện tại vào localStorage (theo tài khoản + bài) */
 function persistProcess(st: { session: StudentSession | null; plugin: LabPluginDef; startedAt: number; processSkipped: ProcessStepId[]; processMarked: ProcessStepId[] }): void {
   saveProcess(browserStore(), accountIdOf(st.session), st.plugin.id, { startedAt: st.startedAt, skipped: st.processSkipped, marked: st.processMarked });
+}
+
+/** Chuỗi JSON với khóa sắp xếp ổn định — so sánh nội dung hai định nghĩa bài không phụ thuộc thứ tự khóa */
+function stableJson(v: unknown): string {
+  return JSON.stringify(v, (_k, val: unknown) =>
+    val && typeof val === 'object' && !Array.isArray(val)
+      ? Object.fromEntries(Object.entries(val as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : val
+  );
+}
+
+/** Chọn bài cho nửa phải màn hình đôi: giữ bài đang chọn nếu khác bài chính, không thì bài khác cùng môn, cuối cùng là bài khác bất kì */
+function pickCompareId(plugins: LabPluginDef[], current: LabPluginDef, preferred: string | null): string | null {
+  if (preferred && preferred !== current.id && plugins.some((p) => p.id === preferred)) return preferred;
+  return plugins.find((p) => p.id !== current.id && p.subject === current.subject)?.id ?? plugins.find((p) => p.id !== current.id)?.id ?? null;
 }

@@ -59,6 +59,8 @@ export class ThreeEngineCore {
   private pointer = new THREE.Vector2();
   private resizeObs: ResizeObserver;
   private highlightTag: string | null = null;
+  /** Vật liệu đang nhấp nháy gợi ý → màu phát sáng gốc (hex) để khôi phục khi thôi gợi ý */
+  private highlighted = new Map<THREE.MeshStandardMaterial, number>();
   private debug = false;
   private axes: THREE.AxesHelper | null = null;
   private quality: number;
@@ -171,6 +173,8 @@ export class ThreeEngineCore {
   /** keepCamera: giữ nguyên góc nhìn hiện tại (ví dụ chỉ thêm/bớt dụng cụ trên bàn tự do) */
   setMainScene(handle: SceneHandle, keepCamera = false): void {
     if (this.main) this.disposeView(this.main);
+    // Vật liệu của cảnh cũ đã giải phóng → không theo dõi để khôi phục nữa
+    this.highlighted.clear();
     this.main = this.makeView(handle);
     if (this.debug) this.attachDebug();
     if (!keepCamera) this.resetCamera(true);
@@ -578,18 +582,38 @@ export class ThreeEngineCore {
   };
 
   /* ------------------------------ Vòng lặp ----------------------------- */
+  /**
+   * Nhấp nháy viền sáng cho vật thể đang được gợi ý (thẻ = highlightTag).
+   * CHỈ đụng vào vật liệu của vật được gợi ý: lưu màu phát sáng gốc lúc bắt đầu sáng, khôi phục đúng màu đó khi thôi
+   * gợi ý. Vật không được gợi ý thì không bị ghi đè mỗi khung hình → hiệu ứng tự phát sáng của cảnh
+   * (đèn kính hiển vi, bếp đun trong Thí nghiệm tự do…) do tick() đặt vẫn giữ nguyên.
+   */
   private applyHighlight(root: THREE.Object3D, time: number): void {
+    const tag = this.highlightTag;
+    const current = new Set<THREE.MeshStandardMaterial>();
+    if (tag !== null) {
+      root.traverse((o) => {
+        const raw = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (!raw) return;
+        // Thẻ gần nhất tính từ vật thể đi lên cha (giống cách raycaster xác định vật được bấm)
+        let tagged: THREE.Object3D | null = o;
+        while (tagged && typeof tagged.userData.tag !== 'string') tagged = tagged.parent;
+        if (!tagged || tagged.userData.tag !== tag) return;
+        for (const m of Array.isArray(raw) ? raw : [raw]) if (m instanceof THREE.MeshStandardMaterial) current.add(m);
+      });
+    }
+    // Vật vừa thôi được gợi ý → trả lại màu phát sáng gốc rồi bỏ khỏi danh sách theo dõi
+    for (const [m, hex] of this.highlighted) {
+      if (current.has(m)) continue;
+      m.emissive.setHex(hex);
+      this.highlighted.delete(m);
+    }
+    if (!current.size) return;
     const glow = 0.35 + 0.35 * Math.sin(time * 5);
-    root.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (!m || !(m instanceof THREE.MeshStandardMaterial)) return;
-      if (m.userData.baseEmissive === undefined) m.userData.baseEmissive = m.emissive.getHex();
-      let tagged: THREE.Object3D | null = o;
-      while (tagged && typeof tagged.userData.tag !== 'string') tagged = tagged.parent;
-      const on = tagged !== null && this.highlightTag !== null && tagged.userData.tag === this.highlightTag;
-      if (on) m.emissive.setRGB(glow * 0.2, glow * 0.8, glow * 0.4);
-      else m.emissive.setHex(m.userData.baseEmissive as number);
-    });
+    for (const m of current) {
+      if (!this.highlighted.has(m)) this.highlighted.set(m, m.emissive.getHex());
+      m.emissive.setRGB(glow * 0.2, glow * 0.8, glow * 0.4);
+    }
   }
 
   private loop = (): void => {

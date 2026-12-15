@@ -4,6 +4,7 @@
  * Đầu vào: giá trị `unknown` (đã JSON.parse). Đầu ra: danh sách lỗi tiếng Việt + plugin đã chuẩn hóa.
  */
 import type { LabPluginDef, SceneTemplateId, SubjectId } from '../types/lab';
+import { checkFormula } from '../engines/formulaEvaluator';
 
 const SUBJECTS: SubjectId[] = ['physics', 'chemistry', 'biology'];
 const TEMPLATES: SceneTemplateId[] = ['track', 'circuit', 'beaker', 'titration', 'microscope', 'force', 'airtrack', 'molecule', 'cell', 'membrane', 'signal'];
@@ -35,6 +36,39 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
+/** Lấy danh sách khóa (key) của mảng tham số / thông số ẩn; phần tử sai cấu trúc bị bỏ qua (đã báo lỗi ở chỗ khác) */
+function keysOf(list: unknown): string[] {
+  return Array.isArray(list) ? list.filter((x): x is Record<string, unknown> => isObj(x) && isStr(x.key)).map((x) => x.key as string) : [];
+}
+
+/**
+ * Kiểm tra các biểu thức của bài No-Code bằng chính bộ tính an toàn (checkFormula) với đúng bảng biến lúc chạy:
+ *  - biểu thức đo, kết quả, hoạt cảnh: tham số chỉnh + thông số ẩn (giống varsOf trong solverRegistry);
+ *  - biểu thức ước lượng: tham số chỉnh + "m" (giá trị đo mỗi lần — học sinh không biết thông số ẩn).
+ * Đầu ra: danh sách lỗi tiếng Việt (rỗng nếu hợp lệ). Biểu thức lỗi bị chặn ngay từ lúc nạp bài,
+ * thay vì làm sập phiếu báo cáo khi học sinh nộp.
+ */
+export function customFormulaErrors(f: Record<string, unknown>, paramKeys: string[], hiddenKeys: string[]): string[] {
+  const out: string[] = [];
+  const runVars = [...paramKeys, ...hiddenKeys];
+  const checks: Array<[string, unknown, string[]]> = [
+    ['Biểu thức đo', f.measureExpr, runVars],
+    ['Biểu thức kết quả', f.resultExpr, runVars],
+    ['Biểu thức ước lượng từ số liệu', f.estimateExpr, [...paramKeys, 'm']]
+  ];
+  // Biểu thức hoạt cảnh là tùy chọn (trống → dùng hằng số mặc định)
+  if (isStr(f.visualExpr) && f.visualExpr.trim()) checks.push(['Biểu thức hoạt cảnh', f.visualExpr, runVars]);
+  for (const [label, expr, vars] of checks) {
+    if (!isStr(expr) || !expr.trim()) {
+      out.push(`${label} đang trống.`);
+      continue;
+    }
+    const err = checkFormula(expr, vars);
+    if (err) out.push(`${label}: ${err}`);
+  }
+  return out;
+}
+
 export function validatePluginDef(raw: unknown, knownSolvers: string[]): ValidationResult {
   const errors: string[] = [];
   if (!isObj(raw)) return { ok: false, errors: ['Dữ liệu bài học không phải đối tượng JSON.'] };
@@ -48,6 +82,8 @@ export function validatePluginDef(raw: unknown, knownSolvers: string[]): Validat
     const f = r.formula;
     if (!isObj(f) || !isStr(f.measureExpr) || !isStr(f.resultExpr) || !isStr(f.estimateExpr) || !isStr(f.measureKey)) {
       errors.push('Bài No-Code cần đủ biểu thức đo, biểu thức kết quả và biểu thức ước lượng.');
+    } else {
+      errors.push(...customFormulaErrors(f, keysOf(r.params), keysOf(r.hidden)));
     }
   }
   const arrays = ['params', 'hidden', 'measurements', 'steps', 'preQuiz', 'postQuiz', 'objectives'] as const;

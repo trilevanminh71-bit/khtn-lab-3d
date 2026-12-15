@@ -265,6 +265,8 @@ export function makeBubbles(count: number, radius: number, height: number): { me
 /** Giải phóng triệt để bộ nhớ GPU của một cây đối tượng */
 export function disposeObject(root: THREE.Object3D): void {
   root.traverse((o) => {
+    // InstancedMesh giữ thêm bộ đệm ma trận/màu theo từng bản sao trên GPU → phải gọi dispose() riêng
+    if (o instanceof THREE.InstancedMesh) o.dispose();
     const mesh = o as THREE.Mesh;
     if (mesh.geometry) mesh.geometry.dispose();
     const m = (mesh as { material?: THREE.Material | THREE.Material[] }).material;

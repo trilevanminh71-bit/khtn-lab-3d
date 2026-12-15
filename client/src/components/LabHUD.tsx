@@ -156,7 +156,14 @@ function ResultCompare() {
     } catch {
       est = Number.NaN;
     }
-    return { truth: solver.trueResult(ctx), est, mine: parseViNumber(studentValue) };
+    // Công thức bài lỗi → NaN, bảng hiện "không tính được" thay vì làm sập HUD
+    let truth = Number.NaN;
+    try {
+      truth = solver.trueResult(ctx);
+    } catch {
+      truth = Number.NaN;
+    }
+    return { truth, est, mine: parseViNumber(studentValue) };
   }, [plugin, trials, studentValue]);
   const d = plugin.result.decimals + 1;
   const pct = (x: number): string => (Number.isFinite(x) && Number.isFinite(rows.truth) && rows.truth !== 0 ? `${fmtVi((Math.abs(x - rows.truth) / Math.abs(rows.truth)) * 100, 1)} %` : '—');
@@ -175,7 +182,7 @@ function ResultCompare() {
         <tbody className="font-mono">
           <tr><td className="p-1 font-sans">Em nhập</td><td className="p-1">{val(rows.mine)}</td><td className="p-1">{pct(rows.mine)}</td></tr>
           <tr><td className="p-1 font-sans">Từ số liệu đo</td><td className="p-1">{val(rows.est)}</td><td className="p-1">{pct(rows.est)}</td></tr>
-          <tr><td className="p-1 font-sans">Lí thuyết</td><td className="p-1">{val(rows.truth)}</td><td className="p-1">—</td></tr>
+          <tr><td className="p-1 font-sans">Lí thuyết</td><td className="p-1">{Number.isFinite(rows.truth) ? val(rows.truth) : <span className="font-sans text-amber-300">không tính được</span>}</td><td className="p-1">—</td></tr>
         </tbody>
       </table>
     </section>

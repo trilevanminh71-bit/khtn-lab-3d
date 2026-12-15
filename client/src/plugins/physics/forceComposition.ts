@@ -7,7 +7,7 @@ import { quiz } from '../pluginHelpers';
 
 export const forceCompositionPlugin: LabPluginDef = {
   id: 'vl10-tong-hop-luc',
-  version: 1,
+  version: 2,
   subject: 'physics',
   title: 'Thực hành: Tổng hợp lực',
   shortTitle: 'Bài 22 – Thực hành: Tổng hợp lực',
@@ -63,14 +63,14 @@ export const forceCompositionPlugin: LabPluginDef = {
   chemicals: [],
   incidents: [{ id: 'over-scale', title: 'Gần giới hạn đo của lực kế', message: 'Hợp lực trên 9 N gần giới hạn đo 10 N của lực kế. Hãy giảm F₁ hoặc F₂.', severity: 'warning' }],
   preQuiz: [
-    quiz('q1', 'Hai lực 3 N và 4 N đồng quy. Hợp lực của chúng:', ['Luôn bằng 7 N', 'Luôn bằng 5 N', 'Nằm trong khoảng 1 N đến 7 N tùy góc', 'Luôn bằng 1 N'], 2, '|F₁ − F₂| ≤ F ≤ F₁ + F₂.', 'phy-resultant-sum'),
+    quiz('q1', 'Hai lực 3 N và 4 N đồng quy. Hợp lực của chúng:', ['Nằm trong khoảng 1 N đến 7 N tùy góc', 'Luôn bằng 5 N', 'Luôn bằng 7 N', 'Luôn bằng 1 N'], 0, '|F₁ − F₂| ≤ F ≤ F₁ + F₂.', 'phy-resultant-sum'),
     quiz('q2', 'Khi dùng một lực kế thay hai lực kế, phải kéo vòng dây về:', ['Vị trí bất kì', 'Đúng điểm O đã đánh dấu', 'Mép bảng', 'Vị trí thấp hơn O'], 1, 'Lực thay thế phải gây cùng tác dụng.'),
-    quiz('q3', 'Hợp lực hai lực song song cùng chiều đặt gần:', ['Lực nhỏ hơn', 'Lực lớn hơn', 'Luôn ở giữa', 'Ngoài đoạn AB'], 1, 'd₁/d₂ = F₂/F₁.')
+    quiz('q3', 'Hợp lực hai lực song song cùng chiều đặt gần:', ['Lực nhỏ hơn', 'Luôn ở giữa', 'Lực lớn hơn', 'Ngoài đoạn AB'], 2, 'd₁/d₂ = F₂/F₁.')
   ],
   postQuiz: [
-    quiz('p1', 'F₁ = 3 N, F₂ = 4 N, α = 90°. Hợp lực là:', ['7 N', '5 N', '1 N', '3,5 N'], 1, '√(9 + 16) = 5 N.', 'phy-resultant-sum'),
+    quiz('p1', 'F₁ = 3 N, F₂ = 4 N, α = 90°. Hợp lực là:', ['7 N', '3,5 N', '1 N', '5 N'], 3, '√(9 + 16) = 5 N.', 'phy-resultant-sum'),
     quiz('p2', 'F_LT = 5,00 N, F_TN = 4,85 N. Sai lệch δ =', ['3%', '0,15%', '15%', '9,7%'], 0, 'δ = 0,15/5,00 = 3%.'),
-    quiz('p3', 'F₁ = 2 N, F₂ = 3 N song song cùng chiều, AB = 50 cm. Điểm đặt cách F₁:', ['20 cm', '25 cm', '30 cm', '10 cm'], 2, 'd₁ = AB·F₂/(F₁ + F₂) = 30 cm.')
+    quiz('p3', 'F₁ = 2 N, F₂ = 3 N song song cùng chiều, AB = 50 cm. Điểm đặt cách F₁:', ['20 cm', '30 cm', '25 cm', '10 cm'], 1, 'd₁ = AB·F₂/(F₁ + F₂) = 30 cm.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Nêu quy tắc tổng hợp lực đã nghiệm lại, giá trị δ và nguyên nhân sai lệch.',

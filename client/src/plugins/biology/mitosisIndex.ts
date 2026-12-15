@@ -10,7 +10,7 @@ const GRASSHOPPER = { key: 'sample', in: [1] };
 
 export const mitosisIndexPlugin: LabPluginDef = {
   id: 'sh10-chi-so-nguyen-phan',
-  version: 2,
+  version: 3,
   subject: 'biology',
   title: 'Thực hành: Làm và quan sát tiêu bản quá trình nguyên phân và giảm phân',
   shortTitle: 'Bài 18 – Nguyên phân, giảm phân',
@@ -77,14 +77,14 @@ export const mitosisIndexPlugin: LabPluginDef = {
     { id: 'overstain', title: 'Nhuộm quá lâu', message: 'Nhuộm trên 25 phút làm cả tế bào chất bắt màu, khó nhận diện NST.', severity: 'warning' }
   ],
   preQuiz: [
-    quiz('q1', 'Kì trung gian là giai đoạn:', ['Tế bào nghỉ ngơi', 'Tế bào sinh trưởng, nhân đôi DNA', 'NST co xoắn cực đại', 'Tế bào chất phân chia'], 1, 'Kì trung gian có hoạt động mạnh, pha S nhân đôi DNA.', 'bio-mitosis-interphase-rest'),
-    quiz('q2', 'Kì giữa giảm phân I, NST kép xếp thành:', ['Một hàng', 'Hai hàng', 'Ba hàng', 'Không xếp hàng'], 1, 'Các cặp tương đồng xếp hai hàng.'),
+    quiz('q1', 'Kì trung gian là giai đoạn:', ['Tế bào nghỉ ngơi', 'Tế bào chất phân chia', 'NST co xoắn cực đại', 'Tế bào sinh trưởng, nhân đôi DNA'], 3, 'Kì trung gian có hoạt động mạnh, pha S nhân đôi DNA.', 'bio-mitosis-interphase-rest'),
+    quiz('q2', 'Kì giữa giảm phân I, NST kép xếp thành:', ['Hai hàng', 'Một hàng', 'Ba hàng', 'Không xếp hàng'], 0, 'Các cặp tương đồng xếp hai hàng.'),
     quiz('q3', 'Dung dịch Carnoy dùng để:', ['Nhuộm NST', 'Cố định mẫu', 'Rửa lam kính', 'Nuôi tế bào'], 1, 'Carnoy giữ nguyên trạng thái tế bào.')
   ],
   postQuiz: [
-    quiz('p1', 'Đếm 500 tế bào, 60 đang phân chia. Tỉ lệ là:', ['12%', '6%', '60%', '8,3%'], 0, '60/500 = 12%.'),
-    quiz('p2', 'Phần lớn tế bào đầu rễ hành ở kì trung gian vì:', ['Kì trung gian chiếm thời gian dài nhất', 'Tế bào đã chết', 'Thuốc nhuộm kém', 'Kính hiển vi yếu'], 0, 'Tỉ lệ tế bào phản ánh thời gian tương đối.', 'bio-mitosis-interphase-rest'),
-    quiz('p3', 'Kết quả giảm phân từ một tế bào (2n) là:', ['2 tế bào 2n', '4 tế bào n', '2 tế bào n', '4 tế bào 2n'], 1, 'Hai lần phân bào, một lần nhân đôi DNA.')
+    quiz('p1', 'Đếm 500 tế bào, 60 đang phân chia. Tỉ lệ là:', ['60%', '6%', '12%', '8,3%'], 2, '60/500 = 12%.'),
+    quiz('p2', 'Phần lớn tế bào đầu rễ hành ở kì trung gian vì:', ['Kính hiển vi yếu', 'Tế bào đã chết', 'Thuốc nhuộm kém', 'Kì trung gian chiếm thời gian dài nhất'], 3, 'Tỉ lệ tế bào phản ánh thời gian tương đối.', 'bio-mitosis-interphase-rest'),
+    quiz('p3', 'Kết quả giảm phân từ một tế bào (2n) là:', ['4 tế bào n', '2 tế bào 2n', '2 tế bào n', '4 tế bào 2n'], 0, 'Hai lần phân bào, một lần nhân đôi DNA.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'So sánh hình ảnh nguyên phân và giảm phân, ghi tỉ lệ tế bào đang phân chia.',

@@ -55,14 +55,19 @@ export const electronegativityGap = (m: MoleculeInfo): number => roundTo(Math.ab
 export function bondClass(gap: number): 1 | 2 | 3 {
   return gap < 0.4 ? 1 : gap < 1.7 ? 2 : 3;
 }
-const CLASS_TEXT = { 1: 'cộng hóa trị không phân cực', 2: 'cộng hóa trị phân cực', 3: 'ion' } as const;
+const CLASS_TEXT = { 1: 'cộng hóa trị không phân cực', 2: 'cộng hóa trị phân cực', 3: 'ion', 4: 'cộng hóa trị phân cực mạnh (ngoại lệ)' } as const;
+/** Loại liên kết của phân tử cụ thể: như bondClass nhưng HF (|Δχ| = 1,78 ≥ 1,7) là ngoại lệ → 4 (SGK KNTT) */
+export function moleculeClass(m: MoleculeInfo): 1 | 2 | 3 | 4 {
+  const c = bondClass(electronegativityGap(m));
+  return c === 3 && m.sigma > 0 ? 4 : c;
+}
 
 export const covalentSolver: LabSolver = {
   id: 'covalent-bond',
   description: 'Phân loại liên kết theo |Δχ| = |χA − χB| (độ âm điện Pauling).',
   measure(ctx) {
     const m = at(MOLECULES, p(ctx, 'mol'));
-    return { values: { chiA: m.chiA, chiB: m.chiB, sigma: m.sigma, pi: m.pi, cls: bondClass(electronegativityGap(m)), polar: m.polar ? 1 : 0 }, visual: { mol: m.formula, mode: 'bond', readout: `${m.formula}: ${m.bond}`, animMs: 800 } };
+    return { values: { chiA: m.chiA, chiB: m.chiB, sigma: m.sigma, pi: m.pi, cls: moleculeClass(m), polar: m.polar ? 1 : 0 }, visual: { mol: m.formula, mode: 'bond', readout: `${m.formula}: ${m.bond}`, animMs: 800 } };
   },
   preview(ctx) {
     const m = at(MOLECULES, p(ctx, 'mol'));
@@ -76,8 +81,7 @@ export const covalentSolver: LabSolver = {
   incidents: () => [],
   insight(ctx) {
     const m = at(MOLECULES, p(ctx, 'mol'));
-    const gap = electronegativityGap(m);
-    const cls = bondClass(gap);
+    const cls = moleculeClass(m);
     const pairs = m.sigma + m.pi;
     const blocks: InsightBlock[] = [
       {
@@ -162,7 +166,7 @@ export const enthalpyMultiSolver: LabSolver = {
     const r = at(ENTHALPY_REACTIONS, p(ctx, 'rxn'));
     const C = p(ctx, 'C', 0.5);
     const V = p(ctx, 'V', 50);
-    const dT = (-standardEnthalpy(r) * C * (1 - h(ctx, 'loss', 0.06))) / SPECIFIC_HEAT;
+    const dT = (-standardEnthalpy(r) * C * (1 - h(ctx, 'loss', 0.02))) / SPECIFIC_HEAT;
     const T0 = roundTo(25 + 0.3 * gaussian(ctx.rng), 1);
     const T1 = roundTo(T0 + dT + 0.06 * gaussian(ctx.rng), 1);
     return { values: { T0, T1, dT: roundTo(T1 - T0, 1) }, visual: { temperature: T1, liquidColor: r.color, liquidLevel: 0.3 + V / 250, animMs: 3000, readout: `${vi(T1, 1)} °C`, bubbles: r.bubbles } };
@@ -217,7 +221,7 @@ export const rateFactorsSolver: LabSolver = {
   description: 'v̄ = |ΔC|/Δt; nồng độ, nhiệt độ (Van’t Hoff), áp suất (v ~ p³ với 2NO + O₂), diện tích bề mặt, xúc tác.',
   measure(ctx) {
     const dC = concentrationDrop(ctx.params, h(ctx, 'k', 4e-4), h(ctx, 'gamma', 2)) * (1 + 0.012 * gaussian(ctx.rng));
-    return { values: { dC: roundTo(dC * 1000, 2) }, visual: { ...rateVisual(ctx), bubbles: Math.min(1, 0.1 + dC * 8), gasVolume: Math.min(95, dC * 250), animMs: 2500, readout: `ΔC = ${vi(dC * 1000)} mmol/L` } };
+    return { values: { dC: roundTo(dC * 1000, 4) }, visual: { ...rateVisual(ctx), bubbles: Math.min(1, 0.1 + dC * 8), gasVolume: Math.min(95, dC * 250), animMs: 2500, readout: `ΔC = ${vi(dC * 1000)} mmol/L` } };
   },
   preview(ctx) {
     return { ...rateVisual(ctx), bubbles: 0, gasVolume: 0, animMs: 0, readout: '—' };

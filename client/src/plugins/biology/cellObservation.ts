@@ -7,7 +7,7 @@ import type { LabPluginDef } from '../../types/lab';
 
 export const cellObservationPlugin: LabPluginDef = {
   id: 'sh10-quan-sat-te-bao',
-  version: 2,
+  version: 3,
   subject: 'biology',
   title: 'Quan sát tế bào nhân sơ và tế bào nhân thực dưới kính hiển vi',
   shortTitle: 'Bài 9 – Quan sát tế bào',
@@ -61,13 +61,13 @@ export const cellObservationPlugin: LabPluginDef = {
   chemicals: [{ name: 'Xanh methylene', formula: 'C₁₆H₁₈ClN₃S', concentration: '1%', hazards: ['Nhuộm màu da', 'Tránh dính mắt'] }],
   incidents: [{ id: 'need-oil', title: 'Thiếu dầu soi', message: 'Vật kính 100× cần nhỏ dầu soi lên tiêu bản; nếu không ảnh rất tối và mờ, dễ chạm vỡ lam kính.', severity: 'warning' }],
   preQuiz: [
-    { id: 'q1', prompt: 'Đặc điểm KHÔNG có ở tế bào nhân sơ là:', options: ['Màng sinh chất', 'Ribosome', 'Màng nhân', 'Vật chất di truyền DNA'], correctIndex: 2, explanation: 'Tế bào nhân sơ chưa có màng nhân nhưng vẫn có DNA ở vùng nhân.', misconceptionId: 'bio-prokaryote-no-dna' },
+    { id: 'q1', prompt: 'Đặc điểm KHÔNG có ở tế bào nhân sơ là:', options: ['Màng nhân', 'Ribosome', 'Màng sinh chất', 'Vật chất di truyền DNA'], correctIndex: 0, explanation: 'Tế bào nhân sơ chưa có màng nhân nhưng vẫn có DNA ở vùng nhân.', misconceptionId: 'bio-prokaryote-no-dna' },
     { id: 'q2', prompt: 'Khi tăng độ phóng đại kính hiển vi, kích thước thật của tế bào:', options: ['Tăng lên', 'Không đổi', 'Giảm', 'Thay đổi ngẫu nhiên'], correctIndex: 1, explanation: 'Chỉ ảnh to lên, tế bào thật không đổi.', misconceptionId: 'bio-magnification-size' },
-    { id: 'q3', prompt: 'Thành tế bào có ở:', options: ['Chỉ tế bào thực vật', 'Tế bào thực vật, nấm và nhiều vi khuẩn', 'Chỉ tế bào động vật', 'Không loại nào'], correctIndex: 1, explanation: 'Vi khuẩn có thành peptidoglycan, nấm có thành chitin.', misconceptionId: 'bio-cell-wall-only-plant' }
+    { id: 'q3', prompt: 'Thành tế bào có ở:', options: ['Chỉ tế bào thực vật', 'Chỉ tế bào động vật', 'Tế bào thực vật, nấm và nhiều vi khuẩn', 'Không loại nào'], correctIndex: 2, explanation: 'Vi khuẩn có thành peptidoglycan, nấm có thành chitin.', misconceptionId: 'bio-cell-wall-only-plant' }
   ],
   postQuiz: [
-    { id: 'p1', prompt: 'Ảnh tế bào dài 22 mm ở độ phóng đại 100×. Kích thước thật:', options: ['220 µm', '22 µm', '2,2 mm', '2200 µm'], correctIndex: 0, explanation: '22 mm·1000/100 = 220 µm.', misconceptionId: 'bio-magnification-size' },
-    { id: 'p2', prompt: 'Thứ tự lấy nét đúng là:', options: ['Vật kính 100× trước', 'Vật kính nhỏ, ốc sơ cấp, rồi ốc vi cấp', 'Chỉ dùng ốc vi cấp', 'Không cần lấy nét'], correctIndex: 1, explanation: 'Bắt đầu từ vật kính nhỏ để dễ tìm mẫu.' },
+    { id: 'p1', prompt: 'Ảnh tế bào dài 22 mm ở độ phóng đại 100×. Kích thước thật:', options: ['2200 µm', '22 µm', '2,2 mm', '220 µm'], correctIndex: 3, explanation: '22 mm·1000/100 = 220 µm.', misconceptionId: 'bio-magnification-size' },
+    { id: 'p2', prompt: 'Thứ tự lấy nét đúng là:', options: ['Vật kính nhỏ, ốc sơ cấp, rồi ốc vi cấp', 'Vật kính 100× trước', 'Chỉ dùng ốc vi cấp', 'Không cần lấy nét'], correctIndex: 0, explanation: 'Bắt đầu từ vật kính nhỏ để dễ tìm mẫu.' },
     { id: 'p3', prompt: 'Vi khuẩn lactic trong sữa chua là tế bào:', options: ['Nhân thực', 'Nhân sơ', 'Thực vật', 'Động vật'], correctIndex: 1, explanation: 'Vi khuẩn thuộc nhóm nhân sơ.', misconceptionId: 'bio-prokaryote-no-dna' }
   ],
   meniscusSkill: false,

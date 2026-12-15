@@ -9,7 +9,7 @@ import { exploreSteps, quiz } from '../pluginHelpers';
 
 export const covalentBondPlugin: LabPluginDef = {
   id: 'hh10-lien-ket-cong-hoa-tri',
-  version: 1,
+  version: 2,
   subject: 'chemistry',
   title: 'Liên kết cộng hóa trị: cặp electron dùng chung, độ âm điện và sự phân cực',
   shortTitle: 'Bài 12 – Liên kết cộng hóa trị',
@@ -35,7 +35,7 @@ export const covalentBondPlugin: LabPluginDef = {
     { key: 'chiB', label: 'χ nguyên tử 2', unit: '', decimals: 2 },
     { key: 'sigma', label: 'Số liên kết σ', unit: '', decimals: 0 },
     { key: 'pi', label: 'Số liên kết π', unit: '', decimals: 0 },
-    { key: 'cls', label: 'Loại liên kết theo |Δχ|', unit: '', decimals: 0, valueLabels: { '1': 'CHT không phân cực', '2': 'CHT phân cực', '3': 'Ion (theo thang |Δχ|)' } },
+    { key: 'cls', label: 'Loại liên kết theo |Δχ|', unit: '', decimals: 0, valueLabels: { '1': 'CHT không phân cực', '2': 'CHT phân cực', '3': 'Ion (|Δχ| ≥ 1,7)', '4': 'CHT phân cực mạnh (ngoại lệ)' } },
     { key: 'polar', label: 'Phân tử', unit: '', decimals: 0, valueLabels: { '0': 'không phân cực', '1': 'phân cực' } }
   ],
   derived: [{ key: 'dchi', label: '|Δχ|', unit: '', decimals: 2, expr: 'abs(chiA - chiB)' }],
@@ -51,13 +51,13 @@ export const covalentBondPlugin: LabPluginDef = {
   incidents: [],
   preQuiz: [
     quiz('q1', 'Liên kết ba trong phân tử N₂ gồm:', ['3σ', '1σ và 2π', '2σ và 1π', '3π'], 1, 'Liên kết ba = 1σ + 2π.'),
-    quiz('q2', 'Phân tử CO₂ không phân cực vì:', ['Liên kết C=O không phân cực', 'Phân tử thẳng, hai moment lưỡng cực triệt tiêu', 'Không có electron chung', 'C có độ âm điện bằng O'], 1, 'Hình học thẳng đối xứng làm các moment lưỡng cực triệt tiêu.', 'chem-polar-molecule'),
-    quiz('q3', 'Liên kết cho – nhận là liên kết mà cặp electron chung:', ['Do hai nguyên tử góp chung', 'Do một nguyên tử đóng góp', 'Bị mất đi', 'Nằm ở hạt nhân'], 1, 'Ví dụ N trong NH₄⁺.')
+    quiz('q2', 'Phân tử CO₂ không phân cực vì:', ['Liên kết C=O không phân cực', 'Không có electron chung', 'Phân tử thẳng, hai moment lưỡng cực triệt tiêu', 'C có độ âm điện bằng O'], 2, 'Hình học thẳng đối xứng làm các moment lưỡng cực triệt tiêu.', 'chem-polar-molecule'),
+    quiz('q3', 'Liên kết cho – nhận là liên kết mà cặp electron chung:', ['Do hai nguyên tử góp chung', 'Nằm ở hạt nhân', 'Bị mất đi', 'Do một nguyên tử đóng góp'], 3, 'Ví dụ N trong NH₄⁺.')
   ],
   postQuiz: [
-    quiz('p1', '|Δχ| của H–Cl là 0,96. Đây là liên kết:', ['Ion', 'Cộng hóa trị không phân cực', 'Cộng hóa trị phân cực', 'Kim loại'], 2, '0,4 ≤ 0,96 < 1,7.'),
-    quiz('p2', 'Phân tử nào có liên kết phân cực nhưng phân tử không phân cực?', ['HCl', 'H₂O', 'CO₂', 'NH₃'], 2, 'CO₂ thẳng.', 'chem-polar-molecule'),
-    quiz('p3', 'Phân tử C₂H₄ có số liên kết σ và π lần lượt là:', ['5 và 1', '4 và 2', '6 và 0', '3 và 2'], 0, '4 liên kết C–H và 1 liên kết σ C–C, 1 liên kết π.')
+    quiz('p1', '|Δχ| của H–Cl là 0,96. Đây là liên kết:', ['Cộng hóa trị phân cực', 'Cộng hóa trị không phân cực', 'Ion', 'Kim loại'], 0, '0,4 ≤ 0,96 < 1,7.'),
+    quiz('p2', 'Phân tử nào có liên kết phân cực nhưng phân tử không phân cực?', ['HCl', 'CO₂', 'H₂O', 'NH₃'], 1, 'CO₂ thẳng.', 'chem-polar-molecule'),
+    quiz('p3', 'Phân tử C₂H₄ có số liên kết σ và π lần lượt là:', ['6 và 0', '4 và 2', '5 và 1', '3 và 2'], 2, '4 liên kết C–H và 1 liên kết σ C–C, 1 liên kết π.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Nêu mối liên hệ giữa |Δχ| và loại liên kết, vì sao có phân tử chứa liên kết phân cực nhưng không phân cực.',
@@ -68,7 +68,7 @@ export const covalentBondPlugin: LabPluginDef = {
 
 export const redoxBalancePlugin: LabPluginDef = {
   id: 'hh10-oxi-hoa-khu',
-  version: 1,
+  version: 2,
   subject: 'chemistry',
   title: 'Phản ứng oxi hóa – khử: số oxi hóa và thăng bằng electron',
   shortTitle: 'Bài 15 – Oxi hóa – khử',
@@ -115,13 +115,13 @@ export const redoxBalancePlugin: LabPluginDef = {
   incidents: [],
   preQuiz: [
     quiz('q1', 'Số oxi hóa của Mn trong KMnO₄ là:', ['+2', '+4', '+6', '+7'], 3, '+1 + x + 4·(−2) = 0 ⇒ x = +7.', 'chem-ox-number-charge'),
-    quiz('q2', 'Chất khử là chất:', ['Nhận electron', 'Nhường electron, số oxi hóa tăng', 'Có số oxi hóa giảm', 'Luôn chứa oxygen'], 1, 'Chất khử nhường electron và bị oxi hóa.', 'chem-redox-oxygen-only'),
+    quiz('q2', 'Chất khử là chất:', ['Nhận electron', 'Luôn chứa oxygen', 'Có số oxi hóa giảm', 'Nhường electron, số oxi hóa tăng'], 3, 'Chất khử nhường electron và bị oxi hóa.', 'chem-redox-oxygen-only'),
     quiz('q3', 'Số oxi hóa của O trong H₂O₂ là:', ['−2', '−1', '0', '+1'], 1, 'Trong peroxide, O có số oxi hóa −1.', 'chem-ox-number-charge')
   ],
   postQuiz: [
     quiz('p1', 'Trong phản ứng MnO₂ + 4HCl → MnCl₂ + Cl₂ + 2H₂O, chất khử là:', ['MnO₂', 'HCl', 'MnCl₂', 'H₂O'], 1, 'Cl từ −1 lên 0.', 'chem-redox-oxygen-only'),
-    quiz('p2', 'Tổng hệ số của 4NH₃ + 5O₂ → 4NO + 6H₂O là:', ['19', '9', '10', '15'], 0, '4 + 5 + 4 + 6 = 19.'),
-    quiz('p3', 'Số oxi hóa của S trong H₂SO₄ là:', ['+4', '+6', '−2', '0'], 1, '2·1 + x + 4·(−2) = 0.', 'chem-ox-number-charge')
+    quiz('p2', 'Tổng hệ số của 4NH₃ + 5O₂ → 4NO + 6H₂O là:', ['10', '9', '19', '15'], 2, '4 + 5 + 4 + 6 = 19.'),
+    quiz('p3', 'Số oxi hóa của S trong H₂SO₄ là:', ['+4', '0', '−2', '+6'], 3, '2·1 + x + 4·(−2) = 0.', 'chem-ox-number-charge')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Trình bày cách nhận diện chất khử, chất oxi hóa và nguyên tắc thăng bằng electron.',
@@ -132,7 +132,7 @@ export const redoxBalancePlugin: LabPluginDef = {
 
 export const rateFactorsPlugin: LabPluginDef = {
   id: 'hh10-cac-yeu-to-toc-do',
-  version: 1,
+  version: 2,
   subject: 'chemistry',
   title: 'Tốc độ phản ứng và các yếu tố ảnh hưởng',
   shortTitle: 'Bài 19 – Các yếu tố tốc độ',
@@ -164,7 +164,7 @@ export const rateFactorsPlugin: LabPluginDef = {
     { key: 'k', label: 'Hằng số tốc độ', unit: '1/s', min: 0.0003, max: 0.0005, decimals: 6 },
     { key: 'gamma', label: 'Hệ số Van’t Hoff', unit: '', min: 2, max: 3, decimals: 2 }
   ],
-  measurements: [{ key: 'dC', label: 'Độ giảm nồng độ |ΔC|', unit: 'mmol/L', decimals: 2 }],
+  measurements: [{ key: 'dC', label: 'Độ giảm nồng độ |ΔC|', unit: 'mmol/L', decimals: 4 }],
   derived: [{ key: 'v', label: 'Tốc độ v̄', unit: 'mmol/(L·s)', decimals: 4, expr: 'dC / dt' }],
   charts: [
     { id: 'v-T', title: 'Tốc độ theo nhiệt độ', kind: 'scatter', x: 'T', y: 'v', xLabel: 'T (°C)', yLabel: 'v̄ (mmol/(L·s))', groupBy: 'system' },
@@ -191,13 +191,13 @@ export const rateFactorsPlugin: LabPluginDef = {
   ],
   incidents: [{ id: 'over-pressure', title: 'Áp suất cao', message: 'Bình kín trên 4 bar: chỉ thực hiện với bình chịu áp có van an toàn.', severity: 'warning' }],
   preQuiz: [
-    quiz('q1', 'Nghiền nhỏ đá vôi làm tốc độ phản ứng với HCl tăng vì:', ['Tăng diện tích bề mặt tiếp xúc', 'Tăng khối lượng đá vôi', 'Tăng nồng độ HCl', 'Giảm nhiệt độ'], 0, 'Diện tích tiếp xúc lớn → nhiều va chạm hơn.'),
+    quiz('q1', 'Nghiền nhỏ đá vôi làm tốc độ phản ứng với HCl tăng vì:', ['Giảm nhiệt độ', 'Tăng khối lượng đá vôi', 'Tăng nồng độ HCl', 'Tăng diện tích bề mặt tiếp xúc'], 3, 'Diện tích tiếp xúc lớn → nhiều va chạm hơn.'),
     quiz('q2', 'Áp suất ảnh hưởng đáng kể đến tốc độ phản ứng khi:', ['Có chất khí tham gia', 'Chỉ có chất rắn', 'Chỉ có chất lỏng', 'Mọi trường hợp'], 0, 'Tăng áp suất = tăng nồng độ chất khí.'),
     quiz('q3', 'Chất xúc tác sau phản ứng:', ['Bị tiêu hao hết', 'Không đổi về lượng', 'Tăng lên', 'Thành sản phẩm'], 1, 'Chất xúc tác không bị tiêu hao.', 'chem-catalyst-consumed')
   ],
   postQuiz: [
-    quiz('p1', 'ΔC = 12 mmol/L trong 30 s. v̄ =', ['0,4 mmol/(L·s)', '360 mmol/(L·s)', '2,5 mmol/(L·s)', '0,04 mmol/(L·s)'], 0, '12/30 = 0,4.'),
-    quiz('p2', 'Tăng nhiệt độ 20 °C, γ = 2 thì tốc độ tăng:', ['2 lần', '4 lần', '20 lần', '8 lần'], 1, 'γ^(20/10) = 4.', 'chem-temp-no-effect-rate'),
+    quiz('p1', 'ΔC = 12 mmol/L trong 30 s. v̄ =', ['2,5 mmol/(L·s)', '360 mmol/(L·s)', '0,4 mmol/(L·s)', '0,04 mmol/(L·s)'], 2, '12/30 = 0,4.'),
+    quiz('p2', 'Tăng nhiệt độ 20 °C, γ = 2 thì tốc độ tăng:', ['2 lần', '8 lần', '20 lần', '4 lần'], 3, 'γ^(20/10) = 4.', 'chem-temp-no-effect-rate'),
     quiz('p3', 'Với v = k[NO]²[O₂], tăng áp suất chung 2 lần thì tốc độ tăng:', ['2 lần', '4 lần', '8 lần', '16 lần'], 2, '2²·2 = 8.')
   ],
   meniscusSkill: false,
@@ -209,7 +209,7 @@ export const rateFactorsPlugin: LabPluginDef = {
 
 export const halogenPlugin: LabPluginDef = {
   id: 'hh10-nhom-halogen',
-  version: 1,
+  version: 2,
   subject: 'chemistry',
   title: 'Nhóm halogen: xu hướng biến đổi và nhận biết ion halide',
   shortTitle: 'Bài 21–22 – Nhóm halogen',
@@ -251,14 +251,14 @@ export const halogenPlugin: LabPluginDef = {
   ],
   incidents: [],
   preQuiz: [
-    quiz('q1', 'Cấu hình electron lớp ngoài cùng của halogen:', ['ns²np³', 'ns²np⁵', 'ns²np⁶', 'ns²'], 1, '7 electron ngoài cùng.'),
-    quiz('q2', 'Acid mạnh nhất trong dãy HX là:', ['HF', 'HCl', 'HBr', 'HI'], 3, 'Tính acid tăng từ HF đến HI.', 'chem-hf-strong'),
-    quiz('q3', 'Từ F₂ đến I₂, tính oxi hóa:', ['Tăng dần', 'Giảm dần', 'Không đổi', 'Tăng rồi giảm'], 1, 'Độ âm điện giảm, bán kính tăng.')
+    quiz('q1', 'Cấu hình electron lớp ngoài cùng của halogen:', ['ns²np⁵', 'ns²np³', 'ns²np⁶', 'ns²'], 0, '7 electron ngoài cùng.'),
+    quiz('q2', 'Acid mạnh nhất trong dãy HX là:', ['HF', 'HI', 'HBr', 'HCl'], 1, 'Tính acid tăng từ HF đến HI.', 'chem-hf-strong'),
+    quiz('q3', 'Từ F₂ đến I₂, tính oxi hóa:', ['Tăng dần', 'Không đổi', 'Giảm dần', 'Tăng rồi giảm'], 2, 'Độ âm điện giảm, bán kính tăng.')
   ],
   postQuiz: [
-    quiz('p1', 'Kết tủa AgBr có màu:', ['Trắng', 'Vàng nhạt', 'Vàng', 'Đen'], 1, 'AgCl trắng, AgBr vàng nhạt, AgI vàng.'),
-    quiz('p2', 'HF có nhiệt độ sôi cao bất thường vì:', ['Là acid mạnh nhất', 'Có liên kết hydrogen giữa các phân tử', 'Có khối lượng lớn nhất', 'Là hợp chất ion'], 1, 'Liên kết hydrogen liên phân tử.', 'chem-hf-strong'),
-    quiz('p3', 'Dung dịch nào KHÔNG tạo kết tủa với AgNO₃?', ['NaF', 'NaCl', 'NaBr', 'NaI'], 0, 'AgF tan tốt trong nước.')
+    quiz('p1', 'Kết tủa AgBr có màu:', ['Trắng', 'Đen', 'Vàng', 'Vàng nhạt'], 3, 'AgCl trắng, AgBr vàng nhạt, AgI vàng.'),
+    quiz('p2', 'HF có nhiệt độ sôi cao bất thường vì:', ['Có liên kết hydrogen giữa các phân tử', 'Là acid mạnh nhất', 'Có khối lượng lớn nhất', 'Là hợp chất ion'], 0, 'Liên kết hydrogen liên phân tử.', 'chem-hf-strong'),
+    quiz('p3', 'Dung dịch nào KHÔNG tạo kết tủa với AgNO₃?', ['NaCl', 'NaF', 'NaBr', 'NaI'], 1, 'AgF tan tốt trong nước.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Nêu ion trong từng lọ kèm bằng chứng và xu hướng biến đổi tính chất từ F đến I.',

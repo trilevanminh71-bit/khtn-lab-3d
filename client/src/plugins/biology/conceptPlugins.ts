@@ -8,7 +8,7 @@ import { exploreSteps, quiz } from '../pluginHelpers';
 
 export const prokaryotePlugin: LabPluginDef = {
   id: 'sh10-te-bao-nhan-so',
-  version: 1,
+  version: 2,
   subject: 'biology',
   title: 'Tế bào nhân sơ: cấu trúc vi khuẩn và tỉ lệ S/V',
   shortTitle: 'Bài 7 – Tế bào nhân sơ',
@@ -47,13 +47,13 @@ export const prokaryotePlugin: LabPluginDef = {
   incidents: [],
   preQuiz: [
     quiz('q1', 'Thành tế bào vi khuẩn cấu tạo chủ yếu từ:', ['Cellulose', 'Peptidoglycan', 'Chitin', 'Phospholipid'], 1, 'Peptidoglycan.', 'bio-cell-wall-only-plant'),
-    quiz('q2', 'Vật chất di truyền của vi khuẩn nằm ở:', ['Nhân có màng', 'Vùng nhân (DNA vòng) và có thể ở plasmid', 'Ti thể', 'Không có DNA'], 1, 'Tế bào nhân sơ không có màng nhân nhưng có DNA.', 'bio-prokaryote-no-dna'),
+    quiz('q2', 'Vật chất di truyền của vi khuẩn nằm ở:', ['Nhân có màng', 'Ti thể', 'Vùng nhân (DNA vòng) và có thể ở plasmid', 'Không có DNA'], 2, 'Tế bào nhân sơ không có màng nhân nhưng có DNA.', 'bio-prokaryote-no-dna'),
     quiz('q3', 'Ribosome của vi khuẩn là loại:', ['80S', '70S', '60S', '40S'], 1, '70S gồm 30S và 50S.')
   ],
   postQuiz: [
-    quiz('p1', 'Vi khuẩn Gram âm khác Gram dương ở chỗ:', ['Thành dày hơn', 'Thành peptidoglycan mỏng và có màng ngoài', 'Không có màng tế bào', 'Có màng nhân'], 1, 'Gram âm có màng ngoài.'),
-    quiz('p2', 'Tế bào bán kính 0,5 µm có S/V là:', ['0,17 µm⁻¹', '1,5 µm⁻¹', '6 µm⁻¹', '3 µm⁻¹'], 2, '3/0,5 = 6.'),
-    quiz('p3', 'Plasmid thường mang:', ['Toàn bộ hệ gene', 'Một số gene như gene kháng kháng sinh', 'Protein màng', 'Ribosome'], 1, 'Plasmid là DNA vòng nhỏ, mang một số gene.', 'bio-prokaryote-no-dna')
+    quiz('p1', 'Vi khuẩn Gram âm khác Gram dương ở chỗ:', ['Thành peptidoglycan mỏng và có màng ngoài', 'Thành dày hơn', 'Không có màng tế bào', 'Có màng nhân'], 0, 'Gram âm có màng ngoài.'),
+    quiz('p2', 'Tế bào bán kính 0,5 µm có S/V là:', ['0,17 µm⁻¹', '6 µm⁻¹', '1,5 µm⁻¹', '3 µm⁻¹'], 1, '3/0,5 = 6.'),
+    quiz('p3', 'Plasmid thường mang:', ['Toàn bộ hệ gene', 'Protein màng', 'Một số gene như gene kháng kháng sinh', 'Ribosome'], 2, 'Plasmid là DNA vòng nhỏ, mang một số gene.', 'bio-prokaryote-no-dna')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Nêu đặc điểm cấu trúc tế bào nhân sơ và ý nghĩa của S/V lớn.',
@@ -64,7 +64,7 @@ export const prokaryotePlugin: LabPluginDef = {
 
 export const membraneTransportPlugin: LabPluginDef = {
   id: 'sh10-trao-doi-chat-qua-mang',
-  version: 1,
+  version: 2,
   subject: 'biology',
   title: 'Trao đổi chất qua màng tế bào',
   shortTitle: 'Bài 10 – Trao đổi chất qua màng',
@@ -108,14 +108,14 @@ export const membraneTransportPlugin: LabPluginDef = {
   chemicals: [],
   incidents: [{ id: 'cell-burst', title: 'Tế bào động vật bị vỡ', message: 'Môi trường quá nhược trương: tế bào động vật không có thành nên trương nước và vỡ (tan bào).', severity: 'warning' }],
   preQuiz: [
-    quiz('q1', 'Trong dung dịch ưu trương, nước di chuyển:', ['Vào tế bào', 'Ra khỏi tế bào', 'Không di chuyển', 'Chất tan đi vào'], 1, 'Nước đi từ nơi thế nước cao đến nơi thế nước thấp.', 'bio-solute-moves'),
-    quiz('q2', 'Vận chuyển chủ động khác khuếch tán ở chỗ:', ['Xuôi gradient', 'Ngược gradient và tốn ATP', 'Không cần protein', 'Chỉ vận chuyển nước'], 1, 'Cần protein bơm (vận chuyển) và tiêu tốn ATP.', 'bio-active-free'),
+    quiz('q1', 'Trong dung dịch ưu trương, nước di chuyển:', ['Vào tế bào', 'Không di chuyển', 'Ra khỏi tế bào', 'Chất tan đi vào'], 2, 'Nước đi từ nơi thế nước cao đến nơi thế nước thấp.', 'bio-solute-moves'),
+    quiz('q2', 'Vận chuyển chủ động khác khuếch tán ở chỗ:', ['Xuôi gradient', 'Chỉ vận chuyển nước', 'Không cần protein', 'Ngược gradient và tốn ATP'], 3, 'Cần protein bơm (vận chuyển) và tiêu tốn ATP.', 'bio-active-free'),
     quiz('q3', 'O₂ và CO₂ qua màng chủ yếu bằng:', ['Khuếch tán đơn giản', 'Vận chuyển chủ động', 'Nhập bào', 'Xuất bào'], 0, 'Phân tử nhỏ, không phân cực.')
   ],
   postQuiz: [
     quiz('p1', 'Tế bào hồng cầu trong nước cất sẽ:', ['Co lại', 'Trương lên và có thể vỡ', 'Không đổi', 'Co nguyên sinh'], 1, 'Không có thành tế bào bảo vệ.', 'bio-cell-wall-only-plant'),
-    quiz('p2', 'Ở nồng độ chất tan cao, tốc độ khuếch tán tăng cường (qua protein vận chuyển) đạt bão hòa vì:', ['Hết chất tan', 'Protein vận chuyển đã hoạt động tối đa', 'Hết ATP', 'Màng bị vỡ'], 1, 'Số protein vận chuyển có hạn.'),
-    quiz('p3', 'Bạch cầu bắt vi khuẩn bằng:', ['Xuất bào', 'Thực bào (nhập bào)', 'Thẩm thấu', 'Khuếch tán'], 1, 'Màng biến dạng bao lấy vi khuẩn.', 'bio-active-free')
+    quiz('p2', 'Ở nồng độ chất tan cao, tốc độ khuếch tán tăng cường (qua protein vận chuyển) đạt bão hòa vì:', ['Hết chất tan', 'Hết ATP', 'Protein vận chuyển đã hoạt động tối đa', 'Màng bị vỡ'], 2, 'Số protein vận chuyển có hạn.'),
+    quiz('p3', 'Bạch cầu bắt vi khuẩn bằng:', ['Xuất bào', 'Khuếch tán', 'Thẩm thấu', 'Thực bào (nhập bào)'], 3, 'Màng biến dạng bao lấy vi khuẩn.', 'bio-active-free')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'So sánh các phương thức vận chuyển và hiện tượng ở tế bào thực vật, động vật trong ba loại môi trường.',
@@ -126,7 +126,7 @@ export const membraneTransportPlugin: LabPluginDef = {
 
 export const cellSignalPlugin: LabPluginDef = {
   id: 'sh10-truyen-tin-te-bao',
-  version: 1,
+  version: 2,
   subject: 'biology',
   title: 'Truyền tin tế bào',
   shortTitle: 'Bài 12 – Truyền tin tế bào',
@@ -161,20 +161,20 @@ export const cellSignalPlugin: LabPluginDef = {
     { id: 'delay', title: 'Thời gian đáp ứng theo phương thức', kind: 'bar', x: 'mode', y: 'delay', xLabel: 'Phương thức', yLabel: 't (s)' }
   ],
   minTrials: 5,
-  result: { key: 'kd', label: 'Nồng độ tín hiệu gây 50% đáp ứng (Kd; mô hình gần đúng: R = 50% khi L = Kd)', unit: 'nM', tolerancePercent: 8, decimals: 1, hint: 'Từ mỗi lần đo (tế bào có thụ thể): Kd = L·(100/R − 1), rồi lấy trung bình; hoặc đọc trên biểu đồ tại R = 50%.' },
+  result: { key: 'kd', label: 'Nồng độ tín hiệu gây 50% đáp ứng (Kd; mô hình gần đúng: R = 50% khi L = Kd)', unit: 'nM', tolerancePercent: 8, decimals: 1, hint: 'Từ mỗi lần đo (tế bào có thụ thể): Kd = L·(100/R − 1), rồi lấy trung bình; hoặc đọc trên biểu đồ tại R = 50%. Chọn L gần Kd (đáp ứng khoảng 30–70%) vì ở L quá lớn R gần 100% nên Kd tính ra rất nhiễu.' },
   steps: exploreSteps({ observe: 'Chạm vào tế bào phát tín hiệu và quan sát đường đi của phân tử tín hiệu.', click: 'sender', adjust: 'Chọn phương thức, giai đoạn, loại tế bào nhận và nồng độ.', measure: 'Chạm vào tế bào nhận (hoặc nút Đo) để ghi đáp ứng.', trigger: 'cell', record: 'Ghi ít nhất 5 lần, có lần dùng tế bào không thụ thể để đối chứng.' }),
   ppeRequired: [],
   chemicals: [],
   incidents: [],
   preQuiz: [
-    quiz('q1', 'Hormone insulin truyền tin theo phương thức:', ['Trực tiếp', 'Cận tiết', 'Nội tiết', 'Qua synapse'], 2, 'Hormone theo máu tới tế bào đích ở xa.'),
-    quiz('q2', 'Một tín hiệu đi khắp cơ thể thì:', ['Mọi tế bào đều đáp ứng', 'Chỉ tế bào có thụ thể phù hợp đáp ứng', 'Không tế bào nào đáp ứng', 'Chỉ tế bào thần kinh đáp ứng'], 1, 'Tính đặc thù do thụ thể.', 'bio-signal-all-cells'),
+    quiz('q1', 'Hormone insulin truyền tin theo phương thức:', ['Trực tiếp', 'Cận tiết', 'Qua synapse', 'Nội tiết'], 3, 'Hormone theo máu tới tế bào đích ở xa.'),
+    quiz('q2', 'Một tín hiệu đi khắp cơ thể thì:', ['Chỉ tế bào có thụ thể phù hợp đáp ứng', 'Mọi tế bào đều đáp ứng', 'Không tế bào nào đáp ứng', 'Chỉ tế bào thần kinh đáp ứng'], 0, 'Tính đặc thù do thụ thể.', 'bio-signal-all-cells'),
     quiz('q3', 'Thứ tự ba giai đoạn truyền tin:', ['Đáp ứng – tiếp nhận – truyền tin', 'Tiếp nhận – truyền tin nội bào – đáp ứng', 'Truyền tin – tiếp nhận – đáp ứng', 'Tiếp nhận – đáp ứng – truyền tin'], 1, 'Tiếp nhận → truyền tin → đáp ứng.')
   ],
   postQuiz: [
-    quiz('p1', 'Tế bào không có thụ thể với tín hiệu X sẽ:', ['Đáp ứng yếu', 'Không đáp ứng', 'Đáp ứng mạnh', 'Phân hủy X'], 1, 'Không tiếp nhận được tín hiệu.', 'bio-signal-all-cells'),
+    quiz('p1', 'Tế bào không có thụ thể với tín hiệu X sẽ:', ['Đáp ứng yếu', 'Đáp ứng mạnh', 'Không đáp ứng', 'Phân hủy X'], 2, 'Không tiếp nhận được tín hiệu.', 'bio-signal-all-cells'),
     quiz('p2', 'Phương thức truyền tin nhanh nhất trong 4 phương thức là:', ['Nội tiết', 'Cận tiết', 'Qua synapse', 'Đều như nhau'], 2, 'Khe synapse rất hẹp.'),
-    quiz('p3', 'L = 30 nM cho R = 50%. Kd bằng:', ['15 nM', '30 nM', '60 nM', '50 nM'], 1, 'R = 50% khi L = Kd.')
+    quiz('p3', 'L = 30 nM cho R = 50%. Kd bằng:', ['30 nM', '15 nM', '60 nM', '50 nM'], 0, 'R = 50% khi L = Kd.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'So sánh 4 phương thức, nêu 3 giai đoạn và vai trò của thụ thể đối với tính đặc thù.',
@@ -185,7 +185,7 @@ export const cellSignalPlugin: LabPluginDef = {
 
 export const enzymeConditionsPlugin: LabPluginDef = {
   id: 'sh10-enzyme-protease-amylase',
-  version: 1,
+  version: 2,
   subject: 'biology',
   title: 'Thực hành enzyme: ảnh hưởng của điều kiện xử lí đến protease và amylase',
   shortTitle: 'Bài 15 – Protease & amylase',
@@ -235,14 +235,14 @@ export const enzymeConditionsPlugin: LabPluginDef = {
   ],
   incidents: [{ id: 'boiling', title: 'Nước sôi', message: 'Ống nghiệm và nước ở 100 °C có thể gây bỏng: dùng kẹp gỗ, hướng miệng ống ra xa người.', severity: 'warning' }],
   preQuiz: [
-    quiz('q1', 'Đun sôi dung dịch enzyme làm:', ['Hoạt tính tăng mạnh', 'Enzyme biến tính, mất hoạt tính', 'Không đổi', 'Enzyme nhân đôi'], 1, 'Protein bị biến tính.', 'bio-enzyme-higher-temp-better'),
+    quiz('q1', 'Đun sôi dung dịch enzyme làm:', ['Enzyme biến tính, mất hoạt tính', 'Hoạt tính tăng mạnh', 'Không đổi', 'Enzyme nhân đôi'], 0, 'Protein bị biến tính.', 'bio-enzyme-higher-temp-better'),
     quiz('q2', 'Ướp lạnh enzyme rồi làm ấm lại, enzyme:', ['Mất hoạt tính vĩnh viễn', 'Hoạt động trở lại', 'Bị phân hủy', 'Biến thành lipid'], 1, 'Nhiệt độ thấp không gây biến tính.', 'bio-cold-denature'),
-    quiz('q3', 'Protease thủy phân:', ['Tinh bột', 'Protein', 'Lipid', 'Cellulose'], 1, 'Protease phân giải protein.')
+    quiz('q3', 'Protease thủy phân:', ['Tinh bột', 'Lipid', 'Protein', 'Cellulose'], 2, 'Protease phân giải protein.')
   ],
   postQuiz: [
-    quiz('p1', 'Ướp thịt với nước ép dứa tươi giúp thịt mềm vì:', ['Dứa chứa protease', 'Dứa có đường', 'Dứa có acid mạnh', 'Dứa lạnh'], 0, 'Bromelain là protease.'),
-    quiz('p2', 'Bảo quản thức ăn trong tủ lạnh lâu hỏng hơn vì nhiệt độ thấp:', ['Giết hết enzyme', 'Làm giảm hoạt tính enzyme', 'Biến tính enzyme vĩnh viễn', 'Tăng pH'], 1, 'Chỉ giảm hoạt tính.', 'bio-cold-denature'),
-    quiz('p3', 'Vòng không bắt màu iodine trên đĩa thạch tinh bột cho biết:', ['Tinh bột đã bị amylase thủy phân', 'Iodine hỏng', 'Có protein', 'Thạch bị khô'], 0, 'Hết tinh bột nên không có màu xanh tím.')
+    quiz('p1', 'Ướp thịt với nước ép dứa tươi giúp thịt mềm vì:', ['Dứa lạnh', 'Dứa có đường', 'Dứa có acid mạnh', 'Dứa chứa protease'], 3, 'Bromelain là protease.'),
+    quiz('p2', 'Bảo quản thức ăn trong tủ lạnh lâu hỏng hơn vì nhiệt độ thấp:', ['Làm giảm hoạt tính enzyme', 'Giết hết enzyme', 'Biến tính enzyme vĩnh viễn', 'Tăng pH'], 0, 'Chỉ giảm hoạt tính.', 'bio-cold-denature'),
+    quiz('p3', 'Vòng không bắt màu iodine trên đĩa thạch tinh bột cho biết:', ['Iodine hỏng', 'Tinh bột đã bị amylase thủy phân', 'Có protein', 'Thạch bị khô'], 1, 'Hết tinh bột nên không có màu xanh tím.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Giải thích kết quả ở 4 điều kiện và nêu một ứng dụng thực tiễn.',
@@ -253,7 +253,7 @@ export const enzymeConditionsPlugin: LabPluginDef = {
 
 export const microbeGrowthPlugin: LabPluginDef = {
   id: 'sh10-sinh-truong-vi-sinh-vat',
-  version: 1,
+  version: 2,
   subject: 'biology',
   title: 'Trao đổi chất, sinh trưởng và sinh sản ở vi sinh vật',
   shortTitle: 'Bài 21 – Sinh trưởng vi sinh vật',
@@ -301,13 +301,13 @@ export const microbeGrowthPlugin: LabPluginDef = {
   incidents: [],
   preQuiz: [
     quiz('q1', 'Số lượng vi khuẩn tăng nhanh nhất ở pha:', ['Tiềm phát', 'Lũy thừa', 'Cân bằng', 'Suy vong'], 1, 'Pha lũy thừa: tốc độ phân chia lớn nhất.'),
-    quiz('q2', 'Nội bào tử của vi khuẩn:', ['Là hình thức sinh sản', 'Là dạng tiềm sinh giúp chống chịu, không phải sinh sản', 'Là tế bào con', 'Là plasmid'], 1, 'Một tế bào chỉ tạo một nội bào tử.', 'bio-endospore-reproduction'),
-    quiz('q3', 'Từ 10 tế bào sau 5 lần phân đôi thu được:', ['50', '160', '320', '100'], 2, '10·2⁵ = 320.')
+    quiz('q2', 'Nội bào tử của vi khuẩn:', ['Là hình thức sinh sản', 'Là tế bào con', 'Là dạng tiềm sinh giúp chống chịu, không phải sinh sản', 'Là plasmid'], 2, 'Một tế bào chỉ tạo một nội bào tử.', 'bio-endospore-reproduction'),
+    quiz('q3', 'Từ 10 tế bào sau 5 lần phân đôi thu được:', ['50', '160', '100', '320'], 3, '10·2⁵ = 320.')
   ],
   postQuiz: [
     quiz('p1', 'Nuôi cấy liên tục không có pha suy vong vì:', ['Luôn bổ sung dinh dưỡng và lấy bớt dịch nuôi', 'Không có vi khuẩn chết', 'Dùng kháng sinh', 'Nhiệt độ thấp'], 0, 'Môi trường luôn được đổi mới.'),
     quiz('p2', 'Lạm dụng kháng sinh dẫn tới:', ['Vi khuẩn biến mất', 'Chọn lọc chủng kháng thuốc', 'Virus bị tiêu diệt', 'Tăng sức đề kháng'], 1, 'Chủng kháng thuốc sống sót và nhân lên.'),
-    quiz('p3', 'Nội bào tử khác bào tử sinh sản ở chỗ:', ['Giúp vi khuẩn chống chịu điều kiện bất lợi', 'Tạo nhiều cá thể mới', 'Chỉ có ở nấm', 'Không có vỏ'], 0, 'Nội bào tử không làm tăng số lượng cá thể.', 'bio-endospore-reproduction')
+    quiz('p3', 'Nội bào tử khác bào tử sinh sản ở chỗ:', ['Chỉ có ở nấm', 'Tạo nhiều cá thể mới', 'Giúp vi khuẩn chống chịu điều kiện bất lợi', 'Không có vỏ'], 2, 'Nội bào tử không làm tăng số lượng cá thể.', 'bio-endospore-reproduction')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Mô tả 4 pha trên đường cong của em, ghi g và so sánh nuôi cấy liên tục với không liên tục.',

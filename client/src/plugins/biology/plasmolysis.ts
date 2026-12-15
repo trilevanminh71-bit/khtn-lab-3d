@@ -7,7 +7,7 @@ import type { LabPluginDef } from '../../types/lab';
 
 export const plasmolysisPlugin: LabPluginDef = {
   id: 'sh10-co-nguyen-sinh',
-  version: 1,
+  version: 2,
   subject: 'biology',
   title: 'Co nguyên sinh và phản co nguyên sinh ở tế bào biểu bì vảy hành tím',
   shortTitle: 'Bài 11 – Co nguyên sinh',
@@ -50,14 +50,14 @@ export const plasmolysisPlugin: LabPluginDef = {
   chemicals: [{ name: 'Saccharose', formula: 'C₁₂H₂₂O₁₁', concentration: '0–0,8 M', hazards: ['Không độc'] }],
   incidents: [],
   preQuiz: [
-    { id: 'q1', prompt: 'Trong dung dịch ưu trương, nước di chuyển:', options: ['Từ ngoài vào trong tế bào', 'Từ trong tế bào ra ngoài', 'Không di chuyển', 'Chất tan đi vào tế bào'], correctIndex: 1, explanation: 'Nước đi từ nơi thế nước cao (trong tế bào) ra nơi thế nước thấp (dung dịch ưu trương).', misconceptionId: 'bio-solute-moves' },
+    { id: 'q1', prompt: 'Trong dung dịch ưu trương, nước di chuyển:', options: ['Từ trong tế bào ra ngoài', 'Từ ngoài vào trong tế bào', 'Không di chuyển', 'Chất tan đi vào tế bào'], correctIndex: 0, explanation: 'Nước đi từ nơi thế nước cao (trong tế bào) ra nơi thế nước thấp (dung dịch ưu trương).', misconceptionId: 'bio-solute-moves' },
     { id: 'q2', prompt: 'Co nguyên sinh là hiện tượng:', options: ['Thành tế bào co lại', 'Khối nguyên sinh chất co lại tách khỏi thành tế bào', 'Tế bào vỡ ra', 'Nhân tế bào biến mất'], correctIndex: 1, explanation: 'Thành tế bào cứng hầu như không co; chỉ khối nguyên sinh chất co lại.' },
-    { id: 'q3', prompt: 'Tế bào hồng cầu đặt trong nước cất sẽ:', options: ['Co lại', 'Trương lên và có thể vỡ', 'Không đổi', 'Co nguyên sinh'], correctIndex: 1, explanation: 'Tế bào động vật không có thành nên trương và vỡ.', misconceptionId: 'bio-cell-wall-only-plant' }
+    { id: 'q3', prompt: 'Tế bào hồng cầu đặt trong nước cất sẽ:', options: ['Co lại', 'Không đổi', 'Trương lên và có thể vỡ', 'Co nguyên sinh'], correctIndex: 2, explanation: 'Tế bào động vật không có thành nên trương và vỡ.', misconceptionId: 'bio-cell-wall-only-plant' }
   ],
   postQuiz: [
-    { id: 'p1', prompt: 'Ở 0,30 M có 10% tế bào co nguyên sinh, ở 0,40 M có 90%. Nồng độ đẳng trương gần nhất:', options: ['0,35 M', '0,10 M', '0,60 M', '0,90 M'], correctIndex: 0, explanation: 'Khoảng 50% nằm giữa 0,30 và 0,40 M.' },
+    { id: 'p1', prompt: 'Ở 0,30 M có 10% tế bào co nguyên sinh, ở 0,40 M có 90%. Nồng độ đẳng trương gần nhất:', options: ['0,90 M', '0,10 M', '0,60 M', '0,35 M'], correctIndex: 3, explanation: 'Khoảng 50% nằm giữa 0,30 và 0,40 M.' },
     { id: 'p2', prompt: 'Phản co nguyên sinh xảy ra khi:', options: ['Chuyển tế bào đã co sang nước cất', 'Tăng nồng độ đường', 'Đun nóng tiêu bản', 'Nhuộm màu'], correctIndex: 0, explanation: 'Môi trường nhược trương làm nước đi vào tế bào.', misconceptionId: 'bio-solute-moves' },
-    { id: 'p3', prompt: 'Thế thẩm thấu của dung dịch saccharose 0,4 M ở 25 °C ≈', options: ['−0,99 MPa', '+0,99 MPa', '−9,9 MPa', '0 MPa'], correctIndex: 0, explanation: 'Ψs = −0,4·0,00831·298 ≈ −0,99 MPa.' }
+    { id: 'p3', prompt: 'Thế thẩm thấu của dung dịch saccharose 0,4 M ở 25 °C ≈', options: ['+0,99 MPa', '−0,99 MPa', '−9,9 MPa', '0 MPa'], correctIndex: 1, explanation: 'Ψs = −0,4·0,00831·298 ≈ −0,99 MPa.' }
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Giải thích hiện tượng co và phản co nguyên sinh, ghi nồng độ đẳng trương tìm được.',

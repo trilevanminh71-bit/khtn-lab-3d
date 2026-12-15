@@ -61,10 +61,11 @@ export const thiosulfateSolver: LabSolver = {
   description: "t = A/C·γ^(−ΔT/10); ước lượng γ bằng hồi quy ln(t·C) theo ΔT/10 (quy tắc Van't Hoff).",
   measure(ctx) {
     const t = thiosulfateTime(h(ctx, 'A', 4), p(ctx, 'C', 0.1), p(ctx, 'T', 25), h(ctx, 'gamma', 2.5));
-    const tm = Math.max(1, t * (1 + 0.02 * gaussian(ctx.rng)));
+    // Không kẹp ở 1 s (t nhỏ nhất trong dải cho phép ≈ 2 s); chỉ chặn dưới 0,1 s để 1/t luôn hữu hạn
+    const tm = Math.max(0.1, t * (1 + 0.02 * gaussian(ctx.rng)));
     return {
-      values: { t: roundTo(tm, 1), v: roundTo(1 / tm, 4) },
-      visual: { turbidity: 1, animMs: Math.min(6000, Math.round(tm * 60)), crossVisible: false, liquidColor: '#fef3c7', liquidLevel: 0.55, temperature: p(ctx, 'T', 25), readout: `${tm.toFixed(1)} s`, bubbles: 0.2 }
+      values: { t: roundTo(tm, 2), v: roundTo(1 / tm, 4) },
+      visual: { turbidity: 1, animMs: Math.min(6000, Math.round(tm * 60)), crossVisible: false, liquidColor: '#fef3c7', liquidLevel: 0.55, temperature: p(ctx, 'T', 25), readout: `${tm.toFixed(2)} s`, bubbles: 0.2 }
     };
   },
   preview(ctx) {
@@ -163,7 +164,9 @@ export const titrationSolver: LabSolver = {
     const added = p(ctx, 'added', 0);
     // Đọc vạch burette: ĐCNN 0,05 mL, sai số đọc ngẫu nhiên ±0,02 mL
     const reading = quantizeBurette(added + 0.02 * gaussian(ctx.rng));
-    const pink = added >= eq - 0.02 ? 1 : 0;
+    // Thiếu acid (< 2 mL) mà đã chuẩn độ: MnO₄⁻ bị khử thành MnO₂ nâu, không có điểm cuối hồng bền → lần đo KHÔNG hợp lệ (endpoint = 0)
+    const noAcid = p(ctx, 'acid', 5) < 2 && added > 0.5;
+    const pink = !noAcid && added >= eq - 0.02 ? 1 : 0;
     return {
       values: { Vread: reading, endpoint: pink },
       visual: { addedMl: added, burettePercent: 1 - added / 25, flaskColor: titrationColor(added, eq, p(ctx, 'acid', 5)), readout: `${reading.toFixed(2)} mL`, animMs: 800, drip: true }

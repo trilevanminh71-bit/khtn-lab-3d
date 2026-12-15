@@ -7,7 +7,7 @@ import { quiz } from '../pluginHelpers';
 
 export const freeFallPlugin: LabPluginDef = {
   id: 'vl10-gia-toc-roi-tu-do',
-  version: 2,
+  version: 3,
   subject: 'physics',
   title: 'Thực hành: Đo gia tốc rơi tự do',
   shortTitle: 'Bài 11 – Thực hành: Đo gia tốc rơi tự do',
@@ -54,13 +54,13 @@ export const freeFallPlugin: LabPluginDef = {
   incidents: [{ id: 'gate-too-close', title: 'Quãng đường rơi quá ngắn', message: 's < 15 cm khiến t rất nhỏ, sai số tỉ đối lớn. Hãy tăng s.', severity: 'warning' }],
   preQuiz: [
     quiz('q1', 'Thả đồng thời viên bi thép và tờ giấy vo tròn chặt cùng cỡ trong không khí:', ['Bi rơi nhanh hơn nhiều', 'Hai vật chạm đất gần như cùng lúc', 'Giấy rơi nhanh hơn', 'Không vật nào rơi'], 1, 'Khi lực cản không đáng kể, mọi vật rơi với cùng gia tốc g.', 'phy-heavy-falls-faster'),
-    quiz('q2', 'Vì sao cổng E phải đặt sát đáy trụ thép?', ['Để vận tốc lúc bắt đầu đo bằng 0', 'Để dễ nhìn', 'Để trụ thép không rơi', 'Để s lớn hơn'], 0, 'Công thức s = ½gt² giả thiết v₀ = 0.'),
-    quiz('q3', 'Công thức quãng đường rơi tự do không vận tốc đầu:', ['s = g·t', 's = ½·g·t²', 's = g/t²', 's = 2g·t²'], 1, 's = ½gt².')
+    quiz('q2', 'Vì sao cổng E phải đặt sát đáy trụ thép?', ['Để trụ thép không rơi', 'Để dễ nhìn', 'Để vận tốc lúc bắt đầu đo bằng 0', 'Để s lớn hơn'], 2, 'Công thức s = ½gt² giả thiết v₀ = 0.'),
+    quiz('q3', 'Công thức quãng đường rơi tự do không vận tốc đầu:', ['s = g·t', 's = 2g·t²', 's = g/t²', 's = ½·g·t²'], 3, 's = ½gt².')
   ],
   postQuiz: [
     quiz('p1', 's = 0,50 m, t = 0,320 s. Gia tốc g đo được ≈', ['9,77 m/s²', '3,13 m/s²', '1,56 m/s²', '19,5 m/s²'], 0, 'g = 2·0,50/0,320² ≈ 9,77 m/s².'),
     quiz('p2', 'Tăng khối lượng trụ thép gấp đôi thì thời gian rơi cùng quãng đường:', ['Giảm một nửa', 'Không đổi', 'Tăng gấp đôi', 'Giảm 4 lần'], 1, 'g không phụ thuộc khối lượng.', 'phy-heavy-falls-faster'),
-    quiz('p3', 'Cổng E đặt thấp hơn điểm thả vài milimét thì g tính theo 2s/t² sẽ:', ['Nhỏ hơn thực', 'Lớn hơn thực', 'Không đổi', 'Bằng 0'], 1, 'Vật đã có vận tốc khi qua E nên t ngắn hơn → g tính được lớn hơn.')
+    quiz('p3', 'Cổng E đặt thấp hơn điểm thả vài milimét thì g tính theo 2s/t² sẽ:', ['Nhỏ hơn thực', 'Không đổi', 'Lớn hơn thực', 'Bằng 0'], 2, 'Vật đã có vận tốc khi qua E nên t ngắn hơn → g tính được lớn hơn.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Viết kết quả g = ḡ ± Δḡ, so sánh với 9,8 m/s² và nêu nguồn sai số.',

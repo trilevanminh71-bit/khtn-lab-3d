@@ -8,7 +8,7 @@ import type { LabPluginDef } from '../../types/lab';
 
 export const h2o2CatalystPlugin: LabPluginDef = {
   id: 'hh10-xuc-tac-hydrogen-peroxide',
-  version: 2,
+  version: 3,
   subject: 'chemistry',
   title: 'Ảnh hưởng của chất xúc tác đến tốc độ phân hủy hydrogen peroxide',
   shortTitle: 'Bài 19 – Chất xúc tác',
@@ -51,14 +51,14 @@ export const h2o2CatalystPlugin: LabPluginDef = {
   ],
   incidents: [{ id: 'foam-overflow', title: 'Bọt khí trào ra', message: 'Thể tích H₂O₂ lớn với MnO₂ tạo khí rất mạnh, bọt trào khỏi bình. Dùng ít dung dịch hơn (≤ 15 mL).', severity: 'warning' }],
   preQuiz: [
-    { id: 'q1', prompt: 'Sau phản ứng, khối lượng MnO₂:', options: ['Giảm dần', 'Không đổi', 'Tăng lên', 'Biến mất'], correctIndex: 1, explanation: 'Chất xúc tác không bị tiêu hao sau phản ứng.', misconceptionId: 'chem-catalyst-consumed' },
-    { id: 'q2', prompt: 'Chất xúc tác làm tăng:', options: ['Tốc độ phản ứng', 'Tổng lượng O₂ thu được', 'Nồng độ H₂O₂', 'Nhiệt độ phòng'], correctIndex: 0, explanation: 'Xúc tác chỉ làm phản ứng nhanh hơn.', misconceptionId: 'chem-catalyst-more-product' },
-    { id: 'q3', prompt: 'Khoai tây sống làm H₂O₂ sủi bọt vì có:', options: ['Tinh bột', 'Enzyme catalase', 'Muối ăn', 'Nước'], correctIndex: 1, explanation: 'Catalase là chất xúc tác sinh học.' }
+    { id: 'q1', prompt: 'Sau phản ứng, khối lượng MnO₂:', options: ['Giảm dần', 'Tăng lên', 'Không đổi', 'Biến mất'], correctIndex: 2, explanation: 'Chất xúc tác không bị tiêu hao sau phản ứng.', misconceptionId: 'chem-catalyst-consumed' },
+    { id: 'q2', prompt: 'Chất xúc tác làm tăng:', options: ['Nhiệt độ phòng', 'Tổng lượng O₂ thu được', 'Nồng độ H₂O₂', 'Tốc độ phản ứng'], correctIndex: 3, explanation: 'Xúc tác chỉ làm phản ứng nhanh hơn.', misconceptionId: 'chem-catalyst-more-product' },
+    { id: 'q3', prompt: 'Khoai tây sống làm H₂O₂ sủi bọt vì có:', options: ['Enzyme catalase', 'Tinh bột', 'Muối ăn', 'Nước'], correctIndex: 0, explanation: 'Catalase là chất xúc tác sinh học.' }
   ],
   postQuiz: [
-    { id: 'p1', prompt: 'Phân hủy hoàn toàn 10 mL H₂O₂ thu được 49,6 mL O₂ (đkc). C(H₂O₂) ≈', options: ['0,40 M', '0,20 M', '0,80 M', '0,04 M'], correctIndex: 0, explanation: 'n(O₂) = 0,0496/24,79 = 0,002 mol ⇒ n(H₂O₂) = 0,004 mol ⇒ C = 0,004/0,010 = 0,4 M.' },
-    { id: 'p2', prompt: 'Với cùng lượng H₂O₂, đủ lâu, thể tích O₂ khi có và không có xúc tác:', options: ['Có xúc tác nhiều hơn', 'Bằng nhau', 'Không xúc tác nhiều hơn', 'Không xác định'], correctIndex: 1, explanation: 'Xúc tác không làm thay đổi lượng sản phẩm cuối.', misconceptionId: 'chem-catalyst-more-product' },
-    { id: 'p3', prompt: 'Thể tích mol khí ở điều kiện chuẩn (25 °C, 1 bar) là:', options: ['22,4 L', '24,79 L', '1 L', '12,4 L'], correctIndex: 1, explanation: 'SGK Hóa học 10 dùng 24,79 L/mol ở đkc.' }
+    { id: 'p1', prompt: 'Phân hủy hoàn toàn 10 mL H₂O₂ thu được 49,6 mL O₂ (đkc). C(H₂O₂) ≈', options: ['0,20 M', '0,40 M', '0,80 M', '0,04 M'], correctIndex: 1, explanation: 'n(O₂) = 0,0496/24,79 = 0,002 mol ⇒ n(H₂O₂) = 0,004 mol ⇒ C = 0,004/0,010 = 0,4 M.' },
+    { id: 'p2', prompt: 'Với cùng lượng H₂O₂, đủ lâu, thể tích O₂ khi có và không có xúc tác:', options: ['Có xúc tác nhiều hơn', 'Không xúc tác nhiều hơn', 'Bằng nhau', 'Không xác định'], correctIndex: 2, explanation: 'Xúc tác không làm thay đổi lượng sản phẩm cuối.', misconceptionId: 'chem-catalyst-more-product' },
+    { id: 'p3', prompt: 'Thể tích mol khí ở điều kiện chuẩn (25 °C, 1 bar) là:', options: ['22,4 L', '12,4 L', '1 L', '24,79 L'], correctIndex: 3, explanation: 'SGK Hóa học 10 dùng 24,79 L/mol ở đkc.' }
   ],
   meniscusSkill: false,
   conclusionPrompt: 'So sánh tốc độ thoát khí với các xúc tác và nêu vai trò của chất xúc tác.',

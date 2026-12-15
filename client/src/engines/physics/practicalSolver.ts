@@ -62,6 +62,13 @@ export const mc964Solver: LabSolver = {
   measure(ctx) {
     const mode = Math.round(p(ctx, 'mode'));
     const step = mcScale(p(ctx, 'scale'));
+    // Cổng F không nằm sau cổng E (MODE A ↔ B): bi chắn F trước E, đồng hồ không đo được → lần đo KHÔNG hợp lệ (s = 0, t = 0)
+    if (mode === 0 && p(ctx, 'xF', 70) <= p(ctx, 'xE', 20)) {
+      return {
+        values: { t: 0, s: 0 },
+        visual: { progress: 1, animMs: 1800, xE: p(ctx, 'xE', 20), xF: p(ctx, 'xF', 70), angle: p(ctx, 'angle', 6), readout: step === 0.01 ? '0.00' : '0.000', mode: MODE_NAMES[mode] ?? '', ballD: p(ctx, 'd', 2) }
+      };
+    }
     const t = Math.max(step, quantize(mcIdealTime(ctx) * (1 + (mode === 0 ? 0.004 : 0.008) * gaussian(ctx.rng)), step));
     const values: Record<string, number> = { t: roundTo(t, 3) };
     if (mode === 0) values.s = roundTo(quantize(p(ctx, 'xF', 70) - p(ctx, 'xE', 20) + 0.05 * gaussian(ctx.rng), RULER_STEP_CM), 1);

@@ -9,7 +9,7 @@ import { quiz } from '../pluginHelpers';
 
 export const enthalpyZnCuSO4Plugin: LabPluginDef = {
   id: 'hh10-enthalpy-zn-cuso4',
-  version: 3,
+  version: 4,
   subject: 'chemistry',
   title: 'Biến thiên enthalpy: phản ứng tỏa nhiệt và thu nhiệt',
   shortTitle: 'Bài 17 – Biến thiên enthalpy',
@@ -33,7 +33,7 @@ export const enthalpyZnCuSO4Plugin: LabPluginDef = {
     { key: 'C', label: 'Nồng độ chất phản ứng hết trong hỗn hợp sau khi trộn', unit: 'mol/L', min: 0.2, max: 1, step: 0.1, default: 0.5 },
     { key: 'V', label: 'Thể tích dung dịch', unit: 'mL', min: 25, max: 100, step: 5, default: 50 }
   ],
-  hidden: [{ key: 'loss', label: 'Tỉ lệ thất thoát nhiệt', unit: '', min: 0.03, max: 0.08, decimals: 3 }],
+  hidden: [{ key: 'loss', label: 'Tỉ lệ thất thoát nhiệt', unit: '', min: 0.01, max: 0.03, decimals: 3 }],
   measurements: [
     { key: 'T0', label: 'Nhiệt độ đầu', unit: '°C', decimals: 1 },
     { key: 'T1', label: 'Nhiệt độ cuối', unit: '°C', decimals: 1 },
@@ -68,13 +68,13 @@ export const enthalpyZnCuSO4Plugin: LabPluginDef = {
   incidents: [{ id: 'hot-splash', title: 'Dung dịch nóng bắn', message: 'Zn với CuSO₄ trên 0,9 M làm nhiệt độ tăng mạnh. Khuấy nhẹ, đậy nắp, đeo kính.', severity: 'warning' }],
   preQuiz: [
     quiz('q1', 'Phản ứng tỏa nhiệt có:', ['ΔrH > 0', 'ΔrH < 0', 'ΔrH = 0', 'Nhiệt độ dung dịch giảm'], 1, 'Hệ mất nhiệt ⇒ ΔrH < 0, dung dịch nóng lên.', 'chem-exo-cold'),
-    quiz('q2', 'Hòa tan NH₄NO₃ làm cốc lạnh đi. Đây là quá trình:', ['Tỏa nhiệt', 'Thu nhiệt', 'Không trao đổi nhiệt', 'Cháy'], 1, 'Hệ lấy nhiệt của dung dịch.', 'chem-exo-cold'),
-    quiz('q3', 'Điều kiện chuẩn để xác định ΔrH° với chất khí là:', ['1 bar', '1 atm và 0 °C', '2 bar', '10 bar'], 0, '1 bar; chất tan 1 mol/L; thường chọn 298 K.')
+    quiz('q2', 'Hòa tan NH₄NO₃ làm cốc lạnh đi. Đây là quá trình:', ['Tỏa nhiệt', 'Không trao đổi nhiệt', 'Thu nhiệt', 'Cháy'], 2, 'Hệ lấy nhiệt của dung dịch.', 'chem-exo-cold'),
+    quiz('q3', 'Điều kiện chuẩn để xác định ΔrH° với chất khí là:', ['10 bar', '2 bar', '1 atm và 0 °C', '1 bar'], 3, '1 bar; chất tan 1 mol/L; thường chọn 298 K.')
   ],
   postQuiz: [
     quiz('p1', '50 mL CuSO₄ 0,5 M, ΔT = +25,0 °C. ΔrH ≈', ['−209 kJ/mol', '+209 kJ/mol', '−5,2 kJ/mol', '−418 kJ/mol'], 0, 'Q = 5225 J; n = 0,025 mol ⇒ −209 kJ/mol.', 'chem-exo-cold'),
-    quiz('p2', 'Độ lớn |ΔrH| đo được thường nhỏ hơn giá trị chuẩn vì:', ['Thất thoát nhiệt với môi trường', 'Chất dư', 'Màu dung dịch', 'Nhiệt kế quá dài'], 0, 'Một phần nhiệt trao đổi với môi trường nên |ΔT| nhỏ hơn.'),
-    quiz('p3', 'ΔrH°₂₉₈ được tính bằng:', ['ΣΔfH°(sp) − ΣΔfH°(cđ)', 'ΣΔfH°(cđ) − ΣΔfH°(sp)', 'ΣΔfH°(sp) + ΣΔfH°(cđ)', 'm·c·ΔT'], 0, 'Sản phẩm trừ chất đầu.')
+    quiz('p2', 'Độ lớn |ΔrH| đo được thường nhỏ hơn giá trị chuẩn vì:', ['Chất dư', 'Thất thoát nhiệt với môi trường', 'Màu dung dịch', 'Nhiệt kế quá dài'], 1, 'Một phần nhiệt trao đổi với môi trường nên |ΔT| nhỏ hơn.'),
+    quiz('p3', 'ΔrH°₂₉₈ được tính bằng:', ['ΣΔfH°(sp) + ΣΔfH°(cđ)', 'ΣΔfH°(cđ) − ΣΔfH°(sp)', 'ΣΔfH°(sp) − ΣΔfH°(cđ)', 'm·c·ΔT'], 2, 'Sản phẩm trừ chất đầu.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Phân loại các quá trình tỏa nhiệt/thu nhiệt, ghi ΔrH đo được và so sánh với ΔrH°₂₉₈.',

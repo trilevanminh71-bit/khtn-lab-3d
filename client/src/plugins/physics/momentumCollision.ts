@@ -7,7 +7,7 @@ import { quiz } from '../pluginHelpers';
 
 export const momentumCollisionPlugin: LabPluginDef = {
   id: 'vl10-dong-luong-va-cham',
-  version: 1,
+  version: 2,
   subject: 'physics',
   title: 'Thực hành: Xác định động lượng của vật trước và sau va chạm',
   shortTitle: 'Bài 30 – Thực hành: Xác định động lượng của vật trước và sau va chạm',
@@ -69,14 +69,14 @@ export const momentumCollisionPlugin: LabPluginDef = {
   chemicals: [],
   incidents: [{ id: 'no-collision', title: 'Hai xe không va chạm', message: 'Xe 2 chạy nhanh bằng hoặc hơn xe 1 nên xe 1 không đuổi kịp. Hãy giảm mức đẩy xe 2.', severity: 'danger' }],
   preQuiz: [
-    quiz('q1', 'Động lượng của vật được xác định bằng:', ['p = m·v', 'p = ½mv²', 'p = m·g', 'p = F·s'], 0, 'p = m·v, là đại lượng vectơ cùng hướng với vận tốc.'),
+    quiz('q1', 'Động lượng của vật được xác định bằng:', ['p = m·g', 'p = ½mv²', 'p = m·v', 'p = F·s'], 2, 'p = m·v, là đại lượng vectơ cùng hướng với vận tốc.'),
     quiz('q2', 'Trong va chạm mềm của hệ kín:', ['Động lượng mất đi', 'Động lượng bảo toàn, động năng giảm', 'Cả hai đều bảo toàn', 'Động năng bảo toàn, động lượng giảm'], 1, 'Một phần động năng chuyển thành dạng năng lượng khác.', 'phy-momentum-lost'),
-    quiz('q3', 'Vai trò của băng đệm khí là:', ['Làm xe nặng hơn', 'Giảm ma sát để hệ gần như kín', 'Tăng tốc độ xe', 'Đo thời gian'], 1, 'Ma sát nhỏ nên ngoại lực theo phương ngang không đáng kể.')
+    quiz('q3', 'Vai trò của băng đệm khí là:', ['Giảm ma sát để hệ gần như kín', 'Làm xe nặng hơn', 'Tăng tốc độ xe', 'Đo thời gian'], 0, 'Ma sát nhỏ nên ngoại lực theo phương ngang không đáng kể.')
   ],
   postQuiz: [
     quiz('p1', 'Tấm cản quang 0,1 m chắn cổng 0,200 s. Tốc độ xe:', ['0,02 m/s', '0,5 m/s', '2 m/s', '5 m/s'], 1, 'v = 0,1/0,200 = 0,5 m/s.'),
-    quiz('p2', 'm₁ = m₂, xe 2 đứng yên, va chạm đàn hồi. Sau va chạm:', ['Hai xe cùng đứng yên', 'Xe 1 dừng, xe 2 chuyển động với tốc độ ban đầu của xe 1', 'Hai xe dính nhau', 'Xe 1 bật ngược cùng tốc độ'], 1, 'Hai vật cùng khối lượng trao đổi vận tốc cho nhau.', 'phy-momentum-lost'),
-    quiz('p3', 'p trước = 0,150; p sau = 0,147 kg·m/s. δ =', ['2%', '3%', '0,3%', '20%'], 0, 'δ = 0,003/0,150 = 2%.')
+    quiz('p2', 'm₁ = m₂, xe 2 đứng yên, va chạm đàn hồi. Sau va chạm:', ['Hai xe cùng đứng yên', 'Hai xe dính nhau', 'Xe 1 dừng, xe 2 chuyển động với tốc độ ban đầu của xe 1', 'Xe 1 bật ngược cùng tốc độ'], 2, 'Hai vật cùng khối lượng trao đổi vận tốc cho nhau.', 'phy-momentum-lost'),
+    quiz('p3', 'p trước = 0,150; p sau = 0,147 kg·m/s. δ =', ['20%', '3%', '0,3%', '2%'], 3, 'δ = 0,003/0,150 = 2%.')
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Kết luận về sự bảo toàn động lượng trong hai loại va chạm và nguyên nhân sai lệch.',

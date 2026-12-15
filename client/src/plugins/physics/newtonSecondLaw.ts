@@ -7,7 +7,7 @@ import type { LabPluginDef } from '../../types/lab';
 
 export const newtonSecondLawPlugin: LabPluginDef = {
   id: 'vl10-dinh-luat-2-newton',
-  version: 1,
+  version: 2,
   subject: 'physics',
   title: 'Định luật 2 Newton — Xác định khối lượng xe trượt trên đệm khí',
   shortTitle: 'Bài 15 – Định luật 2 Newton',
@@ -48,13 +48,13 @@ export const newtonSecondLawPlugin: LabPluginDef = {
   chemicals: [],
   incidents: [{ id: 'cart-crash', title: 'Xe va đập mạnh', message: 'Gia tốc > 5 m/s²: xe đâm mạnh vào cuối đệm khí, có thể hỏng xe. Giảm lực kéo hoặc thêm gia trọng.', severity: 'warning' }],
   preQuiz: [
-    { id: 'q1', prompt: 'Một vật đang chuyển động, nếu mọi lực tác dụng mất đi thì vật sẽ:', options: ['Dừng lại ngay', 'Chuyển động chậm dần rồi dừng', 'Tiếp tục chuyển động thẳng đều', 'Rơi xuống'], correctIndex: 2, explanation: 'Định luật 1 Newton: không cần lực để duy trì chuyển động.', misconceptionId: 'phy-force-needed-motion' },
-    { id: 'q2', prompt: 'Giữ nguyên lực, tăng khối lượng gấp đôi thì gia tốc:', options: ['Tăng gấp đôi', 'Giảm một nửa', 'Không đổi', 'Tăng 4 lần'], correctIndex: 1, explanation: 'a = F/m tỉ lệ nghịch với m.' },
+    { id: 'q1', prompt: 'Một vật đang chuyển động, nếu mọi lực tác dụng mất đi thì vật sẽ:', options: ['Dừng lại ngay', 'Chuyển động chậm dần rồi dừng', 'Rơi xuống', 'Tiếp tục chuyển động thẳng đều'], correctIndex: 3, explanation: 'Định luật 1 Newton: không cần lực để duy trì chuyển động.', misconceptionId: 'phy-force-needed-motion' },
+    { id: 'q2', prompt: 'Giữ nguyên lực, tăng khối lượng gấp đôi thì gia tốc:', options: ['Giảm một nửa', 'Tăng gấp đôi', 'Không đổi', 'Tăng 4 lần'], correctIndex: 0, explanation: 'a = F/m tỉ lệ nghịch với m.' },
     { id: 'q3', prompt: 'Khối lượng là đại lượng đặc trưng cho:', options: ['Trọng lượng vật', 'Mức quán tính của vật', 'Thể tích vật', 'Tốc độ vật'], correctIndex: 1, explanation: 'Khối lượng đặc trưng cho mức quán tính; trọng lượng là lực hút của Trái Đất.', misconceptionId: 'phy-mass-weight' }
   ],
   postQuiz: [
-    { id: 'p1', prompt: 'F = 0,5 N, s = 0,5 m, t = 1,00 s, m = 0. Khối lượng xe là:', options: ['0,25 kg', '0,50 kg', '1,0 kg', '0,125 kg'], correctIndex: 1, explanation: 'a = 2s/t² = 2·0,5/1,00² = 1,0 m/s² ⇒ M = F/a − m = 0,5/1,0 − 0 = 0,50 kg.' },
-    { id: 'p2', prompt: 'Vì sao dùng đệm khí trong thí nghiệm?', options: ['Để xe nặng hơn', 'Để giảm ma sát tới mức bỏ qua được', 'Để đo nhiệt độ', 'Để tăng lực kéo'], correctIndex: 1, explanation: 'Đệm khí nâng xe, gần như loại bỏ ma sát.' },
+    { id: 'p1', prompt: 'F = 0,5 N, s = 0,5 m, t = 1,00 s, m = 0. Khối lượng xe là:', options: ['0,25 kg', '1,0 kg', '0,50 kg', '0,125 kg'], correctIndex: 2, explanation: 'a = 2s/t² = 2·0,5/1,00² = 1,0 m/s² ⇒ M = F/a − m = 0,5/1,0 − 0 = 0,50 kg.' },
+    { id: 'p2', prompt: 'Vì sao dùng đệm khí trong thí nghiệm?', options: ['Để xe nặng hơn', 'Để tăng lực kéo', 'Để đo nhiệt độ', 'Để giảm ma sát tới mức bỏ qua được'], correctIndex: 3, explanation: 'Đệm khí nâng xe, gần như loại bỏ ma sát.' },
     { id: 'p3', prompt: 'Đồ thị a theo F (m không đổi) có dạng:', options: ['Đường thẳng qua gốc tọa độ', 'Parabol', 'Hyperbol', 'Đường nằm ngang'], correctIndex: 0, explanation: 'a = F/m: a tỉ lệ thuận với F.' }
   ],
   meniscusSkill: false,

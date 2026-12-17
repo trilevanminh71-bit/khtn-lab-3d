@@ -9,6 +9,8 @@
  */
 import * as THREE from 'three';
 import type { SceneVisualState } from '../types/lab';
+import { borosilicate, brushedTexture } from './labMaterials';
+import { makeLabRoom, toneRoom } from './labRoom';
 
 /** Điểm gắn: vị trí đích để kéo dụng cụ vào */
 export interface SnapPoint {
@@ -58,14 +60,17 @@ export function mat(color: string, opts: Partial<THREE.MeshStandardMaterialParam
 }
 /** Kim loại xước mờ (nhôm, inox) cho khung, giá đỡ, trụ thép */
 export function metalMat(color = '#cbd5e1', roughness = 0.32): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.9 });
+  // Vân xước dọc trên bản đồ độ nhám → ánh kim loại kéo dài như inox thật
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.9, roughnessMap: brushedTexture() });
 }
 /** Nhựa ABS bóng nhẹ cho vỏ thiết bị đo */
 export function plasticMat(color: string): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3 });
+  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35 });
 }
+/** Thủy tinh borosilicate (Fresnel: trong ở giữa, sáng ở mép) — mặt trụ hở một lớp nên vẽ hai mặt */
 export function glassMat(): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.3, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, ior: 1.5, side: THREE.DoubleSide, depthWrite: false });
+  const m = borosilicate({ doubleSide: true, opacity: 0.08 });
+  return m;
 }
 
 export function box(w: number, h: number, d: number, m: THREE.Material): THREE.Mesh {
@@ -190,10 +195,9 @@ export function makeDisplay(width: number, height: number): { mesh: THREE.Mesh; 
   return { mesh, set };
 }
 
-/** Bàn thí nghiệm + sàn (dùng chung mọi cảnh) */
-/** Màu mặt bàn: sáng (giao diện sáng) / xám đá dịu mắt (giao diện tối — tránh mặt bàn trắng lóa trên nền tối) */
-export const BENCH_TOP_LIGHT = '#e5e9ee';
-export const BENCH_TOP_DARK = '#6b7686';
+/** Màu mặt bàn đá epoxy: giao diện sáng / tối (tối hơn một chút cho dịu mắt trên nền tối) */
+export const BENCH_TOP_LIGHT = '#4a5058';
+export const BENCH_TOP_DARK = '#3a4048';
 
 /**
  * Đổi màu mặt bàn theo giao diện. Đầu vào: gốc cảnh, dark = giao diện tối (không bật tương phản cao).
@@ -203,39 +207,16 @@ export function toneBench(root: THREE.Object3D, dark: boolean): void {
   root.traverse((o) => {
     if (o.userData.isBenchTop && o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) o.material.color.set(dark ? BENCH_TOP_DARK : BENCH_TOP_LIGHT);
   });
+  // Tường, tủ, gạch ốp, cửa sổ… của phòng thí nghiệm
+  toneRoom(root, dark);
 }
 
+/**
+ * Bàn thí nghiệm trong phòng thí nghiệm (dùng chung mọi cảnh): mặt đá epoxy, tủ dưới, tường ốp gạch, kệ hóa chất
+ * (engines/labRoom.ts). Giữ tên cũ để mọi bộ dựng cảnh không phải đổi.
+ */
 export function makeBench(width = 4, depth = 2.2): THREE.Group {
-  const g = new THREE.Group();
-  const top = box(width, 0.08, depth, new THREE.MeshPhysicalMaterial({ color: BENCH_TOP_LIGHT, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.4 }));
-  top.position.y = -0.04;
-  top.userData.isBenchTop = true;
-  g.add(top);
-  // Nẹp viền nhôm quanh mặt bàn
-  const trim = metalMat('#94a3b8', 0.35);
-  for (const z of [-1, 1]) {
-    const t = box(width + 0.02, 0.1, 0.02, trim);
-    t.position.set(0, -0.04, (z * (depth + 0.02)) / 2);
-    g.add(t);
-  }
-  for (const x of [-1, 1]) {
-    const t = box(0.02, 0.1, depth + 0.02, trim);
-    t.position.set((x * (width + 0.02)) / 2, -0.04, 0);
-    g.add(t);
-  }
-  const legM = metalMat('#64748b', 0.4);
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const leg = box(0.08, 0.9, 0.08, legM);
-    leg.position.set((x * width) / 2.15, -0.5, (z * depth) / 2.3);
-    g.add(leg);
-  }
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), mat('#1e293b', { roughness: 0.85, metalness: 0 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.95;
-  floor.receiveShadow = true;
-  floor.userData.isFloor = true; // lõi 3D đổi màu sàn theo giao diện sáng/tối
-  g.add(floor);
-  return g;
+  return makeLabRoom(width, depth);
 }
 
 /** Vòng đánh dấu điểm gắn (nhấp nháy khi đang chờ gắn) */

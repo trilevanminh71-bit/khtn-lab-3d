@@ -11,6 +11,9 @@
  *  - Auto-Adaptive FPS: đo FPS mỗi giây, tự hạ/tăng mức (không vượt trần opts.quality = mức tự dò theo máy / mức chọn tay);
  *    đã ở mức Thấp mà vẫn giật → hạ khẩn cấp độ phân giải vẽ xuống 0,75.
  *  - dispose(): giải phóng triệt để GPU (geometry, material, texture, context) khi đổi bài / rời trang.
+ *  - Kính VR (WebXR immersive-vr, core/xr/): vòng lặp renderer.setAnimationLoop (chạy được cả trong kính), enterVR() mở phiên
+ *    "local-floor"; trong kính tắt chia đôi màn hình, OrbitControls và Auto-FPS; thoát kính → khôi phục camera, điều khiển, độ phân giải.
+ *    Tay cầm dùng lại đúng logic chọn / gắn / trượt / kéo tự do của chuột (pickRay, activateObject, findSnap…).
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -18,6 +21,11 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { PerfStats } from '../types/lab';
 import { EMERGENCY_PIXEL_RATIO, pixelRatioFor } from './deviceTier';
 import type { SceneHandle, SlideSpec, SnapPoint } from '../engines/sceneKit';
+import { VrLabSession } from './xr/VrLabSession';
+import type { VrLabBridge } from './xr/labVrBridge';
+import { useXrStore } from './xr/xrSupport';
+// Lớp chân thực (core/realism.ts): môi trường, chất lỏng truyền sáng, phòng theo mức, hậu kì nạp lười
+import { applyRealism, disposeRealism, renderRealism } from './realism';
 
 export interface EngineCallbacks {
   onInteract(tag: string, label: string): void;
@@ -63,7 +71,10 @@ export class ThreeEngineCore {
   readonly controls: OrbitControls;
   private main: View | null = null;
   private compare: View | null = null;
-  private raf = 0;
+  /** Phiên kính VR đang chạy (null = màn hình phẳng) */
+  private vr: VrLabSession | null = null;
+  /** Góc nhìn trước khi vào kính → khôi phục khi thoát */
+  private preVr: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   private clock = new THREE.Clock();
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
@@ -128,6 +139,9 @@ export class ThreeEngineCore {
       pmrem.dispose();
     }
     this.renderer.setClearColor(this.bg());
+    // WebXR: bật sẵn (không ảnh hưởng màn hình phẳng khi chưa vào kính)
+    this.renderer.xr.enabled = true;
+    this.renderer.xr.addEventListener('sessionend', this.onXrEnd);
     this.renderer.domElement.style.touchAction = 'none';
     this.renderer.domElement.setAttribute('aria-label', 'Không gian thí nghiệm 3D');
     container.appendChild(this.renderer.domElement);
@@ -152,7 +166,7 @@ export class ThreeEngineCore {
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(container);
     this.resize();
-    this.loop();
+    this.renderer.setAnimationLoop(this.loop);
   }
 
   /* --------------------------- Quản lý cảnh --------------------------- */
@@ -179,6 +193,7 @@ export class ThreeEngineCore {
     sun.shadow.camera.bottom = -3;
     scene.add(sun);
     scene.add(handle.root);
+    applyRealism(this.renderer, scene, this.quality); // core/realism.ts
     this.applyTrail(handle.root);
     return { scene, handle, lights: sun };
   }
@@ -190,7 +205,8 @@ export class ThreeEngineCore {
     this.highlighted.clear();
     this.main = this.makeView(handle);
     if (this.debug) this.attachDebug();
-    if (!keepCamera) this.resetCamera(true);
+    if (this.vr) this.vr.onSceneChanged(keepCamera);
+    else if (!keepCamera) this.resetCamera(true);
   }
 
   setCompareScene(handle: SceneHandle | null): void {
@@ -220,6 +236,11 @@ export class ThreeEngineCore {
   resetCamera(instant = false): void {
     const h = this.main?.handle;
     if (!h) return;
+    // Trong kính: "Về góc nhìn ban đầu" = về chỗ đứng chuẩn trước bàn
+    if (this.vr) {
+      this.vr.placeStart();
+      return;
+    }
     if (instant) {
       this.camera.position.copy(h.cameraPosition);
       this.controls.target.copy(h.cameraTarget);
@@ -237,7 +258,7 @@ export class ThreeEngineCore {
   /** Góc nhìn chuẩn; 'step' = cận cảnh dụng cụ (thẻ tag hoặc điểm gắn) của một bước thí nghiệm */
   setView(kind: 'overview' | 'front' | 'top' | 'side' | 'step', tag: string | null): void {
     const h = this.main?.handle;
-    if (!h) return;
+    if (!h || this.vr) return;
     if (kind === 'overview') {
       this.resetCamera();
       return;
@@ -300,9 +321,12 @@ export class ThreeEngineCore {
   setQuality(level: number): void {
     this.quality = Math.max(0, Math.min(2, Math.round(level)));
     this.emergency = false;
+    // Trong kính không đổi kích thước bộ đệm vẽ (WebXR quản lí) → áp lại khi thoát kính
+    if (this.renderer.xr.isPresenting) return;
     this.renderer.setPixelRatio(pixelRatioFor(this.quality, screenDpr()));
     this.renderer.shadowMap.enabled = this.quality >= 2;
     for (const v of [this.main, this.compare]) if (v) v.lights.castShadow = this.quality >= 2;
+    for (const v of [this.main, this.compare]) if (v) applyRealism(this.renderer, v.scene, this.quality); // core/realism.ts
     this.resize();
   }
 
@@ -350,6 +374,7 @@ export class ThreeEngineCore {
 
   /* ----------------------------- Kích thước ---------------------------- */
   resize(): void {
+    if (this.renderer.xr.isPresenting) return;
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
     this.renderer.setSize(w, h, false);
@@ -583,16 +608,138 @@ export class ThreeEngineCore {
 
   private onContextLost = (e: Event): void => {
     e.preventDefault();
-    cancelAnimationFrame(this.raf);
+    this.renderer.setAnimationLoop(null);
     this.cb.onContextLost();
   };
 
   private onVisibility = (): void => {
-    if (document.hidden) cancelAnimationFrame(this.raf);
+    // Trong kính, trang phẳng có thể bị coi là ẩn — vòng lặp do phiên XR điều khiển, không dừng
+    if (this.renderer.xr.isPresenting) return;
+    if (document.hidden) this.renderer.setAnimationLoop(null);
     else if (!this.disposed) {
       this.clock.getDelta();
-      this.loop();
+      this.renderer.setAnimationLoop(this.loop);
     }
+  };
+
+  /* ------------------------------ Kính VR ------------------------------ */
+  get isPresentingVR(): boolean {
+    return this.renderer.xr.isPresenting;
+  }
+
+  /** Tia từ tay cầm → vật có thẻ gần nhất (cùng quy tắc với chuột) */
+  private pickRay(ray: THREE.Ray): THREE.Object3D | null {
+    if (!this.main) return null;
+    this.raycaster.ray.copy(ray);
+    this.raycaster.camera = this.camera;
+    const hits = this.raycaster.intersectObjects(this.main.handle.interactive, true);
+    for (const h of hits) {
+      const t = this.findTagged(h.object);
+      if (t) return t;
+    }
+    return null;
+  }
+
+  /** Bấm lên vật (giống nhả chuột tại chỗ): phản ứng cục bộ của cảnh + báo store làm bước */
+  private activateObject(obj: THREE.Object3D): void {
+    const tag = String(obj.userData.tag);
+    if (!obj.userData.freeDrag && !obj.userData.draggable) this.main?.handle.react?.(tag);
+    this.cb.onInteract(tag, String(obj.userData.label ?? ''));
+  }
+
+  /**
+   * Vào chế độ kính VR. Phải gọi từ sự kiện bấm của người dùng.
+   * Ưu tiên hệ "local-floor" (sàn thật); kính không có → hệ "local" và giả định mắt cao 1,6 m.
+   */
+  async enterVR(bridge: VrLabBridge): Promise<void> {
+    const xrSys = navigator.xr;
+    if (!xrSys) throw new Error('Trình duyệt không hỗ trợ WebXR');
+    if (this.renderer.xr.isPresenting || this.disposed) return;
+    const features = ['hand-tracking', 'bounded-floor'];
+    let session: XRSession;
+    let floor = true;
+    try {
+      session = await xrSys.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: features });
+    } catch {
+      floor = false;
+      session = await xrSys.requestSession('immersive-vr', { optionalFeatures: features });
+    }
+    this.preVr = { pos: this.camera.position.clone(), target: this.controls.target.clone() };
+    this.camTween = null;
+    this.controls.enabled = false;
+    // Bỏ mọi thao tác chuột dở dang
+    this.drag = null;
+    this.slide = null;
+    this.free = null;
+    this.down = null;
+    this.renderer.xr.setReferenceSpaceType(floor ? 'local-floor' : 'local');
+    this.renderer.xr.setFramebufferScaleFactor(this.quality >= 2 ? 1 : this.quality === 1 ? 0.9 : 0.75);
+    const host = {
+      renderer: this.renderer,
+      camera: this.camera,
+      getScene: () => this.main?.scene ?? null,
+      getHandle: () => this.main?.handle ?? null,
+      pick: (ray: THREE.Ray) => this.pickRay(ray),
+      activate: (obj: THREE.Object3D) => this.activateObject(obj),
+      slide: (obj: THREE.Object3D, spec: SlideSpec, ray: THREE.Ray) => {
+        this.raycaster.ray.copy(ray);
+        this.cb.onSlide(spec.param, this.slideValue(obj, spec));
+      },
+      dropOnSnap: (obj: THREE.Object3D) => {
+        const snap = this.findSnap(obj);
+        if (!snap) return false;
+        obj.position.set(snap.position.x, snap.position.y, snap.position.z);
+        snap.filled = true;
+        this.cb.onSnap(snap.id, String(obj.userData.tag));
+        return true;
+      },
+      freeMoved: (obj: THREE.Object3D) => this.cb.onFreeMove?.(String(obj.userData.tag), obj.position.x, obj.position.y, obj.position.z),
+      isSnapped: (obj: THREE.Object3D) => !!this.main?.handle.snapPoints.some((s) => s.filled && s.accepts === obj.userData.tag),
+      onEnd: () => undefined
+    };
+    const vr = new VrLabSession(host, bridge);
+    this.vr = vr;
+    vr.start(session, floor ? 0 : 1.6);
+    try {
+      await this.renderer.xr.setSession(session);
+      this.renderer.xr.setFoveation(1);
+    } catch (e) {
+      this.onXrEnd();
+      void session.end().catch(() => undefined);
+      throw e;
+    }
+    useXrStore.setState({ presenting: true });
+    this.cb.onHover(null);
+  }
+
+  /** Thoát kính (nút trên giao diện phẳng) */
+  exitVR(): void {
+    this.vr?.exit();
+  }
+
+  /** Phiên XR kết thúc (nút Thoát VR, nút hệ thống, tháo kính) → khôi phục màn hình phẳng */
+  private onXrEnd = (): void => {
+    const vr = this.vr;
+    this.vr = null;
+    vr?.dispose();
+    this.camera.removeFromParent();
+    this.camera.scale.set(1, 1, 1);
+    this.camera.quaternion.identity();
+    if (this.preVr) {
+      this.camera.position.copy(this.preVr.pos);
+      this.controls.target.copy(this.preVr.target);
+      this.preVr = null;
+    }
+    this.controls.enabled = true;
+    this.controls.update();
+    this.lowStreak = 0;
+    this.highStreak = 0;
+    if (!this.disposed) {
+      this.setQuality(this.quality);
+      this.clock.getDelta();
+      this.renderer.setAnimationLoop(this.loop);
+    }
+    useXrStore.setState({ presenting: false });
   };
 
   /* ------------------------------ Vòng lặp ----------------------------- */
@@ -632,7 +779,6 @@ export class ThreeEngineCore {
 
   private loop = (): void => {
     if (this.disposed) return;
-    this.raf = requestAnimationFrame(this.loop);
     // Giới hạn dt 0,5 s: máy rất chậm vẫn chạy hoạt cảnh đúng thời lượng, không "nhảy cóc" quá xa
     const dt = Math.min(0.5, this.clock.getDelta());
     const time = this.clock.elapsedTime;
@@ -644,7 +790,12 @@ export class ThreeEngineCore {
       this.controls.target.lerpVectors(this.camTween.tFrom, this.camTween.tTo, k);
       if (this.camTween.t >= 1) this.camTween = null;
     }
-    this.controls.update();
+    const presenting = this.renderer.xr.isPresenting;
+    if (presenting) {
+      // Trong kính: camera theo đầu người dùng, tay cầm cập nhật mỗi khung
+      this.camTween = null;
+      this.vr?.update(dt);
+    } else this.controls.update();
 
     const simDt = this.paused ? this.pendingStep : dt;
     this.pendingStep = 0;
@@ -659,7 +810,10 @@ export class ThreeEngineCore {
     const h = this.renderer.domElement.height / this.renderer.getPixelRatio();
     this.renderer.info.autoReset = false;
     this.renderer.info.reset();
-    if (this.compare && this.main) {
+    if (presenting) {
+      // Kính VR: chỉ cảnh chính (chia đôi màn hình tắt trong kính); WebXR tự vẽ 2 mắt
+      if (this.main) this.renderer.render(this.main.scene, this.camera);
+    } else if (this.compare && this.main) {
       this.renderer.setScissorTest(true);
       this.renderer.setViewport(0, 0, w / 2, h);
       this.renderer.setScissor(0, 0, w / 2, h);
@@ -670,20 +824,22 @@ export class ThreeEngineCore {
       this.renderer.setScissorTest(false);
     } else if (this.main) {
       this.renderer.setViewport(0, 0, w, h);
-      this.renderer.render(this.main.scene, this.camera);
+      // Chế độ Chân thực: vẽ qua hậu kì (core/realismPost.ts); chưa nạp / mức thấp → vẽ thường
+      if (!renderRealism(this.renderer, this.main.scene, this.camera)) this.renderer.render(this.main.scene, this.camera);
     }
-    this.measureFps(dt);
+    this.measureFps(dt, presenting);
   };
 
   /** Đo FPS & tự thích ứng chất lượng */
-  private measureFps(dt: number): void {
+  private measureFps(dt: number, presenting = false): void {
     this.frames++;
     this.fpsTimer += dt;
     if (this.fpsTimer < 1) return;
     const fps = this.frames / this.fpsTimer;
     this.frames = 0;
     this.fpsTimer = 0;
-    if (this.opts.autoAdaptive) {
+    // Kính VR có nhịp khung cố định và bộ đệm do WebXR quản lí → không tự đổi mức chất lượng
+    if (this.opts.autoAdaptive && !presenting) {
       if (fps < this.opts.minFps) {
         this.lowStreak++;
         this.highStreak = 0;
@@ -729,7 +885,13 @@ export class ThreeEngineCore {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    cancelAnimationFrame(this.raf);
+    this.renderer.setAnimationLoop(null);
+    if (this.vr) {
+      const s = this.renderer.xr.getSession();
+      this.onXrEnd();
+      if (s) void s.end().catch(() => undefined);
+    }
+    this.renderer.xr.removeEventListener('sessionend', this.onXrEnd);
     const el = this.renderer.domElement;
     el.removeEventListener('pointerdown', this.onPointerDown);
     el.removeEventListener('pointermove', this.onPointerMove);
@@ -745,6 +907,7 @@ export class ThreeEngineCore {
     this.main = null;
     this.compare = null;
     this.envMap?.dispose();
+    disposeRealism(this.renderer); // core/realism.ts
     this.renderer.renderLists.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

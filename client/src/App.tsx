@@ -215,6 +215,18 @@ function LabApp() {
       {toasts.map((t) => (
         <div key={t.id} className={`pointer-events-auto rounded-lg border-l-4 bg-slate-900/95 px-3 py-2 text-sm text-slate-100 shadow-lg ${TOAST_STYLE[t.kind]}`} onClick={() => useLabStore.getState().dismissToast(t.id)}>
           {t.text}
+          {t.action && (
+            <button
+              className="btn ml-2 mt-1 px-2 py-0.5 text-xs"
+              onClick={(e) => {
+                e.stopPropagation();
+                t.action?.run();
+                useLabStore.getState().dismissToast(t.id);
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

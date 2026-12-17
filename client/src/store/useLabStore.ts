@@ -78,6 +78,8 @@ export interface Toast {
   id: number;
   kind: 'info' | 'success' | 'warning' | 'danger';
   text: string;
+  /** Nút hành động kèm thông báo (VD "Chuyển sang Nhẹ") */
+  action?: { label: string; run: () => void };
 }
 
 export interface ActionResult {
@@ -114,7 +116,8 @@ function loadSettings(): AppSettings {
     if (raw) {
       const stored = JSON.parse(raw) as Partial<AppSettings>;
       // Cài đặt cũ chưa có "Chất lượng 3D": đã bật "Đồ họa máy yếu" thì giữ mức Thấp, còn lại Tự động
-      const graphicsQuality = stored.graphicsQuality ?? (stored.lowEndGraphics ? 'low' : 'auto');
+      // Bản cũ có mức "Trung bình" → nay chỉ còn Tự động / Nhẹ / Chân thực: đổi thành Tự động
+      const graphicsQuality = stored.graphicsQuality === 'medium' ? 'auto' : (stored.graphicsQuality ?? (stored.lowEndGraphics ? 'low' : 'auto'));
       return { ...DEFAULT_SETTINGS, ...stored, graphicsQuality };
     }
   } catch {
@@ -329,7 +332,7 @@ export interface LabState {
   closeModal(): void;
   askConfirm(c: ConfirmRequest): void;
   closeConfirm(): void;
-  toast(kind: Toast['kind'], text: string): void;
+  toast(kind: Toast['kind'], text: string, action?: Toast['action']): void;
   dismissToast(id: number): void;
   resetCamera(): void;
   setCameraLocked(on: boolean): void;
@@ -1119,12 +1122,12 @@ export const useLabStore = create<LabState>((set, get) => ({
   closeModal: () => set({ modal: null }),
   askConfirm: (c) => set({ confirm: c }),
   closeConfirm: () => set({ confirm: null }),
-  toast(kind, text) {
+  toast(kind, text, action) {
     const id = toastId++;
-    set({ toasts: [...get().toasts.slice(-1), { id, kind, text }] });
-    // Điện thoại: tự ẩn nhanh hơn để không đè bảng điều khiển
+    set({ toasts: [...get().toasts.slice(-1), { id, kind, text, action }] });
+    // Điện thoại: tự ẩn nhanh hơn để không đè bảng điều khiển; thông báo có nút giữ lâu hơn để kịp bấm
     const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
-    setTimeout(() => get().dismissToast(id), narrow ? 3000 : 4500);
+    setTimeout(() => get().dismissToast(id), action ? 10000 : narrow ? 3000 : 4500);
   },
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   // Về góc nhìn ban đầu: nhãn góc nhìn cũng trở về "Toàn cảnh"

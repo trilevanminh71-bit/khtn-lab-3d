@@ -14,18 +14,18 @@ import { apiFetch } from '../services/appServices';
 import { ModalShell } from './ModalShell';
 import type { AppSettings, ColorBlindMode } from '../types/lab';
 
-const QUALITY_OPTIONS: Array<[QualitySetting, string]> = [
+// Hai chế độ đồ họa + Tự động (chọn theo máy). 'medium' cũ chỉ còn để đọc cài đặt đã lưu (đã chuyển thành Tự động)
+export const QUALITY_OPTIONS: Array<[QualitySetting, string]> = [
   ['auto', 'Tự động'],
-  ['low', 'Thấp'],
-  ['medium', 'Trung bình'],
-  ['high', 'Cao']
+  ['low', 'Nhẹ (máy yếu)'],
+  ['high', 'Chân thực (đồ họa cao)']
 ];
 const TIER_NAME: Record<QualityTier, string> = { low: 'Thấp', medium: 'Trung bình', high: 'Cao' };
 const QUALITY_HINT: Record<QualitySetting, string> = {
   auto: 'Tự chọn theo RAM, CPU và màn hình của máy',
-  low: 'Độ phân giải thấp, tắt bóng đổ — cho máy cũ / điện thoại giá rẻ',
-  medium: 'Độ phân giải vừa, chưa có bóng đổ',
-  high: 'Nét nhất, có bóng đổ — cho máy tính mạnh'
+  low: 'Nhẹ: phòng lab rút gọn, không bóng đổ, không hậu kì — chạy mượt trên máy cũ / điện thoại giá rẻ',
+  medium: 'Mức giữa do máy tự hạ khi chậm',
+  high: 'Chân thực: thủy tinh và chất lỏng truyền sáng, bóng đổ mềm, che khuất môi trường (AO), ánh sáng lóa nhẹ, khử răng cưa — cho máy tính mạnh'
 };
 
 function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
@@ -82,7 +82,7 @@ export default function SettingsModal() {
         <section>
           <h3 className="label">Đồ họa</h3>
           <p className="mb-1 text-sm" id="quality-3d-label">Chất lượng 3D</p>
-          <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-labelledby="quality-3d-label">
+          <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-labelledby="quality-3d-label">
             {QUALITY_OPTIONS.map(([k, label]) => (
               <button key={k} role="radio" aria-checked={settings.graphicsQuality === k} title={QUALITY_HINT[k]} className={`btn px-1 text-xs ${settings.graphicsQuality === k ? 'border-lab-400 bg-lab-700 text-white' : ''}`} onClick={() => update({ graphicsQuality: k })}>
                 {label}

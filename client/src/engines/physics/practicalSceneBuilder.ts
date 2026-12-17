@@ -8,7 +8,9 @@
  */
 import * as THREE from 'three';
 import type { SceneOptions, SceneVisualState } from '../../types/lab';
-import { Anim, box, cyl, disposeObject, makeBench, makeDisplay, makeLabel, makeSnapMarker, mat, metalMat, plasticMat, setLabelText, sphere, tagObject, vis, type SceneHandle, type SlideSpec, type SnapPoint } from '../sceneKit';
+import { Anim, box, cyl, disposeObject, makeBench, makeDisplay, makeLabel, makeSnapMarker, mat, metalMat, plasticMat, setLabelText, tagObject, vis, type SceneHandle, type SlideSpec, type SnapPoint } from '../sceneKit';
+import { SoftPlace, contactShadow, makeForceMeter, makePhotogateBody, makeRulerBar, makeTimerCase, noPick, steelBall } from '../labEquipment';
+import { blackPlastic, paintedMetal, plastic, rubber } from '../labMaterials';
 
 const metal = (): THREE.MeshStandardMaterial => metalMat('#b6c2d1', 0.28);
 
@@ -58,38 +60,27 @@ function counting(value: number, final: string): string {
   return Math.max(0, value).toFixed(dec);
 }
 
-/** Cổng quang điện dạng chữ U, tia sáng đỏ; trả về vật liệu tia để nháy khi bị chắn */
+/** Cổng quang điện chữ U như thật (vỏ ABS, mắt phát/thu, dây cáp), tia sáng đỏ; trả về vật liệu tia để nháy khi bị chắn */
 function makeGate(color: string, name: string): { g: THREE.Group; beam: THREE.MeshBasicMaterial } {
   const g = new THREE.Group();
-  const m = plasticMat(color);
-  const a = box(0.035, 0.3, 0.035, m);
-  a.position.set(0, 0.05, -0.15);
-  const b = box(0.035, 0.3, 0.035, m);
-  b.position.set(0, 0.05, 0.15);
-  const top = box(0.035, 0.035, 0.335, m);
-  top.position.set(0, 0.2, 0);
+  g.add(makePhotogateBody(color, 0.32, 0.265, 0));
   const beam = new THREE.MeshBasicMaterial({ color: BEAM_IDLE, transparent: true, opacity: 0.35, toneMapped: false });
-  const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.28, 6), beam);
+  const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.26, 6), beam);
   ray.rotation.x = Math.PI / 2;
+  noPick(ray);
   // Đèn LED báo tín hiệu trên đỉnh cổng: sáng cùng lúc với tia bị chắn
-  const led = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 8), beam);
-  led.position.set(0.02, 0.22, 0);
-  g.add(led);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), beam);
+  led.position.set(0.018, 0.2, 0.06);
   const label = makeLabel(name, { size: 34 });
-  label.position.set(0, 0.32, 0);
-  g.add(a, b, top, ray, label);
+  label.position.set(0, 0.34, 0);
+  g.add(ray, led, label);
   return { g, beam };
 }
 
-/** Thước có vạch chia dọc trục x, dài len (đơn vị cảnh), 0–100 cm */
+/** Thước nhôm in vạch 0–100 cm dọc trục x, dài len (đơn vị cảnh) */
 function makeRuler(len: number): THREE.Group {
   const g = new THREE.Group();
-  g.add(box(len, 0.012, 0.05, mat('#fde68a')));
-  for (let i = 0; i <= 20; i++) {
-    const t = box(0.004, 0.004, i % 2 ? 0.02 : 0.035, mat('#1f2937'));
-    t.position.set(-len / 2 + (len * i) / 20, 0.008, 0.005);
-    g.add(t);
-  }
+  g.add(makeRulerBar(len, 100, 0.05));
   for (const cm of [0, 50, 100]) {
     const l = makeLabel(`${cm}`, { size: 30 });
     l.scale.multiplyScalar(0.6);
@@ -99,23 +90,17 @@ function makeRuler(len: number): THREE.Group {
   return g;
 }
 
-/** Đồng hồ đo thời gian hiện số MC964 với nhãn chế độ và nút RESET */
-function makeMc964(title: string): { g: THREE.Group; display: ReturnType<typeof makeDisplay>; mode: THREE.Sprite; reset: THREE.Object3D } {
-  const g = new THREE.Group();
-  g.add(box(0.62, 0.3, 0.28, plasticMat('#e8ebef')));
-  const display = makeDisplay(0.36, 0.14);
-  display.mesh.position.set(-0.08, 0.04, 0.142);
-  const reset = cyl(0.03, 0.03, 0.03, mat('#dc2626'));
-  reset.rotation.x = Math.PI / 2;
-  reset.position.set(0.22, 0.06, 0.15);
-  tagObject(reset, 'reset', 'Nút RESET');
-  const knob = cyl(0.035, 0.035, 0.03, mat('#1f2937'));
-  knob.rotation.x = Math.PI / 2;
-  knob.position.set(0.22, -0.07, 0.15);
+/** Đồng hồ đo thời gian hiện số MC964: vỏ bo cạnh, mặt máy in chữ, LCD, ổ cắm A/B, núm MODE, nút RESET lún khi bấm */
+function makeMc964(title: string): { g: THREE.Group; display: ReturnType<typeof makeDisplay>; mode: THREE.Sprite; reset: THREE.Object3D; press(): void; tick(dt: number): void } {
+  const c = makeTimerCase(0.62, 0.3, 0.28);
+  const g = c.group;
+  const display = makeDisplay(0.32, 0.15);
+  display.mesh.position.copy(c.displayPos);
+  tagObject(c.reset, 'reset', 'Nút RESET');
   const mode = makeLabel(title, { size: 30 });
   mode.position.set(0, 0.26, 0.1);
-  g.add(display.mesh, reset, knob, mode);
-  return { g, display, mode, reset };
+  g.add(display.mesh, mode);
+  return { g, display, mode, reset: c.reset, press: c.pressReset, tick: c.tick };
 }
 
 /* ========================= BÀI 6 ========================= */
@@ -128,19 +113,27 @@ export function buildMc964Scene(options: SceneOptions): SceneHandle {
   const incline = new THREE.Group();
   incline.position.set(len / 2, 0.22, 0);
   root.add(incline);
-  const beam = box(len + 0.1, 0.05, 0.14, metal());
+  // Máng nhôm định hình (anode mờ) có rãnh lăn
+  const beam = box(len + 0.1, 0.05, 0.14, metalMat('#c5ccd4', 0.38));
   beam.position.set(-len / 2, 0, 0);
-  const groove = box(len, 0.012, 0.045, metalMat('#8b97a8', 0.3));
+  const groove = box(len, 0.012, 0.045, metalMat('#7d8794', 0.22));
   groove.position.set(-len / 2, 0.03, 0);
   const ruler = makeRuler(len);
   ruler.position.set(-len / 2, 0.01, 0.1);
   incline.add(beam, groove, ruler);
-  const legHigh = box(0.05, 1, 0.1, metalMat('#475569', 0.4));
-  const legLow = box(0.05, 0.22, 0.1, metalMat('#475569', 0.4));
+  const legHigh = box(0.05, 1, 0.1, paintedMetal('#2e3640', 0.55));
+  const legLow = box(0.05, 0.22, 0.1, paintedMetal('#2e3640', 0.55));
   legLow.position.set(len / 2, 0.11, 0);
   root.add(legHigh, legLow);
 
-  const magnet = box(0.1, 0.14, 0.12, mat('#dc2626'));
+  const magnet = new THREE.Group();
+  const coil = cyl(0.05, 0.05, 0.12, paintedMetal('#b91c1c', 0.4), 24);
+  coil.rotation.z = Math.PI / 2;
+  const core = cyl(0.018, 0.018, 0.14, metalMat('#9aa3ad', 0.3), 12);
+  core.rotation.z = Math.PI / 2;
+  const mBase = box(0.12, 0.03, 0.12, blackPlastic());
+  mBase.position.y = -0.065;
+  magnet.add(coil, core, mBase);
   magnet.position.set(-len - 0.06, 0.1, 0);
   tagObject(magnet, 'release', 'Nam châm điện N');
   incline.add(magnet);
@@ -148,7 +141,7 @@ export function buildMc964Scene(options: SceneOptions): SceneHandle {
   magLabel.position.set(-len - 0.06, 0.28, 0);
   incline.add(magLabel);
 
-  const ball = sphere(0.055, metalMat('#eef2f7', 0.08), 32);
+  const ball = steelBall(0.055, 32);
   tagObject(ball, 'ball', String(options.objectLabel ?? 'Viên bi thép'));
   incline.add(ball);
 
@@ -193,7 +186,10 @@ export function buildMc964Scene(options: SceneOptions): SceneHandle {
     cameraPosition: new THREE.Vector3(0.2, 1.5, 3.1),
     cameraTarget: new THREE.Vector3(0, 0.4, 0),
     react(tag) {
-      if (tag === 'reset') mc.display.set('0.000');
+      if (tag === 'reset') {
+        mc.display.set('0.000');
+        mc.press();
+      }
     },
     update(v: SceneVisualState, nonce: number) {
       const ang = (vis.num(v, 'angle', 6) * Math.PI) / 180;
@@ -229,6 +225,7 @@ export function buildMc964Scene(options: SceneOptions): SceneHandle {
       }
     },
     tick(dt) {
+      mc.tick(dt);
       if (anim.active) {
         const q = anim.tick(dt);
         const cm = q * q * 100;
@@ -268,22 +265,28 @@ export function buildFreeFall2Scene(): SceneHandle {
   const H = 1.9; // 100 cm ↔ 1,9 đơn vị
   const topY = 2.0;
   const y = (cm: number): number => topY - (cm / 100) * H;
-  const pole = box(0.07, 2.25, 0.07, metal());
+  const pole = cyl(0.03, 0.03, 2.25, metal(), 20);
   pole.position.set(0, 1.12, -0.25);
-  const base = box(0.6, 0.06, 0.6, metalMat('#334155', 0.45));
-  base.position.set(0, 0.03, -0.1);
-  root.add(pole, base);
+  // Đế chữ T bằng gang sơn tĩnh điện, 3 vít chỉnh thăng bằng
+  const base = box(0.6, 0.06, 0.6, paintedMetal('#2e3640', 0.6));
+  base.position.set(0, 0.04, -0.1);
+  root.add(pole, base, contactShadow(0.8, 0.8, 0.5));
+  for (const [x, z] of [[-0.25, -0.35], [0.25, -0.35], [0, 0.15]]) {
+    const screw = cyl(0.025, 0.025, 0.03, blackPlastic(), 14);
+    screw.position.set(x, 0.012, z);
+    root.add(screw);
+  }
   const ruler = makeRuler(H);
   ruler.rotation.z = -Math.PI / 2;
   ruler.position.set(0.09, topY - H / 2, -0.2);
   root.add(ruler);
-  const magnet = cyl(0.07, 0.07, 0.12, mat('#dc2626'));
+  const magnet = cyl(0.07, 0.07, 0.12, paintedMetal('#b91c1c', 0.4), 24);
   magnet.position.set(0, topY + 0.15, 0);
   const arm = box(0.05, 0.04, 0.3, metal());
   arm.position.set(0, topY + 0.2, -0.12);
   tagObject(magnet, 'release', 'Nam châm điện N');
   root.add(magnet, arm);
-  const body = cyl(0.035, 0.035, 0.12, metalMat('#d5dde7', 0.18), 32);
+  const body = cyl(0.035, 0.035, 0.12, metalMat('#dfe5ec', 0.12), 32);
   tagObject(body, 'ball', 'Trụ thép');
   root.add(body);
   const E = makeGate('#1d4ed8', 'E');
@@ -292,7 +295,8 @@ export function buildFreeFall2Scene(): SceneHandle {
   tagObject(F.g, 'gate-f', 'Cổng quang điện F — kéo để trượt');
   root.add(E.g, F.g);
   F.g.userData.slide = { param: 's', start: new THREE.Vector3(0, y(0), 0), end: new THREE.Vector3(0, y(100), 0), min: 0, max: 100 } satisfies SlideSpec;
-  const tray = cyl(0.16, 0.12, 0.08, mat('#78350f'));
+  // Hộp đỡ vật có đệm cao su chống nảy
+  const tray = cyl(0.16, 0.13, 0.08, rubber('#2b2f35'), 28);
   tray.position.set(0, 0.1, 0);
   root.add(tray);
   const mc = makeMc964('MODE A ↔ B');
@@ -316,7 +320,10 @@ export function buildFreeFall2Scene(): SceneHandle {
     cameraPosition: new THREE.Vector3(1.6, 1.5, 3),
     cameraTarget: new THREE.Vector3(-0.1, 1, 0),
     react(tag) {
-      if (tag === 'reset') mc.display.set('0.000');
+      if (tag === 'reset') {
+        mc.display.set('0.000');
+        mc.press();
+      }
     },
     update(v, nonce) {
       s = vis.num(v, 's', 50);
@@ -340,6 +347,7 @@ export function buildFreeFall2Scene(): SceneHandle {
       }
     },
     tick(dt) {
+      mc.tick(dt);
       if (!anim.active) {
         setBeam(F.beam, false);
         setBeam(E.beam, false);
@@ -389,7 +397,11 @@ export function buildForceScene(): SceneHandle {
   root.add(makeBench(3.8, 1.8));
   const interactive: THREE.Object3D[] = [];
   const boardY = 1.05;
-  const board = box(2.4, 1.9, 0.04, mat('#f8fafc', { roughness: 0.9 }));
+  // Bảng thép sơn trắng có khung nhôm (gắn nam châm), chân đế sơn
+  const board = box(2.4, 1.9, 0.04, mat('#f6f7f5', { roughness: 0.35, metalness: 0.05 }));
+  const frame = box(2.46, 1.96, 0.03, metalMat('#b9c1ca', 0.3));
+  frame.position.set(0, boardY, -0.275);
+  root.add(frame);
   board.position.set(0, boardY, -0.25);
   tagObject(board, 'board', 'Bảng thí nghiệm — chạm để đọc lực kế');
   root.add(board);
@@ -414,13 +426,13 @@ export function buildForceScene(): SceneHandle {
   const bar = box(1, 0.035, 0.035, mat('#a16207'));
   root.add(bar);
   // Lực kế kéo vào điểm O
+  // Lực kế lò xo thật (ống nhựa trong có thang N, lò xo, móc) đặt nằm trên bàn
   const dyn = new THREE.Group();
-  const tube = cyl(0.05, 0.05, 0.45, mat('#e0f2fe', { transparent: true, opacity: 0.7 }));
-  tube.position.y = 0.22;
-  const spring = cyl(0.02, 0.02, 0.3, mat('#f59e0b'));
-  spring.position.y = 0.2;
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 16), metal());
-  dyn.add(tube, spring, hook);
+  const fm = makeForceMeter(0.45, 10);
+  fm.setStretch(0.25);
+  fm.group.rotation.z = Math.PI / 2;
+  fm.group.position.set(-0.28, 0.04, 0);
+  dyn.add(fm.group, contactShadow(0.7, 0.14, 0.4));
   dyn.position.set(1.35, 0.02, 0.45);
   tagObject(dyn, 'dynamometer', 'Lực kế — kéo vào điểm O', true);
   root.add(dyn);
@@ -430,6 +442,7 @@ export function buildForceScene(): SceneHandle {
   marker.position.copy(target).setY(0.04);
   root.add(marker);
   const snap: SnapPoint = { id: 'scale-slot', position: target.clone(), accepts: 'dynamometer', marker, filled: false };
+  const dynSettle = new SoftPlace(dyn);
   const readout = makeLabel('— N');
   readout.position.set(0, boardY + 1.08, -0.15);
   root.add(readout);
@@ -478,7 +491,8 @@ export function buildForceScene(): SceneHandle {
         lo.position.copy(P).add(new THREE.Vector3(0, 0.12, 0.02));
       }
     },
-    tick() {
+    tick(dt) {
+      dynSettle.tick(dt);
       marker.visible = !snap.filled;
     },
     dispose: () => disposeObject(root)
@@ -490,14 +504,7 @@ export function buildAirtrackScene(): SceneHandle {
   const root = new THREE.Group();
   root.add(makeBench(4.4, 1.8));
   const trackY = 0.4;
-  const rail = box(3.6, 0.1, 0.2, metalMat('#7dd3fc', 0.3));
-  rail.position.y = trackY;
-  root.add(rail);
-  for (const x of [-1.5, 1.5]) {
-    const leg = box(0.1, trackY, 0.3, mat('#334155'));
-    leg.position.set(x, trackY / 2, 0);
-    root.add(leg);
-  }
+  root.add(makeAirTrack(3.6, trackY));
   const pump = box(0.4, 0.28, 0.32, plasticMat('#0369a1'));
   pump.position.set(-1.6, 0.14, 0.6);
   tagObject(pump, 'pump', 'Bơm nén khí');
@@ -505,11 +512,11 @@ export function buildAirtrackScene(): SceneHandle {
   launcher.position.set(-1.78, trackY + 0.12, 0);
   tagObject(launcher, 'launcher', 'Bộ đẩy xe 1');
   root.add(pump, launcher);
-  const cart = (color: string, name: string): { g: THREE.Group; body: THREE.Mesh } => {
+  const cart = (color: string, name: string): { g: THREE.Group; body: THREE.Object3D } => {
     const g = new THREE.Group();
-    const body = box(0.26, 0.1, 0.24, mat(color));
-    body.position.y = 0.08;
-    const flag = box(0.1, 0.14, 0.01, mat('#111827'));
+    const body = makeGlider(color);
+    body.position.y = 0.03;
+    const flag = box(0.1, 0.14, 0.006, blackPlastic());
     flag.position.y = 0.2;
     const l = makeLabel(name, { size: 32 });
     l.position.y = 0.38;
@@ -534,6 +541,7 @@ export function buildAirtrackScene(): SceneHandle {
   marker.position.copy(target).setY(trackY + 0.08);
   root.add(marker);
   const snap: SnapPoint = { id: 'gate-slot', position: target.clone(), accepts: 'gate', marker, filled: false };
+  const g2Settle = new SoftPlace(G2.g);
   const mc = makeMc964('Đồng hồ hiện số');
   mc.g.position.set(0.2, 0.15, 0.72);
   tagObject(mc.g, 'timer', 'Đồng hồ đo thời gian hiện số');
@@ -574,7 +582,10 @@ export function buildAirtrackScene(): SceneHandle {
     cameraPosition: new THREE.Vector3(0, 1.4, 3.2),
     cameraTarget: new THREE.Vector3(0, 0.4, 0),
     react(tag) {
-      if (tag === 'reset') mc.display.set('0.000');
+      if (tag === 'reset') {
+        mc.display.set('0.000');
+        mc.press();
+      }
     },
     update(v, nonce) {
       cur = v;
@@ -591,6 +602,8 @@ export function buildAirtrackScene(): SceneHandle {
       } else if (!anim.active && vis.num(v, 'animMs') === 0) place(0);
     },
     tick(dt) {
+      mc.tick(dt);
+      g2Settle.tick(dt);
       if (anim.active) place(anim.tick(dt));
       setBeam(G1.beam, near(G1.g));
       setBeam(G2.beam, snap.filled && near(G2.g));
@@ -598,4 +611,85 @@ export function buildAirtrackScene(): SceneHandle {
     },
     dispose: () => disposeObject(root)
   };
+}
+
+/**
+ * Băng đệm khí: thanh nhôm định hình mặt chữ V có hàng lỗ thổi khí (kết cấu canvas), hai chân chỉnh thăng bằng,
+ * nút chặn cao su hai đầu. Dài len, mặt trên ở y = topY + 0.05.
+ */
+export function makeAirTrack(len: number, topY: number): THREE.Group {
+  const g = new THREE.Group();
+  const holes = document.createElement('canvas');
+  holes.width = 1024;
+  holes.height = 32;
+  const ctx = holes.getContext('2d') as CanvasRenderingContext2D;
+  ctx.fillStyle = '#d7dde3';
+  ctx.fillRect(0, 0, 1024, 32);
+  ctx.fillStyle = '#3b4652';
+  for (let x = 6; x < 1024; x += 12) for (const y of [9, 23]) {
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(holes);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  // Mặt cắt chữ V ngược (hai mặt nghiêng 45°) đùn dọc trục x
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.1, -0.05);
+  shape.lineTo(0.1, -0.05);
+  shape.lineTo(0.1, 0.0);
+  shape.lineTo(0.0, 0.07);
+  shape.lineTo(-0.1, 0.0);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: len, bevelEnabled: false });
+  geo.translate(0, 0, -len / 2);
+  geo.rotateY(Math.PI / 2);
+  const alu = new THREE.MeshStandardMaterial({ color: '#dfe4ea', map: tex, metalness: 0.75, roughness: 0.32 });
+  const beam = new THREE.Mesh(geo, alu);
+  beam.position.y = topY - 0.02;
+  beam.castShadow = true;
+  beam.receiveShadow = true;
+  g.add(beam);
+  // Ống dẫn khí vào đầu băng
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-len / 2, topY, 0), new THREE.Vector3(-len / 2 - 0.15, topY - 0.1, 0.2), new THREE.Vector3(-len / 2 + 0.2, 0.1, 0.6)]), 20, 0.02, 8), rubber('#1f2328'));
+  noPick(hose);
+  g.add(hose);
+  for (const x of [-len / 2 + 0.2, len / 2 - 0.2]) {
+    const leg = box(0.06, topY - 0.06, 0.06, paintedMetal('#2e3640', 0.55));
+    leg.position.set(x, (topY - 0.06) / 2, 0);
+    const foot = box(0.3, 0.025, 0.08, paintedMetal('#2e3640', 0.55));
+    foot.position.set(x, 0.0125, 0);
+    g.add(leg, foot, contactShadow(0.4, 0.16, 0.45));
+    g.children[g.children.length - 1].position.x = x;
+  }
+  for (const x of [-len / 2, len / 2]) {
+    const stop = cyl(0.03, 0.03, 0.05, rubber('#b91c1c'), 14);
+    stop.rotation.z = Math.PI / 2;
+    stop.position.set(x, topY + 0.04, 0);
+    g.add(stop);
+  }
+  return g;
+}
+
+/** Xe trượt đệm khí: thân nhôm chữ V úp ôm băng (đùn), tấm chắn quang gắn trên đỉnh do cảnh thêm */
+export function makeGlider(color: string): THREE.Group {
+  const g = new THREE.Group();
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.12, -0.02);
+  shape.lineTo(0.0, 0.1);
+  shape.lineTo(0.12, -0.02);
+  shape.lineTo(0.1, -0.035);
+  shape.lineTo(0.0, 0.065);
+  shape.lineTo(-0.1, -0.035);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.26, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 });
+  geo.translate(0, 0, -0.13);
+  geo.rotateY(Math.PI / 2);
+  const body = new THREE.Mesh(geo, plastic(color, 0.35));
+  body.castShadow = true;
+  const top = box(0.26, 0.02, 0.06, metalMat('#c9d1da', 0.3));
+  top.position.y = 0.105;
+  g.add(body, top);
+  return g;
 }

@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
 import { mixLook } from './sandboxMixing';
+import { liquidMaterial } from './labMaterials';
 import {
   AMBIENT_C,
   BENCH_BOUNDS,
@@ -67,7 +68,8 @@ interface Built {
 const noop = (): void => undefined;
 
 function liquid(color: string, r: number, h: number): THREE.Mesh {
-  const m = cyl(r, r, h, mat(color, { transparent: true, opacity: 0.75, roughness: 0.2 }), 24);
+  // Vật liệu chất lỏng chung (labMaterials): mức Chân thực tự bật truyền sáng + hấp thụ màu theo bề dày
+  const m = cyl(r, r, h, liquidMaterial(color, 0.75), 24);
   m.geometry.translate(0, h / 2, 0); // gốc ở đáy → scale.y = mực chất lỏng
   return m;
 }
@@ -895,6 +897,26 @@ export function buildSandboxScene(
     lb.position.set(target.x, target.y + 0.55, target.z);
   };
 
+  // Nhấc dụng cụ khi kéo (nâng 5 cm, bóng dưới đáy loang & mờ đi), thả ra thì hạ xuống có nảy nhẹ (lò xo tắt dần)
+  const lift = holders.map((_, i) => ({ y: 0, v: 0, base: built[i].g.position.y }));
+  const LIFT_H = 0.05;
+  const tickLift = (dt: number): void => {
+    const step = Math.min(dt, 1 / 30);
+    holders.forEach((h, i) => {
+      const l = lift[i];
+      const target = h.userData.dragging === true ? LIFT_H : 0;
+      l.v += ((target - l.y) * 260 - l.v * 16) * step;
+      l.y += l.v * step;
+      if (Math.abs(l.y - target) < 1e-4 && Math.abs(l.v) < 1e-3) {
+        l.y = target;
+        l.v = 0;
+      }
+      built[i].g.position.y = l.base + l.y;
+      const k = THREE.MathUtils.clamp(l.y / LIFT_H, 0, 1.4);
+      rings[i].scale.setScalar(1 + 0.25 * k);
+    });
+  };
+
   let acc = 0;
   let last: SandboxWorld | null = world;
   const apply = (w: SandboxWorld, sel: number | null): void => {
@@ -924,6 +946,7 @@ export function buildSandboxScene(
     apply,
     tick(dt) {
       for (const b of built) b.tick(dt);
+      tickLift(dt);
       updateHint(dt);
       // Vòng định vị bám mặt bàn kể cả khi dụng cụ được nâng lên
       holders.forEach((h, i) => {

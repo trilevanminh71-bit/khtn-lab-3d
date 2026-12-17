@@ -19,12 +19,15 @@ import {
   makeSnapMarker,
   mat,
   setLabelText,
-  sphere,
+  metalMat,
   tagObject,
   vis,
   type SceneHandle,
   type SnapPoint
 } from '../sceneKit';
+import { SoftPlace, contactShadow, makePhotogateBody, makeRulerBar, makeTimerCase, noPick, steelBall } from '../labEquipment';
+import { blackPlastic, paintedMetal, plastic, rubber, wood } from '../labMaterials';
+import { makeAirTrack, makeGlider } from './practicalSceneBuilder';
 
 /* ======================================================================= */
 /* MÁNG TRƯỢT / RƠI TỰ DO                                                    */
@@ -40,7 +43,7 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
   // Hệ quy chiếu đường đi: start → end (theo trục của máng)
   const start = new THREE.Vector3();
   const end = new THREE.Vector3();
-  const metal = mat('#94a3b8', { metalness: 0.7, roughness: 0.3 });
+  const metal = metalMat('#c5ccd4', 0.32);
   const rail = new THREE.Group();
 
   if (vertical) {
@@ -48,14 +51,10 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
     pole.position.set(0, 1.05, -0.2);
     const base = box(0.6, 0.06, 0.5, mat('#334155'));
     base.position.set(0, 0.03, -0.1);
-    const ruler = box(0.04, 1.9, 0.01, mat('#fde68a'));
+    const ruler = makeRulerBar(1.9, 100, 0.04);
+    ruler.rotation.set(Math.PI / 2, 0, -Math.PI / 2);
     ruler.position.set(0.07, 1.0, -0.15);
     rail.add(pole, base, ruler);
-    for (let i = 0; i <= 18; i++) {
-      const tick = box(i % 2 ? 0.03 : 0.05, 0.004, 0.012, mat('#1f2937'));
-      tick.position.set(0.07, 1.9 - i * 0.1, -0.14);
-      rail.add(tick);
-    }
     start.set(0, 1.85, 0);
     end.set(0, 0.15, 0);
     // Nam châm điện ở đỉnh (thẻ "release")
@@ -74,16 +73,21 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
     const beam = box(len, 0.06, 0.16, metal);
     beam.rotation.z = -angle;
     beam.position.set(0, 0.35 + (incline ? 0.2 : 0), 0);
-    rail.add(beam);
-    const groove = box(len, 0.02, 0.05, mat(incline ? '#475569' : '#0ea5e9'));
-    groove.rotation.z = -angle;
-    groove.position.set(0, beam.position.y + 0.04, 0);
-    rail.add(groove);
-    for (const x of [-1.1, 1.1]) {
-      const h = beam.position.y - Math.sin(angle) * x;
-      const leg = box(0.05, h, 0.05, mat('#334155'));
-      leg.position.set(x, h / 2, 0);
-      rail.add(leg);
+    if (incline) {
+      rail.add(beam);
+      const groove = box(len, 0.02, 0.05, metalMat('#7d8794', 0.22));
+      groove.rotation.z = -angle;
+      groove.position.set(0, beam.position.y + 0.04, 0);
+      rail.add(groove);
+      for (const x of [-1.1, 1.1]) {
+        const h = beam.position.y - Math.sin(angle) * x;
+        const leg = box(0.05, h, 0.05, paintedMetal('#2e3640', 0.55));
+        leg.position.set(x, h / 2, 0);
+        rail.add(leg);
+      }
+    } else {
+      // Băng đệm khí nhôm định hình (mặt trên ngang y ≈ 0.4)
+      rail.add(makeAirTrack(len + 0.2, beam.position.y + 0.01));
     }
     const dx = Math.cos(angle) * (len / 2 - 0.15);
     const dy = Math.sin(angle) * (len / 2 - 0.15);
@@ -91,16 +95,29 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
     end.set(dx, beam.position.y - dy + 0.09, 0);
     if (!incline) {
       // Máy bơm đệm khí + ròng rọc & quả nặng
-      const pump = box(0.35, 0.25, 0.3, mat('#0369a1'));
+      // Máy bơm khí: vỏ nhựa, lưới tản nhiệt, công tắc
+      const pump = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.3), plastic('#0f4c75', 0.45));
       pump.position.set(-1.6, 0.13, 0.55);
-      rail.add(pump);
-      const pulley = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 8, 20), metal);
+      pump.castShadow = true;
+      const sw = box(0.04, 0.03, 0.02, plastic('#16a34a', 0.4));
+      sw.position.set(-1.5, 0.2, 0.71);
+      rail.add(pump, sw, contactShadow(0.5, 0.45, 0.5));
+      rail.children[rail.children.length - 1].position.set(-1.6, 0, 0.55);
+      // Ròng rọc nhẹ ở cuối băng + dây treo quả nặng
+      const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 24), plastic('#e5e7eb', 0.4));
+      pulley.rotation.x = Math.PI / 2;
       pulley.position.set(1.33, beam.position.y + 0.06, 0);
-      rail.add(pulley);
-      const weight = cyl(0.05, 0.05, 0.12, mat('#78350f'));
+      const axle = cyl(0.008, 0.008, 0.06, metalMat('#9aa3ad', 0.3), 8);
+      axle.rotation.x = Math.PI / 2;
+      axle.position.copy(pulley.position);
+      rail.add(pulley, axle);
+      const weight = cyl(0.05, 0.05, 0.12, metalMat('#a8a29e', 0.35), 24);
       weight.position.set(1.4, 0.2, 0);
       weight.name = 'hangingWeight';
-      rail.add(weight);
+      const string = cyl(0.0025, 0.0025, beam.position.y + 0.06 - 0.26, mat('#f5f5f4'), 4);
+      string.position.set(1.39, (beam.position.y + 0.06 + 0.26) / 2, 0);
+      noPick(string);
+      rail.add(weight, string);
     }
   }
   root.add(rail);
@@ -111,15 +128,16 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
   const massGroup = new THREE.Group();
   if (orientation === 'horizontal') {
     const cart = new THREE.Group();
-    const body = box(0.3, 0.1, 0.2, mat('#f97316'));
-    const flag = box(0.01, 0.12, 0.08, mat('#111827'));
+    const body = makeGlider('#ea580c');
+    body.position.y = -0.07;
+    const flag = box(0.01, 0.12, 0.08, blackPlastic());
     flag.position.set(0, 0.1, 0);
     cart.add(body, flag, massGroup);
     mover = cart;
   } else if (vertical) {
     mover = cyl(0.04, 0.04, 0.12, mat('#cbd5e1', { metalness: 0.8, roughness: 0.25 }));
   } else {
-    mover = sphere(0.06, mat('#e5e7eb', { metalness: 0.9, roughness: 0.15 }), 20);
+    mover = steelBall(0.06, 28);
   }
   mover.position.copy(start);
   tagObject(mover, 'ball', objLabel);
@@ -128,18 +146,14 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
 
   // Cổng quang điện (kéo thả vào điểm gắn)
   const gate = new THREE.Group();
-  const gateM = mat('#1d4ed8');
-  const postA = box(0.04, 0.3, 0.04, gateM);
-  const postB = postA.clone();
-  const top = box(0.04, 0.04, 0.34, gateM);
-  postA.position.set(0, 0.15, -0.15);
-  postB.position.set(0, 0.15, 0.15);
-  top.position.set(0, 0.3, 0);
+  const gateBody = makePhotogateBody('#1d4ed8', 0.32, 0.27, 0.09);
+  gateBody.position.y = 0.01;
   const beamMat = new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.6 });
   const laser = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.3, 6), beamMat);
   laser.rotation.x = Math.PI / 2;
   laser.position.set(0, 0.09, 0);
-  gate.add(postA, postB, top, laser);
+  noPick(laser);
+  gate.add(gateBody, laser);
   if (vertical) gate.rotation.z = Math.PI / 2;
   gate.position.set(1.2, 0.02, 0.75);
   tagObject(gate, 'gate', String(options.gateLabel ?? 'Cổng quang điện'), true);
@@ -153,16 +167,13 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
   root.add(marker);
   const snap: SnapPoint = { id: 'gate-slot', position: gateTarget.clone(), accepts: 'gate', marker, filled: false };
   snapPoints.push(snap);
+  const gateSettle = new SoftPlace(gate);
 
   // Đồng hồ đo thời gian hiện số
-  const timer = new THREE.Group();
-  const tBody = box(0.5, 0.28, 0.25, mat('#e5e7eb'));
-  const display = makeDisplay(0.4, 0.13);
-  display.mesh.position.set(0, 0.03, 0.127);
-  const btn = cyl(0.025, 0.025, 0.02, mat('#16a34a'));
-  btn.rotation.x = Math.PI / 2;
-  btn.position.set(0.17, -0.08, 0.13);
-  timer.add(tBody, display.mesh, btn);
+  const tcase = makeTimerCase(0.5, 0.28, 0.25);
+  const timer = tcase.group;
+  const display = makeDisplay(0.26, 0.13);
+  display.mesh.position.copy(tcase.displayPos);
   timer.position.set(-1.3, 0.14, 0.7);
   timer.rotation.y = 0.35;
   tagObject(timer, 'timer', `Đồng hồ hiện số (chế độ ${String(options.timerMode ?? 'A')})`);
@@ -222,7 +233,12 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
         }
       }
     },
+    react(tag: string) {
+      if (tag === 'timer') tcase.pressReset();
+    },
     tick(dt: number) {
+      tcase.tick(dt);
+      if (!vertical) gateSettle.tick(dt);
       if (anim.active) {
         const p = anim.tick(dt);
         // Vật đi hết quãng đường tới cổng quang điện (đối với rơi tự do dừng tại cổng)
@@ -250,13 +266,14 @@ export function buildCircuitScene(options: SceneOptions): SceneHandle {
   const interactive: THREE.Object3D[] = [];
   const snapPoints: SnapPoint[] = [];
 
-  const board = box(3, 0.04, 1.6, mat('#14532d', { roughness: 0.9 }));
+  // Bảng lắp mạch gỗ ép phủ melamine
+  const board = box(3, 0.04, 1.6, wood('#cfa676'));
   board.position.y = 0.02;
   root.add(board);
 
   // Pin
   const battery = new THREE.Group();
-  const cell = cyl(0.12, 0.12, 0.5, mat('#1f2937'));
+  const cell = cyl(0.12, 0.12, 0.5, plastic('#1f2937', 0.35), 28);
   cell.rotation.z = Math.PI / 2;
   const capP = cyl(0.04, 0.04, 0.05, mat('#d4d4d8', { metalness: 0.8 }));
   capP.rotation.z = Math.PI / 2;
@@ -275,8 +292,8 @@ export function buildCircuitScene(options: SceneOptions): SceneHandle {
 
   // Khóa K
   const sw = new THREE.Group();
-  const swBase = box(0.25, 0.04, 0.12, mat('#78350f'));
-  const lever = box(0.24, 0.02, 0.03, mat('#d4d4d8', { metalness: 0.8 }));
+  const swBase = box(0.25, 0.04, 0.12, plastic('#1f2328', 0.5));
+  const lever = box(0.24, 0.02, 0.03, metalMat('#d7c38a', 0.25));
   lever.position.set(-0.01, 0.06, 0);
   const pivot = new THREE.Group();
   pivot.position.set(-0.11, 0.04, 0);
@@ -294,7 +311,7 @@ export function buildCircuitScene(options: SceneOptions): SceneHandle {
   coil.rotation.z = Math.PI / 2;
   const slideBar = box(0.84, 0.02, 0.02, mat('#9ca3af', { metalness: 0.8 }));
   slideBar.position.y = 0.13;
-  const slider = box(0.05, 0.08, 0.1, mat('#1d4ed8'));
+  const slider = box(0.05, 0.08, 0.1, plastic('#1d4ed8', 0.4));
   slider.position.y = 0.1;
   rheo.add(coil, slideBar, slider);
   rheo.position.set(0.9, 0.12, 0.35);
@@ -320,7 +337,7 @@ export function buildCircuitScene(options: SceneOptions): SceneHandle {
   // Đồng hồ đo (ampe kế cố định, vôn kế kéo thả)
   const meter = (label: string, color: string): { g: THREE.Group; disp: ReturnType<typeof makeDisplay> } => {
     const g = new THREE.Group();
-    const body = box(0.36, 0.08, 0.28, mat(color));
+    const body = box(0.36, 0.08, 0.28, plastic(color, 0.45));
     const disp = makeDisplay(0.28, 0.1);
     disp.mesh.rotation.x = -Math.PI / 2;
     disp.mesh.position.set(0, 0.041, -0.03);
@@ -360,7 +377,8 @@ export function buildCircuitScene(options: SceneOptions): SceneHandle {
     new THREE.Vector3(-1.15, 0.1, -0.45)
   ];
   const curve = new THREE.CatmullRomCurve3(loop, false, 'catmullrom', 0.1);
-  const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.012, 6, false), mat('#ef4444'));
+  const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.012, 6, false), rubber('#c81e1e'));
+  wire.castShadow = true;
   root.add(wire);
   const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 6, 4), new THREE.MeshBasicMaterial({ color: '#fde047' }), 24);
   root.add(dots);

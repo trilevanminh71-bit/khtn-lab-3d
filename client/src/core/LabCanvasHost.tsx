@@ -7,6 +7,7 @@
  *  - Chạm/kéo thả trong 3D → store.triggerInteraction → thông báo kết quả.
  *  - Khung hình theo tỉ lệ màn hình (core/aspectFraming.ts): khung hẹp hơn tỉ lệ thiết kế của cảnh → lùi camera "nhà" ra xa
  *    (lúc dựng cảnh và mỗi khi đổi kích thước, nếu học sinh chưa tự xoay camera) để dụng cụ không tràn mép.
+ *  - Kính VR (WebXR): dò hỗ trợ immersive-vr, đăng kí hàm vào VR của lõi 3D cho nút "Kính VR" (core/xr/xrSupport.ts).
  *  - Giao diện tối: mặt bàn dịu màu (toneBench); Thí nghiệm tự do bàn trống → gợi ý 2 dòng + liên kết hướng dẫn.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -28,6 +29,11 @@ import { useIsLight } from '../utils/theme';
 import { resolveQualityLevel } from './deviceTier';
 import type { LabPluginDef } from '../types/lab';
 import type { Vector3 } from 'three';
+import { detectXRSupport, registerVrEntry } from './xr/xrSupport';
+import { createLabVrBridge } from './xr/labVrBridge';
+
+// Đã hỏi "Máy đang chậm – chuyển sang Nhẹ?" trong phiên này chưa (chỉ hỏi một lần)
+let slowAsked = false;
 
 export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -140,7 +146,19 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
         onHover: setHover,
         onPerf: (p) => useLabStore.getState().setPerf(p),
         onQualityChange: (q) => {
-          useLabStore.getState().setQualityLevel(q);
+          const s = useLabStore.getState();
+          // Chế độ Chân thực: tự hạ FPS chỉ được lùi tới mức 1 (vẫn chân thực, bỏ hậu kì) — không tự rơi về Nhẹ;
+          // thay vào đó hỏi người dùng một lần mỗi phiên
+          if (s.settings.graphicsQuality === 'high' && q < 1) {
+            engineRef.current?.setQuality(1);
+            s.setQualityLevel(1);
+            if (!slowAsked) {
+              slowAsked = true;
+              s.toast('warning', 'Máy đang chậm – chuyển sang Nhẹ?', { label: 'Chuyển sang Nhẹ', run: () => useLabStore.getState().updateSettings({ graphicsQuality: 'low' }) });
+            }
+            return;
+          }
+          s.setQualityLevel(q);
           logAction('auto-quality', String(q));
         },
         onContextLost: () => {
@@ -153,7 +171,19 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     engineRef.current = engine;
     // Chế độ phát triển: cho phép kiểm tra engine từ DevTools
     if (import.meta.env.DEV) (window as unknown as { __khtnEngine?: ThreeEngineCore }).__khtnEngine = engine;
+    // Nút "Kính VR" gọi hàm này (trong sự kiện bấm của người dùng)
+    registerVrEntry(async () => {
+      const bridge = createLabVrBridge();
+      try {
+        await engine.enterVR(bridge);
+      } catch (e) {
+        bridge.dispose();
+        throw e;
+      }
+    });
+    void detectXRSupport();
     return () => {
+      registerVrEntry(null);
       engine.dispose();
       engineRef.current = null;
     };

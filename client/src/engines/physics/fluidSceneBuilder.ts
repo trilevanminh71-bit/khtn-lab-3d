@@ -12,6 +12,7 @@
  * khi đo: tA, tB, tC (thời điểm thật qua các vạch), tAB, tBC (số đọc), P, Pp (số chỉ lực kế), animMs.
  * Đầu ra: hoạt cảnh vật rơi nhanh dần rồi đều — đúng thời điểm qua vạch theo mô hình lực cản; hoạt cảnh lực kế.
  */
+import { liquidMaterial } from '../labMaterials';
 import * as THREE from 'three';
 import type { SceneVisualState } from '../../types/lab';
 import { Anim, box, cyl, disposeObject, glassMat, makeBench, makeDisplay, makeLabel, mat, metalMat, plasticMat, setLabelText, tagObject, vis, type SceneHandle, type SlideSpec } from '../sceneKit';
@@ -65,7 +66,8 @@ export function buildFluidTubeScene(): SceneHandle {
   glass.position.y = BASE_Y + (H + 0.18) / 2 - 0.02;
   const bottom = cyl(TUBE_R, TUBE_R, 0.04, mat('#cbd5e1'), 32);
   bottom.position.y = BASE_Y - 0.02;
-  const liquidMat = new THREE.MeshStandardMaterial({ color: LIQUIDS[2].color, transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0, depthWrite: false });
+  // Chất lỏng trong ống: vật liệu chung (Chân thực → truyền sáng, hấp thụ màu theo bề dày)
+  const liquidMat = liquidMaterial(LIQUIDS[2].color, 0.55);
   const liquid = cyl(TUBE_R - 0.006, TUBE_R - 0.006, H, liquidMat, 32);
   liquid.castShadow = false;
   liquid.position.y = BASE_Y + H / 2;
@@ -175,7 +177,7 @@ export function buildFluidTubeScene(): SceneHandle {
   beaker.position.set(STAND_X, 0.25, 0);
   const beakerBottom = cyl(0.17, 0.17, 0.01, glassMat(), 32);
   beakerBottom.position.set(STAND_X, 0.005, 0);
-  const beakerLiqMat = new THREE.MeshStandardMaterial({ color: LIQUIDS[2].color, transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0, depthWrite: false });
+  const beakerLiqMat = liquidMaterial(LIQUIDS[2].color, 0.55);
   const beakerLiquid = cyl(0.164, 0.164, 0.4, beakerLiqMat, 32);
   beakerLiquid.castShadow = false;
   beakerLiquid.position.set(STAND_X, 0.2, 0);

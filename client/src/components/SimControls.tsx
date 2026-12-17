@@ -1,10 +1,20 @@
 /**
  * components/SimControls.tsx — Điều khiển mô phỏng dưới cảnh 3D.
  * Luôn hiện: Tạm dừng/Tiếp tục, Xem lại, Đặt lại, Về góc nhìn ban đầu. Mục "Thêm": Từng bước và góc nhìn chuẩn (toàn cảnh, chính diện, từ trên, bên cạnh, theo bước).
+ * Nút "Kính VR": hiện trên thanh khi trình duyệt có kính WebXR (immersive-vr); máy không hỗ trợ → chỉ hiện (khóa, kèm ghi chú) trong mục "⋯".
  */
 import { useState } from 'react';
-import { Focus, Lock, LockOpen, MoreHorizontal, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
+import { Focus, Glasses, Lock, LockOpen, MoreHorizontal, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
 import { useLabStore, type CameraViewKind } from '../store/useLabStore';
+import { XR_UNSUPPORTED_NOTE, requestEnterVR, useXrStore } from '../core/xr/xrSupport';
+import type { QualitySetting } from '../core/deviceTier';
+
+// Chuyển nhanh chế độ đồ họa (cùng giá trị với Cài đặt → Đồ họa)
+const GRAPHICS_OPTIONS: Array<[QualitySetting, string]> = [
+  ['auto', 'Tự động'],
+  ['low', 'Nhẹ (máy yếu)'],
+  ['high', 'Chân thực (đồ họa cao)']
+];
 
 const VIEWS: Array<[CameraViewKind, string]> = [
   ['overview', 'Toàn cảnh'],
@@ -21,11 +31,20 @@ export function SimControls() {
   const plugin = useLabStore((s) => s.plugin);
   const completed = useLabStore((s) => s.completedSteps);
   const [more, setMore] = useState(false);
+  const graphics = useLabStore((s) => (s.settings.graphicsQuality === 'medium' ? 'auto' : s.settings.graphicsQuality ?? 'auto'));
   const showTrail = useLabStore((s) => s.settings.showTrail !== false);
   const showNotes = useLabStore((s) => s.settings.showEquipNoteOnTouch !== false);
   const view = useLabStore((s) => s.cameraView);
   const locked = useLabStore((s) => s.cameraLocked);
   const st = useLabStore.getState;
+  const xrSupport = useXrStore((s) => s.support);
+  const xrError = useXrStore((s) => s.error);
+  const enterVr = (): void => {
+    void requestEnterVR().then(() => {
+      const err = useXrStore.getState().error;
+      if (err) st().toast('warning', err);
+    });
+  };
   const current = plugin.steps.findIndex((s) => !completed.includes(s.id));
   const steps = plugin.steps.map((s, i) => ({ s, i })).filter((x) => x.s.trigger);
   // Giá trị đang chọn của ô góc nhìn (khớp với góc nhìn thật của camera)
@@ -51,6 +70,26 @@ export function SimControls() {
           <button className={`${BTN} w-full`} onClick={() => st().simStep()}>
             <StepForward size={14} /> Từng bước
           </button>
+          <label className="block text-xs text-slate-300">
+            Đồ họa
+            <select className="input mt-0.5 py-1.5 text-xs" value={graphics} onChange={(e) => st().updateSettings({ graphicsQuality: e.target.value as QualitySetting })} aria-label="Chế độ đồ họa">
+              {GRAPHICS_OPTIONS.map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {xrSupport !== 'supported' && (
+            <div className="space-y-0.5" data-testid="vr-unsupported">
+              <button className={`${BTN} w-full`} disabled aria-describedby="vr-note" title={XR_UNSUPPORTED_NOTE}>
+                <Glasses size={14} /> Kính VR
+              </button>
+              <p id="vr-note" className="max-w-[15rem] px-1 text-[11px] leading-snug text-slate-400">
+                {xrSupport === 'checking' ? 'Đang kiểm tra kính VR…' : XR_UNSUPPORTED_NOTE}.
+              </p>
+            </div>
+          )}
           <label className="block text-xs text-slate-300">
             Góc nhìn đang xem: <b className="text-slate-100">{viewText}</b>
             <select
@@ -115,6 +154,11 @@ export function SimControls() {
         >
           {locked ? <Lock size={15} /> : <LockOpen size={15} />}
         </button>
+        {xrSupport === 'supported' && (
+          <button className={`${BTN} border-lab-400`} onClick={enterVr} title={xrError ?? 'Vào phòng thí nghiệm bằng kính VR (Meta Quest, Pico…): đứng trước bàn, dùng tay cầm để thao tác'}>
+            <Glasses size={15} /> Kính VR
+          </button>
+        )}
         <button className={`${BTN} ${more ? 'border-lab-400' : ''}`} title={`Từng bước, chọn góc nhìn (đang xem: ${viewText})`} onClick={() => setMore(!more)} aria-expanded={more} aria-label="Thêm điều khiển">
           <MoreHorizontal size={16} />
         </button>

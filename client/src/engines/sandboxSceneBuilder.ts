@@ -803,6 +803,7 @@ export function buildSandboxScene(
     const holder = new THREE.Group();
     const p = world?.pos[i] ?? [0, 0, 0];
     holder.position.set(p[0], p[1], p[2]);
+    b.g.rotation.y = world?.rot?.[i] ?? 0;
     holder.add(b.g);
     // Nhãn đặt trên đỉnh dụng cụ
     const top = new THREE.Box3().setFromObject(b.g).max.y;
@@ -928,6 +929,7 @@ export function buildSandboxScene(
       const p = w.pos[i];
       // Không giật dụng cụ đang được kéo về vị trí cũ
       if (p && !h.userData.dragging) h.position.set(p[0], p[1], p[2]);
+      b.g.rotation.y = w.rot?.[i] ?? 0;
       const host = w.links[i] ?? -1;
       b.g.visible = !(HIDE_WHEN_MOUNTED[list[i]] && list[host] === HIDE_WHEN_MOUNTED[list[i]]);
       const rm = rings[i].material as THREE.MeshBasicMaterial;

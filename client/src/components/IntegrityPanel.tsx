@@ -93,7 +93,7 @@ function EventsViewer({ uid, onClose }: { uid: string; onClose: () => void }) {
         </form>
       )}
       {data && (
-        <div className="max-h-52 overflow-y-auto text-xs">
+        <div className="max-h-52 overflow-auto text-xs">
           {data.events.length === 0 ? (
             <p className="text-slate-400">Bài này không kèm nhật kí (gửi từ phiên bản cũ).</p>
           ) : (
@@ -124,28 +124,30 @@ export function IntegrityPanel({ rejected, pName, eventsUid, onCloseEvents }: { 
           <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-red-200">
             <ShieldAlert size={15} /> {rejected.length} bài bị máy chủ từ chối (không tính vào thống kê)
           </summary>
-          <table className="mt-1 w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-700 text-left text-slate-400">
-                <th className="p-1">Lớp</th>
-                <th className="p-1">Mã HS</th>
-                <th className="p-1">Bài</th>
-                <th className="p-1">Lí do</th>
-                <th className="p-1">Lúc</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rejected.map((r) => (
-                <tr key={r.uid} className="border-b border-slate-800">
-                  <td className="p-1">{r.classCode}</td>
-                  <td className="p-1">{r.studentCode}</td>
-                  <td className="p-1">{pName(r.pluginId)}</td>
-                  <td className="p-1">{r.reasons.join(' ')}</td>
-                  <td className="whitespace-nowrap p-1">{r.receivedAt ? new Date(r.receivedAt).toLocaleString('vi-VN') : ''}</td>
+          <div className="mt-1 overflow-x-auto">
+            <table className="w-full whitespace-nowrap text-xs">
+              <thead>
+                <tr className="border-b border-slate-700 text-left text-slate-400">
+                  <th className="p-1">Lớp</th>
+                  <th className="p-1">Mã HS</th>
+                  <th className="p-1">Bài</th>
+                  <th className="p-1">Lí do</th>
+                  <th className="p-1">Lúc</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rejected.map((r) => (
+                  <tr key={r.uid} className="border-b border-slate-800">
+                    <td className="p-1">{r.classCode}</td>
+                    <td className="p-1">{r.studentCode}</td>
+                    <td className="p-1">{pName(r.pluginId)}</td>
+                    <td className="p-1">{r.reasons.join(' ')}</td>
+                    <td className="whitespace-nowrap p-1">{r.receivedAt ? new Date(r.receivedAt).toLocaleString('vi-VN') : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </details>
       )}
     </>

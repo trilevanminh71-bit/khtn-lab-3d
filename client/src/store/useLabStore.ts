@@ -7,7 +7,7 @@
 import { addRecent, loadRecent, saveRecent } from '../utils/recentStudents';
 import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
 import type { SandboxScenario } from '../utils/sandboxScenario';
-import { addFromBottle, advanceWorld, createWorld, doAction, pourBeaker, freeSpot, placeItem, removeFromWorld, setControl, syncWorld, wipeSpill, type SandboxWorld } from '../engines/sandboxSim';
+import { addFromBottle, advanceWorld, createWorld, doAction, pourBeaker, freeSpot, placeItem, removeFromWorld, rotateItem, setControl, syncWorld, wipeSpill, type SandboxWorld } from '../engines/sandboxSim';
 import { valueIssue } from '../utils/trialTable';
 import { create } from 'zustand';
 import type {
@@ -235,6 +235,8 @@ export interface LabState {
   sandboxWorld: SandboxWorld;
   /** Chỗ đang chọn để điều khiển */
   sandboxSel: number | null;
+  /** Ngăn kéo Tủ dụng cụ dạng bottom sheet trên mobile */
+  sandboxSheetOpen: boolean;
   /** Màn hình chọn chế độ (tự do / bài tập / giáo viên) — hiện khi mở ứng dụng */
   modeChooser: boolean;
 
@@ -251,7 +253,10 @@ export interface LabState {
   sandboxPlace(slot: number, x: number, y: number, z: number, forceHost?: number): ActionResult;
   /** Đưa dụng cụ về chỗ trống gợi ý trên bàn (tháo khỏi vị trí lắp) */
   resetSandboxPos(slot: number): void;
+  /** Xoay dụng cụ quanh trục Y trên bàn */
+  sandboxRotate(slot: number, deltaRad: number): void;
   selectSandbox(i: number | null): void;
+  setSandboxSheetOpen(on: boolean): void;
   setModeChooser(on: boolean): void;
   openLobby(tab?: 'student' | 'teacher'): void;
   closeLobby(): void;
@@ -461,12 +466,13 @@ export const useLabStore = create<LabState>((set, get) => ({
   sandboxItems: [],
   sandboxWorld: createWorld([]),
   sandboxSel: null,
+  sandboxSheetOpen: false,
   modeChooser: true,
 
   setSandbox(on) {
     logAction(on ? 'sandbox-on' : 'sandbox-off');
     // Bỏ lần đo đang chờ ghi để không lẫn sang chế độ khác; về góc nhìn chuẩn của cảnh mới
-    set({ sandboxOn: on, pendingTrial: null, simPaused: false, cameraView: { kind: 'overview', tag: null, nonce: get().cameraView.nonce } });
+    set({ sandboxOn: on, sandboxSheetOpen: false, pendingTrial: null, simPaused: false, cameraView: { kind: 'overview', tag: null, nonce: get().cameraView.nonce } });
   },
   addSandboxItem(id, at) {
     const st = get();
@@ -538,7 +544,13 @@ export const useLabStore = create<LabState>((set, get) => ({
     const w = get().sandboxWorld;
     if (w.links[slot] >= 0) set({ sandboxWorld: { ...w, links: w.links.map((l, i) => (i === slot ? -1 : l)) } });
   },
+  sandboxRotate(slot, deltaRad) {
+    const st = get();
+    if (!st.sandboxItems[slot]) return;
+    set({ sandboxWorld: rotateItem(st.sandboxWorld, slot, deltaRad) });
+  },
   selectSandbox: (i) => set({ sandboxSel: i }),
+  setSandboxSheetOpen: (on) => set({ sandboxSheetOpen: on }),
   setModeChooser: (on) => set({ modeChooser: on }),
   openLobby: (tab) => set({ lobbyOpen: true, lobbyTab: tab ?? (get().profile?.role === 'teacher' ? 'teacher' : 'student') }),
   closeLobby: () => set({ lobbyOpen: false }),
@@ -590,6 +602,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       sandboxItems: [],
       sandboxWorld: createWorld([]),
       sandboxSel: null,
+      sandboxSheetOpen: false,
       khktMode: false,
       splitScreen: false,
       comparePluginId: null,

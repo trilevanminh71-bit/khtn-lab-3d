@@ -107,7 +107,10 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
             const def = equipmentById(id);
             if (!def) return;
             s0.selectSandbox(slot);
-            if (s0.sandboxSel !== slot) s0.toast('info', `Đã chọn ${def.name} — điều khiển ở bảng bên trái.`);
+            if (s0.sandboxSel !== slot) {
+              const small = typeof window !== 'undefined' && window.innerWidth < 1024;
+              s0.toast('info', small ? `Đã chọn ${def.name} — dùng thanh nút phía trên hoặc mở Tủ dụng cụ.` : `Đã chọn ${def.name} — điều khiển ở bảng bên trái.`);
+            }
             logAction('sandbox-touch', id);
             return;
           }
@@ -199,13 +202,23 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     const el = ref.current;
     if (!el) return;
     let raf = 0;
-    const obs = new ResizeObserver(() => {
+    let orientTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefit = (): void => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(refit);
-    });
+    };
+    const onOrient = (): void => {
+      scheduleRefit();
+      if (orientTimer) clearTimeout(orientTimer);
+      orientTimer = setTimeout(scheduleRefit, 180);
+    };
+    const obs = new ResizeObserver(scheduleRefit);
     obs.observe(el);
+    window.addEventListener('orientationchange', onOrient);
     return () => {
       cancelAnimationFrame(raf);
+      if (orientTimer) clearTimeout(orientTimer);
+      window.removeEventListener('orientationchange', onOrient);
       obs.disconnect();
     };
   }, []);
@@ -368,10 +381,10 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   }, [completed, plugin, sandboxOn]);
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full touch-none select-none">
       <div
         ref={ref}
-        className="h-full w-full"
+        className="h-full w-full touch-none select-none"
         onDragOver={(e) => {
           // Thả thẻ dụng cụ từ tủ vào khung 3D (chỉ ở chế độ Thí nghiệm tự do)
           if (sandboxOn && e.dataTransfer.types.includes(EQUIP_DRAG_TYPE)) {
@@ -398,7 +411,8 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
         <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-4">
           <div className="max-w-xs rounded-xl border border-slate-700 bg-slate-900/85 px-4 py-3 text-center text-sm text-slate-100 shadow-lg" role="note">
             <p className="font-semibold">Bàn thí nghiệm đang trống</p>
-            <p className="mt-0.5 text-slate-300">Bấm “Ra bàn” trên một dụng cụ trong tủ, hoặc kéo thẻ thả vào đây.</p>
+            <p className="mt-0.5 text-slate-300 lg:hidden">Bấm nút “Tủ dụng cụ” ở góc dưới để chọn dụng cụ “Ra bàn”.</p>
+            <p className="mt-0.5 hidden text-slate-300 lg:block">Bấm “Ra bàn” trên một dụng cụ trong tủ, hoặc kéo thẻ thả vào đây.</p>
             <button type="button" className="pointer-events-auto mt-1.5 min-h-[32px] text-xs font-semibold text-lab-400 underline underline-offset-2" onClick={() => useLabStore.getState().openModal('guide')}>
               Xem hướng dẫn Thí nghiệm tự do
             </button>

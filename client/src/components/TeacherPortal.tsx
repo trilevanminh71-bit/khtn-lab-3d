@@ -290,21 +290,23 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const filters = (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       {tab === 'overview' && <input className="input w-full sm:w-64" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tên hoặc mã HS" aria-label="Tìm học sinh" />}
-      <select className="input w-auto" value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Lọc theo lớp">
-        {classes.map((c) => <option key={c} value={c}>{c === 'Tất cả' ? 'Tất cả lớp' : `Lớp ${c}`}</option>)}
-      </select>
-      <select className="input w-auto" value={subject ?? ''} onChange={(e) => { setSubject((e.target.value || null) as SubjectId | null); setPluginFilter('Tất cả'); }} aria-label="Lọc theo môn">
-        <option value="">Tất cả môn</option>
-        {groupBySubject(myPlugins).map((g) => <option key={g.subject} value={g.subject}>{g.label}</option>)}
-      </select>
-      <select className="input w-auto max-w-full" value={pluginFilter} onChange={(e) => setPluginFilter(e.target.value)} aria-label="Lọc theo bài">
-        <option value="Tất cả">{subject ? `Tất cả bài ${SUBJECT_LABEL[subject]}` : 'Tất cả bài'}</option>
-        {groupBySubject(myPlugins.filter((p) => !subject || p.subject === subject)).map((g) => (
-          <optgroup key={g.subject} label={g.label}>
-            {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
-          </optgroup>
-        ))}
-      </select>
+      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+        <select className="input w-full min-w-0 sm:w-auto" value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Lọc theo lớp">
+          {classes.map((c) => <option key={c} value={c}>{c === 'Tất cả' ? 'Tất cả lớp' : `Lớp ${c}`}</option>)}
+        </select>
+        <select className="input w-full min-w-0 sm:w-auto" value={subject ?? ''} onChange={(e) => { setSubject((e.target.value || null) as SubjectId | null); setPluginFilter('Tất cả'); }} aria-label="Lọc theo môn">
+          <option value="">Tất cả môn</option>
+          {groupBySubject(myPlugins).map((g) => <option key={g.subject} value={g.subject}>{g.label}</option>)}
+        </select>
+        <select className="input col-span-2 w-full min-w-0 sm:col-span-1 sm:w-auto sm:max-w-[260px]" value={pluginFilter} onChange={(e) => setPluginFilter(e.target.value)} aria-label="Lọc theo bài">
+          <option value="Tất cả">{subject ? `Tất cả bài ${SUBJECT_LABEL[subject]}` : 'Tất cả bài'}</option>
+          {groupBySubject(myPlugins.filter((p) => !subject || p.subject === subject)).map((g) => (
+            <optgroup key={g.subject} label={g.label}>
+              {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </div>
       {tab === 'overview' && (
         <label className="flex items-center gap-1.5 text-sm" title="Chỉ hiện bài có cờ nghi vấn hoặc bị máy chủ từ chối">
           <input type="checkbox" className="h-4 w-4" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> Chỉ bài nghi vấn
@@ -321,25 +323,27 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
 
   return (
     <PortalFrame page={page} onClose={() => st().closeModal()}>
-      <nav className={`no-print flex shrink-0 gap-1 overflow-x-auto border-b border-slate-800 p-2 lg:w-56 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r ${page ? 'lg:sticky lg:top-14 lg:self-start' : ''}`} aria-label="Mục Cổng giáo viên">
+      <nav className={`no-print no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto border-b border-slate-800 px-2 py-2 md:w-56 md:flex-col md:overflow-visible md:border-b-0 md:border-r ${page ? 'md:sticky md:top-14 md:self-start' : ''}`} aria-label="Mục Cổng giáo viên">
         {NAV.map(({ key, label, Icon, badge }) => (
           <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${tab === key ? 'bg-lab-700 text-white' : 'hover:bg-slate-800'}`} onClick={() => setTab(key)}>
             <Icon size={17} aria-hidden="true" />
-            <span className="whitespace-nowrap lg:flex-1 lg:whitespace-normal">{label}</span>
+            <span className="whitespace-nowrap md:flex-1 md:whitespace-normal">{label}</span>
             {badge !== undefined && <span className="chip border border-slate-600" title={`${badge} ${BADGE_HINT[key]}`}>{badge}</span>}
           </button>
         ))}
       </nav>
 
       <div className={`min-w-0 flex-1 ${page ? '' : 'overflow-y-auto'}`}>
-        <div className="mx-auto w-full max-w-[1600px] px-4 py-3 lg:px-6">
+        <div className="safe-bottom mx-auto w-full max-w-[1600px] px-3 py-3 sm:px-4 lg:px-6">
           {isAdmin && defaultPin && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-amber-500 bg-amber-900/40 p-2 text-sm text-amber-100" role="alert">
-              <KeyRound size={18} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1">
-                <b>Máy này vẫn dùng mã PIN mặc định khi cài đặt.</b> Học sinh có thể đoán được — hãy đổi sang mã riêng của thầy/cô trước khi dùng trên lớp.
-              </span>
-              <button className="btn-primary text-xs" onClick={() => st().openModal('settings')}>
+            <div className="mb-3 flex flex-col gap-2 rounded-lg border-2 border-amber-500 bg-amber-900/40 p-3 text-xs text-amber-100 sm:flex-row sm:items-center sm:p-2 sm:text-sm" role="alert">
+              <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+                <KeyRound size={18} className="mt-0.5 shrink-0 sm:mt-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <b>Máy này vẫn dùng mã PIN mặc định khi cài đặt.</b> Học sinh có thể đoán được — hãy đổi sang mã riêng của thầy/cô trước khi dùng trên lớp.
+                </span>
+              </div>
+              <button className="btn-primary min-h-[44px] w-full shrink-0 text-xs sm:min-h-[36px] sm:w-auto" onClick={() => st().openModal('settings')}>
                 Đổi mã PIN ngay
               </button>
             </div>
@@ -449,17 +453,17 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
 
 /** Khung chứa: nằm dưới đầu trang Khu vực giáo viên, hoặc phủ kín màn hình khi mở từ Phòng Lab */
 function PortalFrame({ page, onClose, children }: { page?: boolean; onClose: () => void; children: ReactNode }) {
-  if (page) return <section className="flex w-full flex-1 flex-col lg:flex-row" aria-label="Cổng giáo viên">{children}</section>;
+  if (page) return <section className="flex w-full flex-1 flex-col md:flex-row" aria-label="Cổng giáo viên">{children}</section>;
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-slate-950" role="dialog" aria-modal="true" aria-label="Cổng giáo viên">
-      <header className="flex items-center gap-2 border-b border-slate-800 px-3 py-2">
+    <div className="fixed inset-0 z-[60] flex h-screen-dvh flex-col bg-slate-950" role="dialog" aria-modal="true" aria-label="Cổng giáo viên">
+      <header className="flex items-center gap-2 border-b border-slate-800 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <Users size={18} aria-hidden="true" />
         <b className="flex-1">Cổng giáo viên</b>
-        <button type="button" className="btn" onClick={onClose}>
+        <button type="button" className="btn min-h-[44px]" onClick={onClose}>
           <ArrowLeft size={16} /> Quay lại phòng Lab
         </button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">{children}</div>
     </div>
   );
 }

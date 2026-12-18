@@ -12,6 +12,7 @@
  * Đầu vào : renderer, scene (đã gắn gốc cảnh), mức chất lượng.  Đầu ra: cấu hình renderer/scene/vật liệu tương ứng.
  */
 import * as THREE from 'three';
+import { isMobileOrTouchDevice } from './deviceTier';
 import type { PostPipeline } from './realismPost';
 
 /** Mức đang áp cho từng cảnh (tránh duyệt cây thừa) */
@@ -120,7 +121,7 @@ export function applyRealism(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
         cam.bottom = -2.8;
         cam.updateProjectionMatrix();
       }
-      o.shadow.radius = 3;
+      o.shadow.radius = isMobileOrTouchDevice() ? 2 : 3;
       // Chống "mụn bóng" (răng cưa sọc) trên thanh mảnh như trụ giá đỡ
       o.shadow.bias = -0.0004;
       o.shadow.normalBias = 0.025;

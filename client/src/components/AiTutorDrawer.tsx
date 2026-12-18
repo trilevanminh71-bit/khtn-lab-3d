@@ -153,6 +153,7 @@ export default function AiTutorDrawer() {
   const [cooldown, setCooldown] = useState(false);
   /** false khi máy chủ báo chưa bật AI (thiếu khóa) và cũng không có khóa riêng → dùng trợ lý cục bộ */
   const [aiReady, setAiReady] = useState(true);
+  const [vpStyle, setVpStyle] = useState<{ height?: string; top?: string }>({});
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const msgsRef = useRef<TutorMessage[]>([]);
   msgsRef.current = msgs;
@@ -180,6 +181,26 @@ export default function AiTutorDrawer() {
 
   useEffect(() => {
     void readQuota().then(setQuota);
+  }, []);
+
+  // Điều chỉnh chiều cao theo visualViewport để bàn phím ảo trên iOS/Android không che ô nhập và nút micro
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!vv) return;
+    const sync = (): void => {
+      if (vv.height < window.innerHeight - 80) {
+        setVpStyle({ height: `${Math.round(vv.height)}px`, top: `${Math.round(vv.offsetTop)}px` });
+      } else {
+        setVpStyle({});
+      }
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+    };
   }, []);
 
   // Hành vi hộp thoại: mở → tiêu điểm vào ô câu hỏi; Esc đóng; Tab xoay vòng trong khung; đóng → trả tiêu điểm về nút đã mở khung.
@@ -444,8 +465,8 @@ export default function AiTutorDrawer() {
   };
 
   return (
-    <div ref={panelRef} tabIndex={-1} className="no-print fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl outline-none" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <header className="flex items-center gap-2 border-b border-slate-800 p-3">
+    <div ref={panelRef} tabIndex={-1} style={vpStyle} className="no-print fixed right-0 top-0 z-50 flex h-screen-dvh w-full max-w-md flex-col border-l border-slate-700 bg-slate-950 shadow-2xl outline-none" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <header className="flex items-center gap-2 border-b border-slate-800 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <Bot size={22} className="text-blue-500" aria-hidden="true" />
         <div className="flex-1">
           <h2 id={titleId} className="text-sm font-bold">Trợ lý gợi ý</h2>
@@ -453,7 +474,7 @@ export default function AiTutorDrawer() {
             {!online ? 'Offline' : outOfQuota ? 'Hết hạn mức' : cooldown ? 'AI đang quá tải' : aiReady ? 'Sẵn sàng' : 'Trợ lý cục bộ (AI máy chủ chưa bật)'} · Hạn mức hôm nay: {quota}/{APP_CONFIG.aiDailyQuota}
           </p>
         </div>
-        <button className="btn-ghost p-1.5" onClick={() => useLabStore.getState().setTutorOpen(false)} aria-label="Đóng trợ lý">
+        <button className="btn-ghost min-h-[44px] min-w-[44px] p-1.5" onClick={() => useLabStore.getState().setTutorOpen(false)} aria-label="Đóng trợ lý">
           <X size={18} />
         </button>
       </header>
@@ -521,28 +542,28 @@ export default function AiTutorDrawer() {
           <WifiOff size={14} className="mt-0.5 shrink-0" /> {blockReason}
         </p>
       ) : (
-        <div className="flex flex-wrap gap-1 px-3">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto px-3 py-1 sm:flex-wrap sm:overflow-visible">
           {chips.map((s) => (
-            <button key={s} className="chip bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-40" disabled={busy} onClick={() => send(s)}>
+            <button key={s} className="chip shrink-0 bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-40" disabled={busy} onClick={() => send(s)}>
               {s}
             </button>
           ))}
         </div>
       )}
       <form
-        className="flex gap-2 p-3"
+        className="flex gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onSubmit={(e) => {
           e.preventDefault();
           send(text);
         }}
       >
-        <input ref={inputRef} className="input disabled:opacity-50" value={text} onChange={(e) => setText(e.target.value)} disabled={blocked} placeholder={blocked ? 'Tạm thời không gửi được câu hỏi' : 'Hỏi về thí nghiệm…'} aria-label="Câu hỏi cho trợ lý" />
+        <input ref={inputRef} className="input min-w-0 flex-1 disabled:opacity-50" value={text} onChange={(e) => setText(e.target.value)} disabled={blocked} placeholder={blocked ? 'Tạm thời không gửi được câu hỏi' : 'Hỏi về thí nghiệm…'} aria-label="Câu hỏi cho trợ lý" />
         {canVoice && (
-          <button type="button" className={`btn px-2 ${listening ? 'border-danger text-danger' : ''}`} onClick={toggleMic} aria-label={listening ? 'Dừng ghi âm' : 'Hỏi bằng giọng nói'}>
+          <button type="button" className={`btn min-h-[44px] min-w-[44px] shrink-0 px-2 ${listening ? 'border-danger text-danger' : ''}`} onClick={toggleMic} aria-label={listening ? 'Dừng ghi âm' : 'Hỏi bằng giọng nói'}>
             {listening ? <MicOff size={16} /> : <Mic size={16} />}
           </button>
         )}
-        <button type="submit" className="btn-primary px-3" disabled={blocked || busy || !text.trim()} aria-label="Gửi">
+        <button type="submit" className="btn-primary min-h-[44px] min-w-[44px] shrink-0 px-3" disabled={blocked || busy || !text.trim()} aria-label="Gửi">
           <Send size={16} />
         </button>
       </form>

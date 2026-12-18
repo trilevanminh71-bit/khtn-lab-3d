@@ -22,7 +22,7 @@ const TeacherApp = lazy(() => import('./TeacherApp'));
 function LabLoading({ text = 'Đang mở Phòng Lab…' }: { text?: string }) {
   return (
     <div
-      className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-950 text-slate-300"
+      className="flex min-h-screen-dvh flex-col items-center justify-center gap-3 bg-slate-950 text-slate-300"
       role="status"
     >
       <span

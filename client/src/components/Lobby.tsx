@@ -68,8 +68,8 @@ export function Lobby() {
   };
 
   return (
-    <div className="lobby-bg relative min-h-screen overflow-x-hidden bg-slate-950">
-      <main className="relative mx-auto grid min-h-screen w-full max-w-[1600px] items-center gap-4 px-4 py-4 lg:grid-cols-2 lg:gap-6 lg:px-6">
+    <div className="lobby-bg relative min-h-screen-dvh overflow-x-hidden bg-slate-950">
+      <main className="safe-top safe-bottom relative mx-auto grid min-h-screen-dvh w-full max-w-[1600px] items-center gap-4 px-4 py-4 lg:grid-cols-2 lg:gap-6 lg:px-6">
         {/* Cột trái: giới thiệu */}
         <section aria-labelledby="lobby-title" className="flex flex-col justify-center lg:px-6">
           <div className="mb-3 flex items-center justify-between gap-3 lg:mb-5">

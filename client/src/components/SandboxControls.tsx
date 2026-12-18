@@ -27,6 +27,7 @@ import {
   BookOpenText
 } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
+import { useIsTouchOrMobile } from '../utils/mobile';
 import { equipmentById } from '../data/equipmentCatalog';
 import {
   childOn,
@@ -92,7 +93,7 @@ function NumberField({
   const bump = (dir: number): void => onCommit(Math.min(max, Math.max(min, Number((value + dir * step).toFixed(6)))));
   return (
     <div className="flex items-center gap-1">
-      <button className="btn min-h-[30px] px-1.5" onClick={() => bump(-1)} disabled={value <= min} aria-label={`Giảm ${label}`} title={`Giảm ${fmtNum(step, step)} ${unit}`}>
+      <button className="btn min-h-[44px] min-w-[44px] px-1.5 lg:min-h-[30px] lg:min-w-0" onClick={() => bump(-1)} disabled={value <= min} aria-label={`Giảm ${label}`} title={`Giảm ${fmtNum(step, step)} ${unit}`}>
         <Minus size={12} />
       </button>
       <input
@@ -110,7 +111,7 @@ function NumberField({
         title={`Gõ số từ ${fmtNum(min, step)} đến ${fmtNum(max, step)} rồi Enter`}
       />
       <span className="text-[11px] text-slate-400">{unit}</span>
-      <button className="btn min-h-[30px] px-1.5" onClick={() => bump(1)} disabled={value >= max} aria-label={`Tăng ${label}`} title={`Tăng ${fmtNum(step, step)} ${unit}`}>
+      <button className="btn min-h-[44px] min-w-[44px] px-1.5 lg:min-h-[30px] lg:min-w-0" onClick={() => bump(1)} disabled={value >= max} aria-label={`Tăng ${label}`} title={`Tăng ${fmtNum(step, step)} ${unit}`}>
         <Plus size={12} />
       </button>
     </div>
@@ -134,21 +135,21 @@ export function SandboxTimeBar() {
     <section className="rounded-lg border border-slate-700 p-1.5" aria-label="Điều khiển thời gian thí nghiệm tự do">
       <div className="flex flex-wrap items-center gap-1">
         <button
-          className={`btn min-h-[36px] px-2 text-xs ${on ? '' : 'border-emerald-500'}`}
+          className={`btn min-h-[44px] min-w-[44px] px-2 text-xs lg:min-h-[36px] lg:min-w-0 ${on ? '' : 'border-emerald-500'}`}
           onClick={() => st().setSandboxRunning(!on)}
           title={on ? 'Dừng thời gian (dụng cụ đứng yên)' : 'Cho thời gian chạy tiếp'}
         >
           {on ? <Pause size={14} /> : <Play size={14} />} {on ? 'Dừng' : 'Chạy'}
         </button>
         <button
-          className="btn min-h-[36px] px-2 text-xs"
+          className="btn min-h-[44px] min-w-[44px] px-2 text-xs lg:min-h-[36px] lg:min-w-0"
           onClick={() => st().sandboxAdvance(1, true)}
           title={`Tiến thêm ${speed} giây rồi đứng lại`}
         >
           <StepForward size={14} /> +{speed >= 60 ? `${speed / 60} phút` : `${speed} s`}
         </button>
         <button
-          className="btn min-h-[36px] px-2 text-xs"
+          className="btn min-h-[44px] min-w-[44px] px-2 text-xs lg:min-h-[36px] lg:min-w-0"
           onClick={() => st().resetSandboxWorld()}
           title="Đưa mọi dụng cụ về trạng thái ban đầu (giữ dụng cụ trên bàn)"
         >
@@ -531,6 +532,7 @@ function PositionControls({ slot }: { slot: number }) {
   const items = useLabStore((s) => s.sandboxItems);
   const pos = useLabStore((s) => s.sandboxWorld.pos[slot]);
   const link = useLabStore((s) => s.sandboxWorld.links[slot] ?? -1);
+  const isTouchOrMobile = useIsTouchOrMobile();
   if (!pos) return null;
   const opts = mountOptions(items, slot);
   const hostName = link >= 0 ? equipmentById(items[link])?.name : '';
@@ -550,7 +552,7 @@ function PositionControls({ slot }: { slot: number }) {
       {link < 0 && (
         <div className="space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <span>Độ cao (Shift + kéo trong 3D)</span>
+            <span>{isTouchOrMobile ? 'Độ cao trên bàn' : 'Độ cao (Shift + kéo trong 3D)'}</span>
             <NumberField
               label="Độ cao dụng cụ"
               value={Math.round(pos[1] * 100)}
@@ -579,7 +581,7 @@ function PositionControls({ slot }: { slot: number }) {
           .map((o) => (
             <button
               key={`${o.host}-${o.def.label}`}
-              className="btn min-h-[30px] px-2 text-[11px]"
+              className="btn min-h-[44px] px-2 text-[11px] lg:min-h-[30px]"
               onClick={() => {
                 const h = useLabStore.getState().sandboxWorld.pos[o.host];
                 const r = st().sandboxPlace(slot, h[0], h[1], h[2], o.host);
@@ -590,13 +592,13 @@ function PositionControls({ slot }: { slot: number }) {
             </button>
           ))}
         <button
-          className="btn min-h-[30px] px-2 text-[11px]"
+          className="btn min-h-[44px] px-2 text-[11px] lg:min-h-[30px]"
           onClick={() => st().resetSandboxPos(slot)}
           title={link >= 0 ? 'Tháo ra và đặt về chỗ trống trên bàn' : 'Đặt về chỗ trống trên bàn'}
         >
           <LocateFixed size={12} /> {link >= 0 ? 'Tháo ra' : 'Đặt lại vị trí'}
         </button>
-        <button className="btn min-h-[30px] px-2 text-[11px]" onClick={() => st().removeSandboxItem(slot)}>
+        <button className="btn min-h-[44px] px-2 text-[11px] lg:min-h-[30px]" onClick={() => st().removeSandboxItem(slot)}>
           <Undo2 size={12} /> Cất vào tủ
         </button>
       </div>

@@ -10,8 +10,9 @@
  *  - Bấm môn học trên thanh trên cùng khi đang ở chế độ này → mở đúng ngăn tủ của môn đó (không mở danh sách bài).
  */
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Atom, Boxes, CircleCheck, Dna, FlaskConical, Glasses, GripVertical, Hand, Plus, Search, ShieldCheck, Tag, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowLeft, Atom, Boxes, CircleCheck, Dna, FlaskConical, Glasses, GripVertical, Hand, Plus, Search, ShieldCheck, Tag, TriangleAlert, Undo2, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
+import { useIsTouchOrMobile } from '../utils/mobile';
 import {
   EQUIPMENT,
   equipmentById,
@@ -89,11 +90,12 @@ function putBack(id: string): void {
   st().toast('info', `Đã cất ${equipmentById(id)?.name ?? id} vào tủ.`);
 }
 
-export function SandboxPanel() {
+export function SandboxPanel({ onCloseSheet }: { onCloseSheet?: () => void }) {
   const plugin = useLabStore((s) => s.plugin);
   const items = useLabStore((s) => s.sandboxItems);
   const ppe = useLabStore((s) => s.ppe);
   const sel = useLabStore((s) => s.sandboxSel);
+  const isTouchOrMobile = useIsTouchOrMobile();
   const [drawer, setDrawer] = useState<Drawer>(plugin.subject);
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();
@@ -129,15 +131,30 @@ export function SandboxPanel() {
           <Boxes size={18} className="text-lab-400" />
           <h2 className="flex-1 text-sm font-bold">Thí nghiệm tự do</h2>
           <button
-            className="btn min-h-[40px] px-2.5 text-xs"
+            className="btn min-h-[44px] px-2.5 text-xs"
             onClick={() => st().setSandbox(false)}
             title="Sang chế độ Làm bài tập (số liệu bài đã ghi vẫn giữ nguyên)"
           >
             <ArrowLeft size={14} /> Làm bài tập
           </button>
+          {onCloseSheet && (
+            <button
+              type="button"
+              className="btn-ghost min-h-[44px] min-w-[44px] p-2"
+              onClick={onCloseSheet}
+              aria-label="Đóng tủ dụng cụ"
+              title="Đóng"
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
         <p className="rounded bg-sky-900/40 p-1.5 text-[11px] leading-snug text-sky-100">
-          Bấm <b>"Ra bàn"</b> hoặc kéo thẻ vào khung 3D; kéo để di chuyển, <b>Shift</b> để nâng/hạ.
+          {isTouchOrMobile ? (
+            <>Bấm <b>"Ra bàn"</b> để đặt dụng cụ; chạm dụng cụ trên bàn để <b>Nâng / Hạ / Xoay / Xóa</b>.</>
+          ) : (
+            <>Bấm <b>"Ra bàn"</b> hoặc kéo thẻ vào khung 3D; kéo để di chuyển, <b>Shift</b> để nâng/hạ.</>
+          )}
           <br />
           Rót hóa chất: mở nắp chai rồi chọn cốc. <b>Không tính điểm.</b>{' '}
           <button type="button" className="underline underline-offset-2 hover:text-white" onClick={() => st().openModal('guide')}>
@@ -146,7 +163,7 @@ export function SandboxPanel() {
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2">
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {items.length > 0 && <SandboxTimeBar />}
         <SandboxAlerts />
 
@@ -197,7 +214,7 @@ export function SandboxPanel() {
                         {e.name}
                       </button>
                       <button
-                        className="btn min-h-[32px] px-2 text-xs"
+                        className="btn min-h-[44px] min-w-[44px] px-2 text-xs lg:min-h-[34px] lg:min-w-0"
                         onClick={() => st().removeSandboxItem(i)}
                         aria-label={`Cất ${e.name} vào tủ`}
                         title="Cất vào tủ"
@@ -267,7 +284,7 @@ export function SandboxPanel() {
                     key={key}
                     role="tab"
                     aria-selected={drawer === key}
-                    className={`btn relative min-h-[40px] flex-col gap-0 px-1 py-0.5 text-[11px] ${drawer === key ? 'border-lab-400 bg-lab-700 text-white' : ''}`}
+                    className={`btn relative min-h-[44px] min-w-[44px] flex-col gap-0 px-1 py-0.5 text-[11px] ${drawer === key ? 'border-lab-400 bg-lab-700 text-white' : ''}`}
                     onClick={() => setDrawer(key)}
                     title={n ? `${n} món của ngăn ${label} đang dùng` : `Ngăn ${label}`}
                   >
@@ -305,7 +322,7 @@ export function SandboxPanel() {
                     )}
                   </div>
                   <button
-                    className={`${ppe[k] ? 'btn' : 'btn-primary'} min-h-[32px] shrink-0 px-2 text-xs`}
+                    className={`${ppe[k] ? 'btn' : 'btn-primary'} min-h-[44px] min-w-[44px] shrink-0 px-2 text-xs lg:min-h-[34px] lg:min-w-0`}
                     onClick={() => st().togglePpe(k)}
                   >
                     {ppe[k] ? 'Tháo' : 'Dùng'}
@@ -354,7 +371,7 @@ export function SandboxPanel() {
                   </div>
                   {count > 0 && (
                     <button
-                      className="btn min-h-[32px] shrink-0 px-2 text-xs"
+                      className="btn min-h-[44px] min-w-[44px] shrink-0 px-2 text-xs lg:min-h-[34px] lg:min-w-0"
                       onClick={() => putBack(e.id)}
                       aria-label={`Cất ${e.name} vào tủ`}
                     >
@@ -362,7 +379,7 @@ export function SandboxPanel() {
                     </button>
                   )}
                   <button
-                    className="btn-primary min-h-[32px] shrink-0 px-2 text-xs"
+                    className="btn-primary min-h-[44px] min-w-[44px] shrink-0 px-2 text-xs lg:min-h-[34px] lg:min-w-0"
                     onClick={() => takeOut(e)}
                     disabled={full}
                     title={full ? `Bàn đã đủ ${SANDBOX_SLOTS} dụng cụ` : count ? 'Đưa thêm 1 cái nữa ra bàn' : 'Đưa ra bàn'}

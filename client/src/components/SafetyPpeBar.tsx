@@ -33,17 +33,17 @@ export function SafetyPpeBar() {
   if (required.length === 0) return null;
 
   return (
-    <div className="no-print flex items-center gap-1.5 border-b border-slate-800 bg-slate-900 px-2 py-1" data-tour="ppe">
-      <span className={`flex items-center gap-1 text-xs font-semibold ${missing.length ? 'text-warn' : 'text-ok'}`}>
+    <div className="no-print no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-slate-800 bg-slate-900 px-2 py-1" data-tour="ppe">
+      <span className={`flex shrink-0 items-center gap-1 text-xs font-semibold ${missing.length ? 'text-warn' : 'text-ok'}`}>
         <ShieldAlert size={15} /> <span className="hidden sm:inline">{missing.length ? `Bảo hộ trước khi làm (${required.length - missing.length}/${required.length}):` : `Đã đủ bảo hộ (${required.length}/${required.length})`}</span>
       </span>
       {ITEMS.filter((x) => required.includes(x.key)).map(({ key, label, Icon }) => {
         const on = ppe[key];
         const need = required.includes(key);
         return (
-          <div key={key} className="flex flex-1 items-center gap-1 sm:flex-none">
+          <div key={key} className="flex shrink-0 items-center gap-1 sm:flex-none">
             <button
-              className={`btn min-h-[40px] flex-1 px-2 py-1 text-xs sm:flex-none ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
+              className={`btn min-h-[44px] px-2 py-1 text-xs md:min-h-[40px] ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
               onClick={() => onItem(key)}
               aria-pressed={on}
               title={need ? `${label} (bắt buộc cho bài này)` : label}

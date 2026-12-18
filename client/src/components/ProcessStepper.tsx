@@ -45,11 +45,15 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
   const missing = plugin.ppeRequired.filter((k) => !s.ppe[k]);
   const { states, current } = processStatus(processInputOf(s));
   const [focus, setFocus] = useState<number | null>(null);
+  const [hintExpanded, setHintExpanded] = useState(false);
   // Bước hiện tại đổi (làm xong / bỏ qua) → khung hướng dẫn theo bước mới
   useEffect(() => {
     setFocus(null);
   }, [current]);
   const view = focus ?? (current >= 0 ? current : null);
+  useEffect(() => {
+    setHintExpanded(false);
+  }, [view]);
   const needTrials = Math.max(RECOMMENDED_TRIALS, plugin.minTrials);
 
   const go = (id: ProcessStepId): void => {
@@ -142,11 +146,11 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
 
   const info = view !== null ? PROCESS_STEPS[view] : null;
   const viewState = view !== null ? states[view] : null;
-  const small = 'btn min-h-[32px] px-2 text-xs';
+  const small = 'btn min-h-[38px] px-2 text-xs sm:min-h-[32px]';
   const skipBtn = (id: ProcessStepId) =>
     viewState !== 'done' && viewState !== 'skipped' ? (
       // Hành động phụ: chữ nhỏ, mờ, dồn về bên phải (không tranh chỗ với nút chính của bước)
-      <button type="button" className="ml-auto inline-flex min-h-[28px] items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline" onClick={() => skip(id)}>
+      <button type="button" className="ml-auto inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline sm:min-h-[28px]" onClick={() => skip(id)}>
         <SkipForward size={11} aria-hidden="true" /> Bỏ qua bước này
       </button>
     ) : null;
@@ -207,7 +211,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
                 <Play size={12} aria-hidden="true" /> Bàn thí nghiệm
               </button>
               {viewState !== 'done' && (
-                <button type="button" className="btn-primary min-h-[32px] px-2 text-xs" onClick={finishSimulate}>
+                <button type="button" className="btn-primary min-h-[38px] px-2 text-xs sm:min-h-[32px]" onClick={finishSimulate}>
                   Hoàn thành đo &amp; sang Bước 4
                 </button>
               )}
@@ -230,7 +234,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
                 Ghi kết quả
               </button>
               {viewState !== 'done' && (
-                <button type="button" className="btn-primary min-h-[32px] px-2 text-xs" onClick={finishData}>
+                <button type="button" className="btn-primary min-h-[38px] px-2 text-xs sm:min-h-[32px]" onClick={finishData}>
                   Tiếp tục sang Bước 5
                 </button>
               )}
@@ -243,7 +247,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
           hint: 'Làm bài kiểm tra cuối giờ (bỏ qua được), xem điểm tổng kết và biểu đồ, rồi bấm "In / Lưu PDF" để xuất Phiếu báo cáo A4.',
           actions: (
             <>
-              <button type="button" className="btn-primary min-h-[32px] px-2 text-xs" onClick={() => st().openModal('report')}>
+              <button type="button" className="btn-primary min-h-[38px] px-2 text-xs sm:min-h-[32px]" onClick={() => st().openModal('report')}>
                 <FileText size={12} aria-hidden="true" /> Kiểm tra cuối giờ &amp; in phiếu
               </button>
               {skipBtn('report')}
@@ -258,12 +262,12 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
   const b = info ? body(info.id) : null;
   return (
     <section className="rounded-lg border border-slate-700 bg-slate-950/40 p-1.5" aria-label="Quy trình thực hành 5 bước">
-      <ol className="flex items-center gap-0.5">
+      <ol className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5 md:gap-0.5 md:overflow-visible md:pb-0">
         {PROCESS_STEPS.map((x, i) => (
-          <li key={x.id} className="flex min-w-0 flex-1 items-center gap-0.5">
+          <li key={x.id} className="flex shrink-0 items-center gap-0.5 md:min-w-0 md:flex-1">
             <button
               type="button"
-              className={`flex min-h-[38px] w-full min-w-0 flex-col items-center justify-center rounded border px-0.5 text-[10px] leading-tight ${STATE_STYLE[states[i]]} ${view === i && states[i] !== 'current' ? 'outline outline-2 outline-offset-1 outline-lab-400' : ''}`}
+              className={`flex min-h-[44px] min-w-[66px] flex-col items-center justify-center rounded border px-1.5 text-[10px] leading-tight md:min-h-[38px] md:w-full md:min-w-0 md:px-0.5 ${STATE_STYLE[states[i]]} ${view === i && states[i] !== 'current' ? 'outline outline-2 outline-offset-1 outline-lab-400' : ''}`}
               onClick={() => openStep(i)}
               title={`Bước ${i + 1}: ${x.title} (${STATE_TEXT[states[i]]})`}
               aria-current={states[i] === 'current' ? 'step' : undefined}
@@ -283,13 +287,23 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
       </ol>
       {info && b ? (
         <div className="mt-1.5 space-y-1 text-xs">
-          <p className="text-slate-200">
-            <b className="text-lab-400">
-              Bước {(view ?? 0) + 1}/5{viewState && viewState !== 'current' ? ` (${STATE_TEXT[viewState]})` : ''}:
-            </b>{' '}
-            {info.title}
-          </p>
-          <p className="text-slate-400">{b.hint}</p>
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="min-w-0 flex-1 text-slate-200">
+              <b className="text-lab-400">
+                Bước {(view ?? 0) + 1}/5{viewState && viewState !== 'current' ? ` (${STATE_TEXT[viewState]})` : ''}:
+              </b>{' '}
+              {info.title}
+            </p>
+            <button
+              type="button"
+              className="shrink-0 text-[11px] font-medium text-lab-400 underline underline-offset-2 md:hidden"
+              onClick={() => setHintExpanded((v) => !v)}
+              aria-expanded={hintExpanded}
+            >
+              {hintExpanded ? 'Ẩn' : 'Chi tiết'}
+            </button>
+          </div>
+          <p className={`text-slate-400 ${hintExpanded ? 'block' : 'hidden md:block'}`}>{b.hint}</p>
           <div className="flex flex-wrap items-center gap-1">{b.actions}</div>
         </div>
       ) : (

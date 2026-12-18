@@ -39,6 +39,8 @@ export interface SandboxWorld {
   spillHazard: number;
   /** Toạ độ [x, y, z] (m) của từng dụng cụ trên bàn */
   pos: number[][];
+  /** Góc xoay quanh trục Y (rad) của từng dụng cụ */
+  rot?: number[];
   /** Chỗ của dụng cụ chủ mà dụng cụ này đang lắp vào (−1 = đứng tự do) */
   links: number[];
 }
@@ -304,6 +306,7 @@ export function createWorld(items: string[], pos?: number[][]): SandboxWorld {
     spill: 0,
     spillHazard: 0,
     pos: p,
+    rot: items.map(() => 0),
     links: items.map(() => -1)
   };
 }
@@ -311,10 +314,12 @@ export function createWorld(items: string[], pos?: number[][]): SandboxWorld {
 /** Đồng bộ trạng thái khi danh sách dụng cụ thay đổi (giữ trạng thái dụng cụ còn ở nguyên chỗ) */
 export function syncWorld(world: SandboxWorld, prevItems: string[], items: string[]): SandboxWorld {
   const pos: number[][] = [];
+  const rot: number[] = [];
   const links: number[] = [];
   items.forEach((id, i) => {
     const same = prevItems[i] === id && world.pos[i];
     pos.push(same ? world.pos[i] : freeSpot(pos.concat(world.pos.slice(i + 1))));
+    rot.push(same ? (world.rot?.[i] ?? 0) : 0);
     links.push(same ? (world.links[i] ?? -1) : -1);
   });
   // Dụng cụ chủ bị thay → các dụng cụ đang lắp vào nó trở thành đứng tự do
@@ -324,6 +329,7 @@ export function syncWorld(world: SandboxWorld, prevItems: string[], items: strin
   return {
     ...world,
     pos,
+    rot,
     links,
     states: items.map((id, i) => (prevItems[i] === id && world.states[i] ? world.states[i] : initState(id)))
   };
@@ -336,8 +342,21 @@ export function removeFromWorld(world: SandboxWorld, index: number): SandboxWorl
     ...world,
     states: world.states.filter(keep),
     pos: world.pos.filter(keep),
+    rot: (world.rot ?? world.pos.map(() => 0)).filter(keep),
     links: world.links.filter(keep).map((l) => (l === index ? -1 : l > index ? l - 1 : l))
   };
+}
+
+/** Xoay dụng cụ ở chỗ `slot` quanh trục Y thêm `deltaRad` radian (chuẩn hóa về [0, 2π)) */
+export function rotateItem(world: SandboxWorld, slot: number, deltaRad: number): SandboxWorld {
+  if (slot < 0 || slot >= world.pos.length) return world;
+  const w = cloneWorld(world);
+  const twoPi = Math.PI * 2;
+  const cur = w.rot?.[slot] ?? 0;
+  const next = (((cur + deltaRad) % twoPi) + twoPi) % twoPi;
+  if (!w.rot) w.rot = w.pos.map(() => 0);
+  w.rot[slot] = next;
+  return w;
 }
 
 /** Bảng điều khiển của từng dụng cụ */
@@ -498,7 +517,13 @@ function baseControls(id: string): SbControl[] {
 /* ------------------------------- Tiện ích ------------------------------- */
 
 function cloneWorld(w: SandboxWorld): SandboxWorld {
-  return { ...w, states: w.states.map((s) => ({ ...s })), pos: w.pos.map((p) => [...p]), links: [...w.links] };
+  return {
+    ...w,
+    states: w.states.map((s) => ({ ...s })),
+    pos: w.pos.map((p) => [...p]),
+    rot: w.rot ? [...w.rot] : w.pos.map(() => 0),
+    links: [...w.links]
+  };
 }
 /** Chai `bottleId` đang mở và ở gần (≤ r m) dụng cụ ở chỗ slot */
 function openNear(w: SandboxWorld, items: string[], bottleId: string, slot: number, r: number): boolean {

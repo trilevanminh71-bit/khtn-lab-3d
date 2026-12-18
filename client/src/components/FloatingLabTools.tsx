@@ -76,7 +76,7 @@ export function FloatingLabTools() {
 
   if (!open) {
     return (
-      <div className="no-print absolute bottom-2 right-2 z-10 flex flex-col items-end gap-1.5">
+      <div className="no-print absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] right-[max(0.5rem,env(safe-area-inset-right))] z-10 flex flex-col items-end gap-1.5">
         {menu && (
           <div className="panel flex flex-col gap-1 p-1.5">
             <button className="btn min-h-[44px] justify-start" onClick={() => { setMenu(false); st().setTutorOpen(true); }}>

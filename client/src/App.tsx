@@ -14,6 +14,7 @@ import { TutorErrorBoundary } from './components/TutorErrorBoundary';
 import { SafetyPpeBar } from './components/SafetyPpeBar';
 import { FloatingLabTools } from './components/FloatingLabTools';
 import { SimControls } from './components/SimControls';
+import { SandboxTouchBar } from './components/SandboxTouchBar';
 import { SceneDock } from './components/SceneDock';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { PinGuardModal } from './components/PinGuardModal';
@@ -206,10 +207,17 @@ function LabApp() {
     setTimeout(() => setGlKey((k) => k + 1), 800);
   }, []);
 
+  const sandboxOn = useLabStore((s) => s.sandboxOn);
   const inLab = !modal && !tutorOpen;
   const toastStack = (
     <div
-      className={`pointer-events-none z-[90] flex -translate-x-1/2 gap-2 ${inLab ? 'absolute bottom-[4.25rem] left-1/2 w-[min(92%,420px)] flex-col' : 'fixed left-1/2 top-14 w-[min(92vw,420px)] flex-col sm:top-16'}`}
+      className={`pointer-events-none z-[90] flex gap-2 ${
+        inLab
+          ? sandboxOn
+            ? 'absolute bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] left-[max(0.5rem,env(safe-area-inset-left))] w-[min(calc(100%-11.25rem),420px)] flex-col max-h-[24%] overflow-hidden lg:left-1/2 lg:w-[min(92%,420px)] lg:-translate-x-1/2'
+            : 'absolute bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] left-1/2 max-h-[24%] w-[min(92%,420px)] -translate-x-1/2 flex-col overflow-hidden'
+          : 'fixed left-1/2 top-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))] w-[min(92vw,420px)] -translate-x-1/2 flex-col sm:top-16'
+      }`}
       aria-live="polite"
     >
       {toasts.map((t) => (
@@ -233,7 +241,7 @@ function LabApp() {
   );
 
   const rootClass = [
-    'flex h-full flex-col',
+    'flex h-screen-dvh flex-col',
     settings.colorBlindMode !== 'none' ? `cb-${settings.colorBlindMode}` : '',
     settings.highContrast ? 'high-contrast' : '',
     settings.reducedMotion ? 'reduced-motion' : ''
@@ -265,19 +273,19 @@ function LabApp() {
             </SceneErrorBoundary>
           </WebGLCheckGuard>
           {incidents.length > 0 && (
-            <div className="absolute inset-x-2 top-2 z-10 space-y-1" role="alert">
+            <div className="pointer-events-none absolute inset-x-2 top-2 z-10 mx-auto max-h-[30%] max-w-lg space-y-1 overflow-y-auto" role="alert">
               {incidents.map((id) => {
                 const def = plugin.incidents.find((d) => d.id === id);
                 const title = def?.title ?? (id === 'ppe-missing' ? 'Thiếu trang bị bảo hộ' : 'Sự cố giả lập');
                 const msg = def?.message ?? (id === 'ppe-missing' ? `Còn thiếu: ${(missingPpe.length ? missingPpe : plugin.ppeRequired).map((k) => PPE_TEXT[k]).join(', ') || 'trang bị bảo hộ'}.` : 'Giám khảo vừa kích hoạt sự cố giả lập để kiểm tra phản ứng an toàn.');
                 return (
-                  <div key={id} className="flex items-start gap-2 rounded-lg border-2 border-danger bg-red-950/90 p-2 text-sm text-red-100 shadow-lg">
-                    <TriangleAlert size={20} className="shrink-0" aria-hidden="true" />
+                  <div key={id} className="pointer-events-auto flex items-start gap-2 rounded-lg border-2 border-danger bg-red-950/90 p-1.5 text-xs text-red-100 shadow-lg sm:p-2 sm:text-sm">
+                    <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="flex-1">
                       <b>{title}</b>
                       <p>{msg}</p>
                     </div>
-                    <button className="btn min-h-0 px-2 py-1 text-xs" onClick={() => useLabStore.getState().dismissIncident(id)}>
+                    <button className="btn min-h-[36px] shrink-0 px-2 py-1 text-xs" onClick={() => useLabStore.getState().dismissIncident(id)}>
                       Đã hiểu
                     </button>
                   </div>
@@ -287,6 +295,7 @@ function LabApp() {
           )}
           {khkt && <KhktDemoOverlay />}
           {incidents.length === 0 && <SceneDock />}
+          <SandboxTouchBar />
           <SimControls />
           <FloatingLabTools />
           {/* Thông báo của Phòng Lab: giữa-đáy khung 3D, phía trên thanh điều khiển mô phỏng → không bao giờ che thanh Bảo hộ */}

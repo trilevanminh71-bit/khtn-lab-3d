@@ -67,8 +67,8 @@ export default function TeacherApp() {
   }, []);
 
   return (
-    <div className="lobby-bg flex min-h-screen flex-col bg-slate-950">
-      <header className="no-print sticky top-0 z-30 flex items-center gap-2 border-b border-slate-800 bg-slate-950/95 px-3 py-2 backdrop-blur">
+    <div className="lobby-bg flex min-h-screen-dvh flex-col bg-slate-950">
+      <header className="no-print sticky top-0 z-30 flex items-center gap-2 border-b border-slate-800 bg-slate-950/95 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] backdrop-blur">
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#3B82F6] to-[#6366F1] text-white" aria-hidden="true">
           <GraduationCap size={20} />
         </span>

@@ -8,7 +8,7 @@
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, BookOpen, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
+import { Bot, BookOpen, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { currentAccountId, useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
@@ -21,6 +21,7 @@ import { EquipmentNotesDialog, useHasEquipmentNotes } from './EquipmentNotesDial
 import { InsightPanel, Mc964Console, OxidationTool, ParamControls, PrincipleBox, ResumeCard, SummaryPanel } from './LessonPanels';
 import { ManualRowForm, TrialTable } from './TrialTable';
 import { SandboxPanel } from './SandboxPanel';
+import { useIsSmallViewport } from '../utils/mobile';
 import { ProcessStepper } from './ProcessStepper';
 import { ModalShell } from './ModalShell';
 import { createPortal } from 'react-dom';
@@ -207,6 +208,9 @@ export function LabHUD() {
   const pending = useLabStore((s) => s.pendingTrial);
   const sandboxOn = useLabStore((s) => s.sandboxOn);
   const hudCollapsed = useLabStore((s) => s.hudCollapsed);
+  const sandboxSheetOpen = useLabStore((s) => s.sandboxSheetOpen);
+  const sandboxCount = useLabStore((s) => s.sandboxItems.length);
+  const isSmall = useIsSmallViewport();
   const manualOnly = useLabStore((s) => s.settings.requireManualMeasure === true);
   const readyAt = useLabStore((s) => s.pendingReadyAt);
   const paused = useLabStore((s) => s.simPaused);
@@ -371,6 +375,46 @@ export function LabHUD() {
   const measured = plugin.steps.some((x) => x.action === 'measure' && completed.includes(x.id));
   const conceptual = ['molecule', 'cell', 'membrane', 'signal'].includes(plugin.sceneTemplate);
 
+  // Chế độ Tự do thí nghiệm trên mobile (< lg): Tủ dụng cụ chuyển thành bottom sheet trượt mượt từ dưới lên để không che bàn 3D
+  if (sandboxOn && isSmall) {
+    return (
+      <>
+        <button
+          type="button"
+          className="btn-primary no-print fixed bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+3.75rem)] right-[max(0.5rem,env(safe-area-inset-right))] z-30 min-h-[44px] min-w-[44px] rounded-full px-3.5 shadow-xl"
+          onClick={() => st().setSandboxSheetOpen(true)}
+          aria-label="Mở Tủ dụng cụ"
+          aria-expanded={sandboxSheetOpen}
+          data-tour="hud"
+        >
+          <Boxes size={18} aria-hidden="true" />
+          <span>Tủ dụng cụ</span>
+          {sandboxCount > 0 && (
+            <span className="rounded-full bg-slate-950/70 px-1.5 py-0.5 text-[11px] font-bold leading-none">
+              {sandboxCount}
+            </span>
+          )}
+        </button>
+        <div
+          className={`no-print fixed inset-0 z-40 transition-opacity duration-200 ${sandboxSheetOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`}
+          aria-hidden={!sandboxSheetOpen}
+        >
+          <div className="absolute inset-0 bg-black/50" onClick={() => st().setSandboxSheetOpen(false)} />
+          <aside
+            className={`panel absolute inset-x-0 bottom-0 flex h-[78vh] h-[78dvh] landscape:h-[88dvh] flex-col rounded-b-none rounded-t-2xl border-t border-slate-700 bg-slate-900 shadow-2xl transition-transform duration-300 ease-out ${sandboxSheetOpen ? 'translate-y-0' : 'translate-y-full'}`}
+            data-tour="hud"
+            aria-label="Tủ dụng cụ thí nghiệm tự do"
+          >
+            <div className="flex justify-center pt-2" aria-hidden="true">
+              <span className="h-1 w-10 rounded-full bg-slate-600" />
+            </div>
+            <SandboxPanel onCloseSheet={() => st().setSandboxSheetOpen(false)} />
+          </aside>
+        </div>
+      </>
+    );
+  }
+
   // Bảng thu gọn: chỉ còn một dải hẹp với nút mở lại và nút chính của bước → cảnh 3D chiếm gần hết màn hình
   if (hudCollapsed && !sandboxOn) {
     return (
@@ -384,7 +428,7 @@ export function LabHUD() {
   }
 
   return (
-    <aside className="panel no-print m-1 flex min-h-0 flex-col landscape:w-[380px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh]" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
+    <aside className="panel no-print m-1 flex min-h-0 flex-col landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh] portrait:max-h-[54dvh]" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
       {sandboxOn ? (
         <SandboxPanel />
       ) : !lessonPicked ? (

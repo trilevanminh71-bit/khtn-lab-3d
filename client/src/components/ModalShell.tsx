@@ -143,7 +143,7 @@ export function ModalShell({ title, onClose, children, wide, footer, icon, onTop
       <div
         ref={cardRef}
         tabIndex={-1}
-        className={`card modal-card flex w-full flex-col overflow-hidden outline-none ${center ? 'max-h-[88vh] rounded-xl' : 'max-h-[92vh] rounded-b-none sm:rounded-xl'} ${wide ? 'max-w-5xl' : 'max-w-xl'}`}
+        className={`card modal-card flex w-full flex-col overflow-hidden outline-none ${center ? 'max-h-[88vh] max-h-[88dvh] rounded-xl' : 'max-h-[92vh] max-h-[92dvh] rounded-b-none sm:rounded-xl'} ${wide ? 'max-w-5xl' : 'max-w-xl'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center gap-2 border-b border-slate-700 px-4 py-3">
@@ -153,8 +153,8 @@ export function ModalShell({ title, onClose, children, wide, footer, icon, onTop
             <X size={18} />
           </button>
         </header>
-        <div className="flex-1 scroll-pt-4 overflow-y-auto px-4 py-3">{children}</div>
-        {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-700 px-4 py-3">{footer}</footer>}
+        <div className={`flex-1 scroll-pt-4 overflow-y-auto px-4 py-3 ${!footer ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : ''}`}>{children}</div>
+        {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-700 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</footer>}
       </div>
     </div>
   );

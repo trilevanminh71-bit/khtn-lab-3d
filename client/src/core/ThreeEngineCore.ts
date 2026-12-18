@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { PerfStats } from '../types/lab';
-import { EMERGENCY_PIXEL_RATIO, pixelRatioFor } from './deviceTier';
+import { EMERGENCY_PIXEL_RATIO, isMobileOrTouchDevice, pixelRatioFor } from './deviceTier';
 import type { SceneHandle, SlideSpec, SnapPoint } from '../engines/sceneKit';
 import { VrLabSession } from './xr/VrLabSession';
 import type { VrLabBridge } from './xr/labVrBridge';
@@ -79,6 +79,8 @@ export class ThreeEngineCore {
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
   private resizeObs: ResizeObserver;
+  private orientationTimer: ReturnType<typeof setTimeout> | null = null;
+  private orientationRaf = 0;
   private highlightTag: string | null = null;
   /** Vật liệu đang nhấp nháy gợi ý → màu phát sáng gốc (hex) để khôi phục khi thôi gợi ý */
   private highlighted = new Map<THREE.MeshStandardMaterial, number>();
@@ -119,7 +121,7 @@ export class ThreeEngineCore {
       alpha: false,
       preserveDrawingBuffer: false
     });
-    this.renderer.setPixelRatio(pixelRatioFor(this.quality, screenDpr()));
+    this.renderer.setPixelRatio(pixelRatioFor(this.quality, screenDpr(), isMobileOrTouchDevice()));
     this.renderer.shadowMap.enabled = this.quality >= 2;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -165,9 +167,18 @@ export class ThreeEngineCore {
     document.addEventListener('visibilitychange', this.onVisibility);
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(container);
+    window.addEventListener('orientationchange', this.onOrientationChange);
+    window.visualViewport?.addEventListener('resize', this.onOrientationChange);
     this.resize();
     this.renderer.setAnimationLoop(this.loop);
   }
+
+  private onOrientationChange = (): void => {
+    cancelAnimationFrame(this.orientationRaf);
+    this.orientationRaf = requestAnimationFrame(() => this.resize());
+    if (this.orientationTimer) clearTimeout(this.orientationTimer);
+    this.orientationTimer = setTimeout(() => this.resize(), 180);
+  };
 
   /* --------------------------- Quản lý cảnh --------------------------- */
   private makeView(handle: SceneHandle): View {
@@ -184,7 +195,8 @@ export class ThreeEngineCore {
     const sun = new THREE.DirectionalLight('#fff7ed', 1.7);
     sun.position.set(2.5, 4, 2.5);
     sun.castShadow = this.quality >= 2;
-    sun.shadow.mapSize.set(2048, 2048);
+    const mapSize = isMobileOrTouchDevice() ? 1024 : 2048;
+    sun.shadow.mapSize.set(mapSize, mapSize);
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.02;
     sun.shadow.camera.left = -3;
@@ -323,7 +335,7 @@ export class ThreeEngineCore {
     this.emergency = false;
     // Trong kính không đổi kích thước bộ đệm vẽ (WebXR quản lí) → áp lại khi thoát kính
     if (this.renderer.xr.isPresenting) return;
-    this.renderer.setPixelRatio(pixelRatioFor(this.quality, screenDpr()));
+    this.renderer.setPixelRatio(pixelRatioFor(this.quality, screenDpr(), isMobileOrTouchDevice()));
     this.renderer.shadowMap.enabled = this.quality >= 2;
     for (const v of [this.main, this.compare]) if (v) v.lights.castShadow = this.quality >= 2;
     for (const v of [this.main, this.compare]) if (v) applyRealism(this.renderer, v.scene, this.quality); // core/realism.ts
@@ -375,6 +387,12 @@ export class ThreeEngineCore {
   /* ----------------------------- Kích thước ---------------------------- */
   resize(): void {
     if (this.renderer.xr.isPresenting) return;
+    if (!this.emergency) {
+      const targetPr = pixelRatioFor(this.quality, screenDpr(), isMobileOrTouchDevice());
+      if (Math.abs(this.renderer.getPixelRatio() - targetPr) > 0.01) {
+        this.renderer.setPixelRatio(targetPr);
+      }
+    }
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
     this.renderer.setSize(w, h, false);
@@ -899,6 +917,10 @@ export class ThreeEngineCore {
     el.removeEventListener('pointercancel', this.onPointerUp);
     el.removeEventListener('webglcontextlost', this.onContextLost);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    window.removeEventListener('orientationchange', this.onOrientationChange);
+    window.visualViewport?.removeEventListener('resize', this.onOrientationChange);
+    cancelAnimationFrame(this.orientationRaf);
+    if (this.orientationTimer) clearTimeout(this.orientationTimer);
     this.resizeObs.disconnect();
     this.controls.dispose();
     if (this.main) this.disposeView(this.main);

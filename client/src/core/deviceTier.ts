@@ -77,8 +77,19 @@ export function resolveQualityLevel(setting: QualitySetting | undefined, lowEndG
   return TIER_LEVEL[s === 'auto' ? detectQualityTier(probe) : s];
 }
 
-/** pixelRatio thực dùng cho một mức: không vượt mật độ màn hình, không vượt trần của mức */
-export function pixelRatioFor(level: number, dpr: number): number {
+/** Nhận diện thiết bị màn hình nhỏ hoặc cảm ứng để giới hạn tải GPU di động */
+export function isMobileOrTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const w = window.innerWidth || 9999;
+  const h = window.innerHeight || 9999;
+  const small = Math.min(w, h) < 768 || w < 768;
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return small || coarse;
+}
+
+/** pixelRatio thực dùng cho một mức: không vượt mật độ màn hình, không vượt trần của mức (và ≤ 1,5 trên di động) */
+export function pixelRatioFor(level: number, dpr: number, mobileCap = false): number {
   const cap = PIXEL_RATIO_CAPS[Math.max(0, Math.min(2, Math.round(level)))];
-  return Math.min(dpr > 0 ? dpr : 1, cap);
+  const effectiveCap = mobileCap ? Math.min(cap, 1.5) : cap;
+  return Math.min(dpr > 0 ? dpr : 1, effectiveCap);
 }

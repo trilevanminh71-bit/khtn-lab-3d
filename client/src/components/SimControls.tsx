@@ -22,7 +22,7 @@ const VIEWS: Array<[CameraViewKind, string]> = [
   ['top', 'Từ trên'],
   ['side', 'Bên cạnh']
 ];
-const BTN = 'btn min-h-[40px] px-2.5 py-1 text-xs';
+const BTN = 'btn min-h-[44px] min-w-[44px] shrink-0 px-2 py-1 text-xs sm:px-2.5 lg:min-h-[40px] lg:min-w-[40px]';
 
 export function SimControls() {
   const paused = useLabStore((s) => s.simPaused);
@@ -56,7 +56,7 @@ export function SimControls() {
     if (!r.ok) st().toast('info', r.message);
   };
   return (
-    <div className="no-print absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-1.5" data-tour="sim">
+    <div className="no-print absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-10 flex max-w-[calc(100%-4.75rem)] flex-col items-start gap-1.5" data-tour="sim">
       {more && (
         <div className="panel space-y-1.5 p-2">
           <label className="flex min-h-[36px] cursor-pointer items-center gap-2 px-1 text-xs text-slate-200">
@@ -116,7 +116,7 @@ export function SimControls() {
           </label>
         </div>
       )}
-      <div className="panel flex items-center gap-1 p-1" role="toolbar" aria-label="Điều khiển mô phỏng">
+      <div className="panel no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto p-1 sm:gap-1" role="toolbar" aria-label="Điều khiển mô phỏng">
         {paused ? (
           <button className={`${BTN} border-lab-400`} onClick={run} title="Cho hoạt cảnh chạy tiếp">
             <Play size={14} /> Tiếp tục

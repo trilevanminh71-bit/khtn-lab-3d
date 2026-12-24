@@ -17,6 +17,8 @@ interface Pattern {
   order: number[];
   /** Số kí tự cố định (không tính khoảng trắng) — mẫu dài hơn được thử trước, mẫu quá ngắn bị loại. */
   literal: number;
+  /** Phần cố định chỉ là chữ (không có dấu phân cách) → dễ khớp nhầm giữa câu. */
+  wordOnly: boolean;
   /** Đoạn cố định dài nhất — câu không chứa đoạn này thì khỏi chạy regex (nhanh hơn nhiều khi từ điển lớn). */
   anchor: string;
 }
@@ -49,7 +51,7 @@ for (const [vi, en] of Object.entries(EN_DICTIONARY)) {
   }
   // Mẫu gần như chỉ toàn chỗ trống ("{0} {1}") sẽ khớp nhầm mọi câu → bỏ
   if (literal < 2) continue;
-  patterns.push({ re: new RegExp(`${src}$`, 's'), en, order, literal, anchor });
+  patterns.push({ re: new RegExp(`${src}$`, 's'), en, order, literal, anchor, wordOnly: !/[•·:()[\]/|–—"“”]/.test(vi.replace(/\{\d+\}/g, '')) });
 }
 patterns.sort((a, b) => b.literal - a.literal);
 
@@ -77,7 +79,7 @@ function translateCore(text: string, depth: number): string | null {
     p.order.forEach((slot, i) => {
       const raw = m[i + 1];
       const inner = translateCore(normalize(raw), depth + 1);
-      if (inner === null && p.literal < SHORT_LITERAL && p.order.length === 1 && VI_LETTER.test(raw)) ok = false;
+      if (inner === null && p.literal < SHORT_LITERAL && (p.order.length === 1 || p.wordOnly) && VI_LETTER.test(raw)) ok = false;
       values[slot] = inner ?? raw;
     });
     if (!ok) continue;

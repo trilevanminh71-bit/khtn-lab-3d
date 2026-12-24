@@ -44,13 +44,15 @@ export function SafetyPpeBar() {
           <div key={key} className="flex shrink-0 items-center gap-1 sm:flex-none">
             <button
               className={`btn min-h-[44px] px-2 py-1 text-xs md:min-h-[40px] ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
+              data-guide={on ? undefined : 'ppe'}
               onClick={() => onItem(key)}
               aria-pressed={on}
               title={need ? `${label} (bắt buộc cho bài này)` : label}
             >
               <Icon size={14} /> {label} {on && <Check size={14} aria-label="đã xong" />}
             </button>
-            <PpeInfoButton item={key} />
+            {/* Trên thanh bảo hộ chỉ hiện biểu tượng "i" (nhãn chữ vẫn còn ở aria-label / title) */}
+            <PpeInfoButton item={key} className="border-transparent !bg-transparent [&>span]:!hidden" />
           </div>
         );
       })}

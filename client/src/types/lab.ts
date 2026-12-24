@@ -157,6 +157,55 @@ export interface StepDef {
   lockParams?: string[];
 }
 
+/* ------------------------- Hướng dẫn từng bước thí nghiệm ------------------------- */
+
+/** Giai đoạn của quy trình 5 bước mà một bước hướng dẫn nhỏ thuộc về (trùng ProcessStepId) */
+export type GuidedPhase = 'pretest' | 'ppe' | 'simulate' | 'data' | 'report';
+
+/**
+ * Thứ cần làm sáng: `scene:` thẻ vật thể / điểm gắn 3D, `param:` khóa thanh trượt hoặc nhóm nút chọn,
+ * `ui:` nút trong bảng điều khiển (gắn thuộc tính data-guide).
+ */
+export type GuidedTarget = `scene:${string}` | `param:${string}` | `ui:${'pretest' | 'ppe' | 'primary' | 'result' | 'conclusion' | 'report'}`;
+
+/** Điều kiện hoàn thành của một bước — DỮ LIỆU THUẦN, được đánh giá trên trạng thái thật của bài (utils/guidedSteps.ts) */
+export type GuidedCondition =
+  /** Giai đoạn tương ứng trong quy trình 5 bước đã xong */
+  | { kind: 'phase'; phase: GuidedPhase }
+  /** Thao tác `stepId` trong plugin.steps đã hoàn thành */
+  | { kind: 'step'; stepId: string }
+  /** Thông số `key` đang nhận một trong các giá trị `in`; `byStep` đã xong thì bước này cũng coi như xong */
+  | { kind: 'param'; key: string; in: number[]; byStep: string }
+  /**
+   * Có ít nhất `min` lần đo hợp lệ đã ghi vào bảng; `where` chỉ đếm lần đo có thông số đúng giá trị;
+   * `vary` = cần ít nhất `min` bộ giá trị khác nhau của các thông số `keys`; `stepId` = thao tác chốt số liệu phải xong.
+   */
+  | { kind: 'trials'; min: number; where?: { key: string; value: number }; vary?: { keys: string[]; min: number }; stepId?: string }
+  /** Đã nhập kết quả tính được */
+  | { kind: 'result' }
+  /** Đã viết kết luận đủ dài để nộp */
+  | { kind: 'conclusion' };
+
+/** Một bước hướng dẫn nhỏ của bài (mã bài là khóa trong data/guidedSteps.ts) */
+export interface GuidedStep {
+  id: string;
+  order: number;
+  /** Ngắn gọn, bắt đầu bằng động từ, tối đa 10 từ */
+  title: string;
+  /** Một câu ngắn dễ hiểu */
+  instruction: string;
+  targetId?: GuidedTarget;
+  /** Gợi ý tăng dần: mục tiêu của bước → dụng cụ / vị trí → thao tác cụ thể. KHÔNG chứa đáp số */
+  hintLevels: [string, string, string];
+  /** Thay cho gợi ý nấc 3 trên màn hình cảm ứng */
+  touchHint?: string;
+  phase: GuidedPhase;
+  done: GuidedCondition;
+}
+
+/** Chế độ làm bài: có thẻ hướng dẫn và làm sáng dụng cụ / học sinh tự làm */
+export type GuidedMode = 'guided' | 'self';
+
 /** Câu hỏi trắc nghiệm trước/sau thí nghiệm (Pre/Post Quiz) */
 export interface QuizQuestion {
   id: string;

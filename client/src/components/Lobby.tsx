@@ -7,16 +7,22 @@
  *    Học sinh → Phòng Lab (Làm bài tập + Thí nghiệm tự do). Giáo viên (đúng PIN) → Khu vực giáo viên riêng
  *    (TeacherApp: chỉ có Cổng giáo viên, không có Phòng Lab). Trong Phòng Lab học sinh không có lối vào Cổng giáo viên.
  *  - Đã có phiên (bấm "Ra sảnh" từ trong Lab): hiện thẻ "Quay lại Phòng Lab" và "Đăng xuất".
+ *  - "Xem thử một thí nghiệm" (cho khách, ban giám khảo): không cần nhập tên/lớp, mở bài DEMO_PLUGIN_ID bằng phiên
+ *    DEMO_SESSION (tên "Khách dùng thử", lớp/mã DEMO): dữ liệu và bài nộp tách riêng, không lẫn với học sinh thật;
+ *    không ghi vào localStorage hồ sơ hay danh sách "Vào lại nhanh" nên tải lại trang là về Sảnh.
  */
-import { Bot, ChevronDown, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, Sun, UserRound } from 'lucide-react';
+import { Bot, ChevronDown, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, Play, Sun, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { LangToggle } from '../i18n/LangToggle';
 import { profileBadge } from '../utils/userProfile';
-import { LabIllustration } from './LabIllustration';
 import { StudentForm, TeacherForm } from './LoginForms';
 import { RecentAccounts } from './RecentAccounts';
 const st = useLabStore.getState;
+
+/** Bài mở khi bấm "Xem thử": mô hình tế bào vi khuẩn 3D — đẹp ngay khi mở, không có hóa chất nên không phải đeo bảo hộ */
+const DEMO_PLUGIN_ID = 'sh10-te-bao-nhan-so';
+const DEMO_SESSION = { studentName: 'Khách dùng thử', studentCode: 'DEMO', classCode: 'DEMO', seed: 2026 };
 
 const ROLE_TABS = [
   { key: 'student' as const, label: 'Học sinh', Icon: UserRound, on: 'border-[#10B981] bg-[#10B981]/15 text-emerald-500' },
@@ -33,22 +39,108 @@ const FACTS = [
 
 const INTRO = 'Làm thí nghiệm ngay trên trình duyệt, máy yếu hay mất mạng vẫn chạy. Số liệu và phiếu báo cáo lưu theo tên từng em.';
 
-/** Trạng thái máy chủ AI: đang đánh thức (gói miễn phí ngủ khi không dùng) / sẵn sàng / ngoại tuyến */
-function ServerPill() {
+/** Trạng thái máy chủ AI: dòng chú thích nhỏ cuối thẻ đăng nhập (đang đánh thức / sẵn sàng / ngoại tuyến) */
+function ServerStatusNote() {
   const status = useLabStore((s) => s.serverStatus);
   if (status === 'unknown') return null;
   const view =
     status === 'waking'
-      ? { Icon: LoaderCircle, cls: 'border-amber-500/50 text-amber-200', spin: true, text: 'Đang kết nối Trợ lý AI… (lần đầu có thể mất khoảng 30 giây, em cứ đăng nhập trước)' }
+      ? { Icon: LoaderCircle, spin: true, text: 'Đang kết nối Trợ lý AI, em cứ đăng nhập trước' }
       : status === 'online'
-        ? { Icon: Bot, cls: 'border-emerald-500/50 text-emerald-200', spin: false, text: 'Trợ lý AI sẵn sàng' }
-        : { Icon: CloudOff, cls: 'border-slate-600 text-slate-300', spin: false, text: 'Chưa kết nối máy chủ — Trợ lý dùng gợi ý có sẵn, thí nghiệm vẫn chạy bình thường' };
+        ? { Icon: Bot, spin: false, text: 'Trợ lý AI sẵn sàng' }
+        : { Icon: CloudOff, spin: false, text: 'Ngoại tuyến: thí nghiệm vẫn chạy bình thường' };
   const { Icon } = view;
   return (
-    <p className={`mb-4 flex items-start gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] ${view.cls}`} role="status" aria-live="polite" data-testid="server-status" data-status={status}>
-      <Icon size={14} className={`mt-px shrink-0 ${view.spin ? 'animate-spin' : ''}`} aria-hidden="true" />
+    <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-500" role="status" aria-live="polite" data-testid="server-status" data-status={status}>
+      <Icon size={12} className={`shrink-0 ${view.spin ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
       {view.text}
     </p>
+  );
+}
+
+/** Chuyển động nhẹ của hình minh họa; tắt khi máy bật "giảm chuyển động" */
+const HERO_CSS = `
+.hero-orbit{stroke-dasharray:14 86;animation:hero-orbit 6s linear infinite}
+.hero-bubble{animation:hero-rise 3.2s ease-in infinite}
+.hero-ball{animation:hero-roll 3.6s cubic-bezier(.55,0,1,1) infinite}
+.hero-pulse{animation:hero-pulse 2.4s ease-in-out infinite}
+@keyframes hero-orbit{to{stroke-dashoffset:-100}}
+@keyframes hero-rise{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-52px);opacity:0}}
+@keyframes hero-roll{0%{transform:translate(0,0)}80%,100%{transform:translate(104px,32px)}}
+@keyframes hero-pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.hero-orbit,.hero-bubble,.hero-ball,.hero-pulse{animation:none}}
+`;
+
+/**
+ * Hình minh họa ba môn ở sảnh (chỉ SVG + CSS, không tải cảnh 3D): máng nghiêng có bi lăn (Vật lí),
+ * bình nón sủi bọt và nguyên tử (Hóa học), chuỗi xoắn kép DNA (Sinh học). Màu đọc được trên cả nền sáng và tối.
+ */
+function LobbyHero({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 560 210" role="img" aria-label="Hình minh họa: bi lăn trên máng nghiêng, bình nón sủi bọt, nguyên tử và chuỗi DNA" className={`h-auto ${className}`} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <style>{HERO_CSS}</style>
+      <defs>
+        <radialGradient id="hero-core" cx="35%" cy="35%" r="70%">
+          <stop offset="0" stopColor="#a7f3d0" />
+          <stop offset="1" stopColor="#059669" />
+        </radialGradient>
+        <linearGradient id="hero-liquid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#e879f9" />
+          <stop offset="1" stopColor="#7c3aed" />
+        </linearGradient>
+      </defs>
+      {[
+        { x: 4, color: '#3b82f6' },
+        { x: 192, color: '#a855f7' },
+        { x: 380, color: '#10b981' }
+      ].map((t) => (
+        <rect key={t.x} x={t.x} y={4} width={176} height={202} rx={18} fill={t.color} fillOpacity={0.09} stroke={t.color} strokeOpacity={0.35} strokeWidth={1.2} />
+      ))}
+
+      {/* Vật lí: máng nghiêng, bi, cổng quang điện */}
+      <path d="M22 118 L158 160 V166 H22 Z" fill="#3b82f6" fillOpacity={0.2} stroke="#3b82f6" />
+      <path d="M118 148 V104 H142 V156" stroke="#64748b" strokeWidth={4} />
+      <circle className="hero-pulse" cx={130} cy={112} r={3.5} fill="#f43f5e" />
+      <circle className="hero-ball" cx={36} cy={112} r={10} fill="#f59e0b" />
+      <path d="M22 178 H158" stroke="#64748b" strokeOpacity={0.5} />
+
+      {/* Hóa học: bình nón sủi bọt */}
+      <path d="M254 130 L232 172 Q228 182 240 182 H320 Q332 182 328 172 L306 130 Q293 124 280 130 T254 130 Z" fill="url(#hero-liquid)" />
+      <path d="M265 72 V110 L230 174 Q226 184 238 184 H322 Q334 184 330 174 L295 110 V72 M258 72 H302" stroke="#94a3b8" strokeWidth={2.5} />
+      {[
+        { x: 270, r: 5, d: '0s' },
+        { x: 290, r: 3.5, d: '1.1s' },
+        { x: 278, r: 4, d: '2.1s' }
+      ].map((b) => (
+        <circle key={b.d} className="hero-bubble" style={{ animationDelay: b.d }} cx={b.x} cy={112} r={b.r} stroke="#c084fc" />
+      ))}
+
+      {/* Nguyên tử trên nền ô Sinh học và Hóa học */}
+      <g transform="translate(324 48) scale(.62)">
+        {[0, 60, 120].map((angle, i) => (
+          <g key={angle} transform={`rotate(${angle})`}>
+            <ellipse rx={46} ry={17} stroke="#a855f7" strokeOpacity={0.45} />
+            <ellipse className="hero-orbit" style={{ animationDelay: `-${i * 2}s` }} rx={46} ry={17} pathLength={100} stroke="#d946ef" strokeWidth={5} />
+          </g>
+        ))}
+        <circle r={10} fill="url(#hero-core)" />
+      </g>
+
+      {/* Sinh học: chuỗi xoắn kép DNA */}
+      <g transform="translate(468 28)">
+        {Array.from({ length: 11 }, (_, i) => {
+          const dx = 34 * Math.sin(i * 0.62);
+          const y = i * 15;
+          return (
+            <g key={i}>
+              <path d={`M${-dx} ${y} H${dx}`} stroke={i % 2 ? '#f59e0b' : '#38bdf8'} strokeOpacity={0.8} strokeWidth={3} />
+              <circle cx={-dx} cy={y} r={5.5} fill="#10b981" />
+              <circle cx={dx} cy={y} r={5.5} fill="#0d9488" />
+            </g>
+          );
+        })}
+      </g>
+    </svg>
   );
 }
 
@@ -66,6 +158,33 @@ export function Lobby() {
         onConfirm: () => st().logout()
       });
     } else st().logout();
+  };
+
+  /** Xem thử không đăng nhập: bỏ phiên đang có (nháp đã tự lưu) để không ghi bài vào tên học sinh nào */
+  const openDemo = (): void => {
+    const run = (): void => {
+      if (st().session || st().profile) st().logout();
+      st().setSession(DEMO_SESSION);
+      try {
+        localStorage.removeItem('khtn-lab-session'); // setSession tự lưu; phiên xem thử chỉ sống đến khi tải lại trang
+      } catch {
+        /* bộ nhớ trình duyệt bị chặn — không có gì để xóa */
+      }
+      useLabStore.setState({ profile: { role: 'student', name: DEMO_SESSION.studentName, classCode: DEMO_SESSION.classCode, studentCode: DEMO_SESSION.studentCode, autoCode: false, savedAt: Date.now() } });
+      st().loadPlugin(DEMO_PLUGIN_ID);
+      st().submitQuiz('pre'); // chưa chọn đáp án = bỏ qua, vào thẳng mô hình 3D, không chặn bằng bài kiểm tra đầu giờ
+      st().setModeChooser(false);
+      st().closeLobby();
+      st().toast('info', 'Đang xem thử với tư cách Khách dùng thử (lớp DEMO): kết quả không tính cho học sinh nào.');
+    };
+    if (profile?.role === 'student' && profile.classCode !== DEMO_SESSION.classCode && hasUnsavedWork()) {
+      st().askConfirm({
+        title: 'Xem thử với tư cách Khách?',
+        message: 'Em sẽ được đăng xuất trước. Bài đang làm dở đã được tự lưu nháp.',
+        confirmLabel: 'Xem thử',
+        onConfirm: run
+      });
+    } else run();
   };
 
   return (
@@ -101,6 +220,12 @@ export function Lobby() {
             <br />
             Khoa học Tự nhiên lớp 10
           </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-5">
+            <button type="button" className="btn-blue min-h-[48px] w-full px-5 text-base sm:w-auto" onClick={openDemo} data-testid="demo-experiment">
+              <Play size={18} aria-hidden="true" /> Xem thử một thí nghiệm
+            </button>
+            <p className="text-xs text-slate-400">Không cần nhập tên hay lớp.</p>
+          </div>
           {/* Màn hình lớn: giới thiệu đầy đủ ở cột trái (màn hình nhỏ xem trong "Tìm hiểu thêm" dưới thẻ đăng nhập) */}
           <div className="hidden lg:block">
             <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base xl:text-lg">{INTRO}</p>
@@ -109,7 +234,7 @@ export function Lobby() {
                 <li key={fact}>{fact}</li>
               ))}
             </ul>
-            <LabIllustration className="mt-8 w-full max-w-xl" />
+            <LobbyHero className="mt-6 w-full max-w-xl" />
           </div>
         </section>
 
@@ -117,8 +242,6 @@ export function Lobby() {
         <section className="card overflow-hidden" aria-label="Đăng nhập">
           <div className="p-4 sm:p-6">
             <h2 className="mb-3 text-lg font-bold">Đăng nhập</h2>
-            <ServerPill />
-
             {profile && (
               <div className="mb-4 rounded-xl border border-slate-700 p-3">
                 <p className="text-xs text-slate-400">Đang đăng nhập</p>
@@ -163,6 +286,7 @@ export function Lobby() {
                 <TeacherForm key="t" />
               )}
             </div>
+            <ServerStatusNote />
           </div>
         </section>
 

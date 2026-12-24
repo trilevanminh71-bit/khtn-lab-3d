@@ -2,13 +2,16 @@
  * components/LabHUD.tsx — Bảng điều khiển thí nghiệm, TỰ THÍCH ỨNG màn hình ngang/dọc:
  *  - Mỗi lúc chỉ một hành động chính theo bước; nội dung phụ nằm trong các mục mở rộng.
  *  - Ngang / máy tính: cột bên phải; Dọc / điện thoại: ngăn dưới cảnh 3D, chia tab.
+ *  - Điện thoại (< 640 px): mặc định chỉ hiện thẻ thao tác gọn dưới cảnh 3D (cảnh chiếm phần lớn màn hình); bấm nút mũi tên để
+ *    kéo bảng lên đầy đủ (tab, quy trình, thông số). Khi đo, bảng tự hạ xuống để nhìn thấy vật chuyển động.
+ *  - Số đếm chính duy nhất: "Bước n/5" của quy trình; thao tác trên bàn chỉ nêu tên, không đánh số.
  *  - Thanh Quy trình thực hành 5 bước (Kiểm tra đầu giờ → Bảo hộ → Mô phỏng → Số liệu → Báo cáo), làm theo thứ tự, bỏ qua được.
  *  - Chọn bài, phiên học sinh, Pre-Quiz, quy trình các bước, thông số, nút Đo (chống bấm đúp),
  *    bảng số liệu + thống kê, kết quả & kết luận, nút Về góc nhìn chuẩn, Làm lại (xác nhận), Nộp bài.
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, BookOpen, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
+import { Bot, BookOpen, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, SlidersHorizontal, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { currentAccountId, useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
@@ -21,8 +24,11 @@ import { EquipmentNotesDialog, useHasEquipmentNotes } from './EquipmentNotesDial
 import { InsightPanel, Mc964Console, OxidationTool, ParamControls, PrincipleBox, ResumeCard, SummaryPanel } from './LessonPanels';
 import { ManualRowForm, TrialTable } from './TrialTable';
 import { SandboxPanel } from './SandboxPanel';
-import { useIsSmallViewport } from '../utils/mobile';
+import { useIsSmallViewport, useMediaQuery } from '../utils/mobile';
 import { ProcessStepper } from './ProcessStepper';
+import { PROCESS_STEPS } from '../utils/processSteps';
+import { GuidedModeToggle, useProcessPosition } from './GuidedCoach';
+import { useGuidedStore } from '../store/useGuidedStore';
 import { ModalShell } from './ModalShell';
 import { createPortal } from 'react-dom';
 import { getSolver } from '../engines/solverRegistry';
@@ -37,6 +43,8 @@ import { ExtensionBadge } from './ExtensionBadge';
 const MEASURE_GUARD_MS = 700;
 const measureGuard = createGuard(MEASURE_GUARD_MS);
 type Tab = 'steps' | 'data' | 'result';
+/** Vị trí bước "Thực hành mô phỏng 3D" trong quy trình 5 bước */
+const SIMULATE_INDEX = PROCESS_STEPS.findIndex((x) => x.id === 'simulate');
 
 /* ------------------------------ Trắc nghiệm ------------------------------ */
 export function QuizPanel({ phase, questions, onDone }: { phase: 'pre' | 'post'; questions: QuizQuestion[]; onDone: () => void }) {
@@ -211,6 +219,13 @@ export function LabHUD() {
   const sandboxSheetOpen = useLabStore((s) => s.sandboxSheetOpen);
   const sandboxCount = useLabStore((s) => s.sandboxItems.length);
   const isSmall = useIsSmallViewport();
+  // Điện thoại: bảng có hai cỡ — gọn (mặc định, chỉ thẻ thao tác) và đầy đủ
+  const phone = useMediaQuery('(max-width: 639px)');
+  const [expanded, setExpanded] = useState(false);
+  const position = useProcessPosition();
+  const guided = useGuidedStore((s) => s.rec.mode === 'guided');
+  const guideTarget = useGuidedStore((s) => s.target);
+  const preSubmitted = useLabStore((s) => s.preSubmitted);
   const manualOnly = useLabStore((s) => s.settings.requireManualMeasure === true);
   const readyAt = useLabStore((s) => s.pendingReadyAt);
   const paused = useLabStore((s) => s.simPaused);
@@ -223,7 +238,12 @@ export function LabHUD() {
   }, [pending, readyAt, paused, now]);
   const pendingReady = !!pending && !paused && Math.max(now, Date.now()) >= readyAt;
   const params = useLabStore((s) => s.params);
-  const [tab, setTab] = useState<Tab>('steps');
+  const [tab, setTabOnly] = useState<Tab>('steps');
+  const setTab = (t: Tab): void => {
+    setTabOnly(t);
+    if (t !== 'steps') setExpanded(true);
+  };
+  const peek = phone && !expanded;
   const [quizOpen, setQuizOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const hasNotes = useHasEquipmentNotes();
@@ -243,7 +263,8 @@ export function LabHUD() {
     const key = `${plugin.id}:${startedAt}`;
     if (lastPluginId.current === key) return;
     lastPluginId.current = key;
-    setTab('steps');
+    setTabOnly('steps');
+    setExpanded(false);
     const s = useLabStore.getState();
     setQuizOpen(!s.preSubmitted && plugin.preQuiz.length > 0 && s.trials.length === 0 && s.completedSteps.length === 0);
   }, [plugin, startedAt]);
@@ -269,6 +290,7 @@ export function LabHUD() {
 
   const doStep = (): void => {
     const r = st().performCurrentStep();
+    useGuidedStore.getState().noteAttempt(r.ok);
     st().toast(r.ok ? 'success' : 'warning', r.message);
   };
   // Trong lúc khóa chống bấm đúp: nút Đo hiện trạng thái bận (aria-busy + chữ "Đang đo…") rồi tự mở lại
@@ -289,11 +311,14 @@ export function LabHUD() {
     markMeasureBusy();
     void measureGuard.run(() => {
       const r = st().takeMeasurement();
+      if (r.ok) setExpanded(false);
+      useGuidedStore.getState().noteAttempt(r.ok);
       st().toast(r.ok ? 'info' : 'warning', r.message);
     });
   };
   const doCommit = (): void => {
     const r = st().commitPending();
+    useGuidedStore.getState().noteAttempt(r.ok);
     st().toast(r.ok ? 'success' : 'warning', r.message);
   };
   const doAuto = (n: number): void => {
@@ -301,6 +326,7 @@ export function LabHUD() {
     markMeasureBusy();
     void measureGuard.run(() => {
       const r = st().autoMeasure(n);
+      useGuidedStore.getState().noteAttempt(r.ok);
       st().toast(r.ok ? 'success' : 'warning', r.message);
     });
   };
@@ -330,6 +356,7 @@ export function LabHUD() {
   /** Bấm nút đang khóa vì thiếu bảo hộ → làm nhấp nháy thanh PPE phía trên và nói rõ còn thiếu gì */
   const pointToPpe = (): void => {
     flashPpe();
+    useGuidedStore.getState().noteAttempt(false);
     st().toast('warning', `Bấm các nút bảo hộ trên thanh phía trên: còn thiếu ${missingPpe.map((k) => PPE_LABEL[k]).join(', ')}.`);
   };
   /** Làm nhấp nháy thanh bảo hộ phía trên (dùng cho nút khóa và bước 2 của quy trình) */
@@ -373,6 +400,9 @@ export function LabHUD() {
   const primaryBusy = measureBusy && primary.run === doMeasure;
   const tuning = !currentStep || ['adjust', 'measure', 'record'].includes(currentStep.action);
   const measured = plugin.steps.some((x) => x.action === 'measure' && completed.includes(x.id));
+  const peekPretest = position === 0 && !preSubmitted && plugin.preQuiz.length > 0;
+  // Bảng gọn đang giấu thứ mà hướng dẫn cần chỉ (thanh trượt, ô kết quả…) → làm sáng nút mở bảng đầy đủ
+  const peekHides = peek && !!guideTarget && (guideTarget.startsWith('param:') || ['ui:result', 'ui:conclusion', 'ui:report'].includes(guideTarget));
   const conceptual = ['molecule', 'cell', 'membrane', 'signal'].includes(plugin.sceneTemplate);
 
   // Chế độ Tự do thí nghiệm trên mobile (< lg): Tủ dụng cụ chuyển thành bottom sheet trượt mượt từ dưới lên để không che bàn 3D
@@ -419,7 +449,7 @@ export function LabHUD() {
   if (hudCollapsed && !sandboxOn) {
     return (
       <aside className="panel no-print m-1 flex items-center lg:m-0 lg:rounded-none gap-1.5 p-1.5 landscape:w-auto landscape:flex-col lg:w-auto lg:flex-col" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm (đang thu gọn)">
-        <button className="btn min-h-[44px] px-2.5" onClick={() => st().setHudCollapsed(false)} aria-label="Mở bảng điều khiển" title="Mở bảng điều khiển">
+        <button className="btn min-h-[44px] px-2.5" data-guide="hud-open" onClick={() => st().setHudCollapsed(false)} aria-label="Mở bảng điều khiển" title="Mở bảng điều khiển">
           <PanelRightOpen size={18} />
         </button>
         <span className="truncate text-xs text-slate-300 landscape:hidden lg:hidden">{currentStep ? currentStep.title : 'Tính và ghi kết quả'}</span>
@@ -428,7 +458,7 @@ export function LabHUD() {
   }
 
   return (
-    <aside className="panel no-print m-1 flex min-h-0 flex-col landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh] portrait:max-h-[54dvh]" data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
+    <aside className={`panel no-print m-1 flex min-h-0 flex-col ${phone && expanded ? 'overflow-y-auto' : ''} landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh] portrait:max-h-[54dvh]`} data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
       {sandboxOn ? (
         <SandboxPanel />
       ) : !lessonPicked ? (
@@ -441,26 +471,36 @@ export function LabHUD() {
         </div>
       ) : (
       <>
-      <div className="space-y-1.5 border-b border-slate-700 p-2">
-        <div className="flex gap-1.5">
+      <div className={`flex gap-1.5 px-2 pt-2 ${phone && expanded ? 'sticky top-0 z-10 bg-slate-900 pb-1.5' : ''}`}>
           <button className="btn min-h-[44px] min-w-0 flex-1 justify-between text-left" onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${plugin.shortTitle}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
             <span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-semibold">{plugin.shortTitle}</span><ExtensionBadge plugin={plugin} /></span>
             <span className="shrink-0 text-xs text-lab-400">Đổi bài</span>
           </button>
-          {hasNotes && (
+          {hasNotes && !peek && (
             <button className="btn min-h-[44px] min-w-[44px] shrink-0 px-2.5 sm:hidden" onClick={() => setNotesOpen(true)} aria-label="Chú thích dụng cụ" title="Chú thích dụng cụ" aria-haspopup="dialog" data-testid="equipment-notes-button-icon">
               <BookOpen size={17} aria-hidden="true" />
+            </button>
+          )}
+          {!peek && <GuidedModeToggle compact className="sm:hidden" />}
+          {phone && (
+            <button className="btn min-h-[44px] min-w-[44px] shrink-0 px-2.5" onClick={() => (expanded ? (setTabOnly('steps'), setExpanded(false)) : setExpanded(true))} aria-expanded={expanded} aria-label={expanded ? 'Hạ bảng bài học xuống' : 'Mở đầy đủ bảng bài học'} title={expanded ? 'Hạ bảng bài học xuống' : 'Mở đầy đủ bảng bài học'} data-guide={peekHides ? 'hud-open' : undefined}>
+              {expanded ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}
             </button>
           )}
           <button className="btn min-h-[44px] px-2" onClick={() => st().setHudCollapsed(true)} aria-label="Thu gọn bảng điều khiển" title="Thu gọn bảng để xem cảnh 3D rộng hơn">
             <PanelRightClose size={17} />
           </button>
-        </div>
+      </div>
+      {!peek && (
+      <div className="space-y-1.5 border-b border-slate-700 p-2 pt-1.5">
+        <div className="hidden gap-1.5 sm:flex">
+          <GuidedModeToggle className="flex-1" />
         {hasNotes && (
-          <button className="btn hidden min-h-[44px] w-full items-center justify-center gap-2 border-lab-500 text-sm font-semibold sm:flex" onClick={() => setNotesOpen(true)} aria-label="Chú thích dụng cụ" title="Chú thích dụng cụ: chức năng, tác dụng, lưu ý của dụng cụ và đồ bảo hộ" aria-haspopup="dialog" data-testid="equipment-notes-button">
-            <BookOpen size={17} aria-hidden="true" /> Chú thích dụng cụ
+          <button className="btn flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 border-lab-500 px-1.5 text-xs font-semibold" onClick={() => setNotesOpen(true)} aria-label="Chú thích dụng cụ" title="Chú thích dụng cụ: chức năng, tác dụng, lưu ý của dụng cụ và đồ bảo hộ" aria-haspopup="dialog" data-testid="equipment-notes-button">
+            <BookOpen size={16} className="shrink-0" aria-hidden="true" /> Chú thích dụng cụ
           </button>
         )}
+        </div>
         <div className="grid grid-cols-3 gap-1" role="tablist">
           {(
             [
@@ -469,7 +509,7 @@ export function LabHUD() {
               ['result', 'Kết quả', CheckCircle2]
             ] as const
           ).map(([k, label, Icon]) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={`btn min-h-[40px] px-1 text-xs ${tab === k ? 'border-lab-400 bg-slate-700' : 'border-transparent'}`} onClick={() => setTab(k)}>
+            <button key={k} role="tab" aria-selected={tab === k} data-guide={tab === k ? undefined : `tab-${k}`} className={`btn min-h-[40px] px-1 text-xs ${tab === k ? 'border-lab-400 bg-slate-700' : 'border-transparent'}`} onClick={() => setTab(k)}>
               <Icon size={14} /> {label}
             </button>
           ))}
@@ -486,8 +526,9 @@ export function LabHUD() {
           onTab={setTab}
         />
       </div>
+      )}
 
-      <div key={`${plugin.id}-${tab}`} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2">
+      <div key={`${plugin.id}-${tab}`} className={phone && expanded ? 'shrink-0 space-y-2.5 p-2' : `min-h-0 flex-1 overflow-y-auto p-2 ${peek ? 'space-y-1.5' : 'space-y-2.5'}`}>
         <ResumeCard />
         {/* Bước 1 bài kiểm tra đầu giờ: hộp thoại GIỮA màn hình (portal ra body để không bị khung panel cắt) — học sinh thấy ngay khi vào bài */}
         {quizOpen &&
@@ -502,16 +543,23 @@ export function LabHUD() {
         {tab === 'steps' ? (
           <>
 
+            {/* Bảng gọn: lối tắt tới bài đầu giờ (nút gốc nằm trong thanh quy trình ở bảng đầy đủ) */}
+            {peek && peekPretest && (
+              <button type="button" className="btn min-h-[44px] w-full" data-guide="pretest" onClick={() => setQuizOpen(true)}>
+                <ClipboardCheck size={16} aria-hidden="true" /> Làm bài kiểm tra đầu giờ
+              </button>
+            )}
             {/* Bước hiện tại: một thẻ, một nút chính */}
-            <section className="rounded-xl border-2 border-lab-500 bg-lab-900/40 p-3" aria-label="Bước hiện tại">
-              <div className="flex items-center gap-2 text-xs text-slate-300">
-                <b className="text-lab-400">{currentStep ? `Thao tác ${stepIdx + 1}/${plugin.steps.length}` : 'Xong hết các bước rồi!'}</b>
-                <span className="h-1.5 flex-1 overflow-hidden rounded bg-slate-700" role="progressbar" aria-valuemin={0} aria-valuemax={plugin.steps.length} aria-valuenow={stepIdx} aria-label="Tiến độ">
-                  <span className="block h-full bg-lab-500" style={{ width: `${(stepIdx / Math.max(1, plugin.steps.length)) * 100}%` }} />
-                </span>
-              </div>
-              <h2 className="mt-1 text-base font-bold leading-snug">{currentStep ? currentStep.title : 'Tính và ghi kết quả'}</h2>
-              <p className="mt-0.5 text-sm text-slate-200">{currentStep ? currentStep.instruction : 'Mở thẻ Kết quả, ghi con số em tính được và vài câu nhận xét.'}</p>
+            <section className={`rounded-xl border-2 border-lab-500 bg-lab-900/40 ${peek ? 'px-2.5 py-2' : 'p-3'}`} aria-label="Bước hiện tại">
+              {/* Không đánh số thao tác: "Bước n/5" (thẻ hướng dẫn / thanh quy trình) là bộ đếm duy nhất */}
+              {(!peek || !guided) && (
+                <p className="flex items-center gap-2 text-xs font-bold text-lab-400">
+                  {peek && position >= 0 && <span className="rounded-full bg-lab-700 px-2 py-0.5 text-white">{`Bước ${position + 1}/5`}</span>}
+                  <span>{!currentStep ? 'Đã làm xong phần trên bàn' : position >= 0 && position < SIMULATE_INDEX ? 'Thao tác sắp tới trên bàn' : 'Thao tác trên bàn'}</span>
+                </p>
+              )}
+              <h2 className={peek ? 'truncate text-sm font-bold' : 'mt-1 text-base font-bold leading-snug'}>{currentStep ? currentStep.title : 'Tính và ghi kết quả'}</h2>
+              <p className={peek ? (guided ? 'hidden' : 'line-clamp-2 text-xs text-slate-300') : 'mt-0.5 text-sm text-slate-200'}>{currentStep ? currentStep.instruction : 'Mở thẻ Kết quả, ghi con số em tính được và vài câu nhận xét.'}</p>
               {missingPpe.length > 0 && (
                 <button type="button" className="mt-1.5 flex w-full items-center gap-1.5 rounded bg-amber-900/50 p-1.5 text-left text-sm text-amber-100 hover:bg-amber-900/70" role="status" onClick={pointToPpe}>
                   <ShieldAlert size={16} className="shrink-0" aria-hidden="true" />
@@ -521,7 +569,7 @@ export function LabHUD() {
                   <span className="shrink-0 text-xs underline">Chỉ cho em</span>
                 </button>
               )}
-              {tuning && currentStep?.action === 'adjust' && (
+              {!peek && tuning && currentStep?.action === 'adjust' && (
                 <div className="mt-2 space-y-2">
                   {plugin.tools?.includes('mc964') && <Mc964Console />}
                   <ParamControls />
@@ -534,8 +582,17 @@ export function LabHUD() {
                   Số đo vừa có: {Object.entries(pending.values).map(([k, v]) => { const m = plugin.measurements.find((x) => x.key === k); return `${m?.label ?? k} = ${m?.valueLabels?.[String(v)] ?? fmtVi(v, m?.decimals ?? 3)}${m?.unit ? ` ${m.unit}` : ''}`; }).join('; ')}
                 </p>
               )}
+              {/* Bảng gọn: thanh trượt nằm trong bảng đầy đủ */}
+              {peek && currentStep?.action === 'adjust' && !pending && (
+                <button type="button" className="btn mt-1.5 min-h-[44px] w-full" data-guide={peekHides ? 'hud-open' : undefined} onClick={() => setExpanded(true)}>
+                  <SlidersHorizontal size={16} aria-hidden="true" /> Mở thanh trượt để chỉnh
+                </button>
+              )}
+              {/* Bảng gọn, còn thiếu bảo hộ: dòng nhắc phía trên đã là nút bấm → bớt nút khóa cho cảnh 3D thêm chỗ */}
+              {!(peek && ppeBlocked) && (
               <button
-                className={`btn-primary mt-2.5 min-h-[50px] w-full text-base ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''} ${primaryBusy ? 'cursor-wait opacity-60' : ''}`}
+                className={`btn-primary w-full text-base ${peek ? 'mt-1.5 min-h-[46px]' : 'mt-2.5 min-h-[50px]'} ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''} ${primaryBusy ? 'cursor-wait opacity-60' : ''}`}
+                data-guide="primary"
                 onClick={ppeBlocked ? pointToPpe : primary.run}
                 aria-disabled={ppeBlocked}
                 aria-busy={primaryBusy}
@@ -544,12 +601,13 @@ export function LabHUD() {
               >
                 {primaryBusy ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <PrimaryIcon size={19} />} {primaryBusy ? 'Đang đo…' : primary.label}
               </button>
+              )}
               {pending && session && pendingReady && pendingIssue && (
                 <p className="mt-1.5 rounded border border-amber-500/70 bg-amber-900/40 p-1.5 text-sm text-amber-100" role="alert">
                   <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{plugin.validity?.notReadyMessage ?? `Lần đo chưa đạt: ${pendingIssue}.`}
                 </p>
               )}
-              {pending && session && pendingReady && !pendingIssue && <LiveChart pending={pending} />}
+              {pending && session && pendingReady && !pendingIssue && !peek && <LiveChart pending={pending} />}
               {pending && session && (
                 <button className="btn-ghost mt-1 w-full text-xs" onClick={() => st().discardPending()} title="Lần đo bất thường — không ghi vào bảng">
                   Bỏ lần này (đo lỗi)
@@ -560,7 +618,7 @@ export function LabHUD() {
                   {measureBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Ruler size={16} />} {measureBusy ? 'Đang đo…' : 'Đo thêm lần nữa'}
                 </button>
               )}
-              {!pending && session && !submitted && !manualOnly && currentStep && ['measure', 'record'].includes(currentStep.action) && missingPpe.length === 0 && (
+              {!peek && !pending && session && !submitted && !manualOnly && currentStep && ['measure', 'record'].includes(currentStep.action) && missingPpe.length === 0 && (
                 <div className="mt-1.5 grid grid-cols-2 gap-1">
                   {[3, 5].map((n) => (
                     <button key={n} className={`btn text-xs ${measureBusy ? 'cursor-wait opacity-60' : ''}`} disabled={measureBusy} aria-busy={measureBusy} onClick={() => doAuto(n)} title={`Đo và ghi tự động ${n} lần liên tiếp với thông số đang chọn`}>
@@ -571,6 +629,8 @@ export function LabHUD() {
               )}
             </section>
 
+            {!peek && (
+            <>
             <EquipmentNotesPanel key={plugin.id} />
 
             {tuning && currentStep?.action !== 'adjust' && (
@@ -602,20 +662,20 @@ export function LabHUD() {
                 <OxidationTool />
               </More>
             )}
-            <More title="Xem cả quy trình">
-              <ol className="space-y-1">
+            <More title="Các thao tác trên bàn thí nghiệm">
+              <ul className="space-y-1">
                 {plugin.steps.map((s, i) => {
                   const done = completed.includes(s.id);
                   return (
                     <li key={s.id} className="flex gap-2 text-sm">
                       {done ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-ok" /> : <Circle size={17} className={`mt-0.5 shrink-0 ${i === stepIdx ? 'text-lab-400' : 'text-slate-600'}`} />}
                       <span className={done ? 'text-slate-400' : i === stepIdx ? 'font-semibold' : ''}>
-                        {i + 1}. {s.title}
+                        {s.title}
                       </span>
                     </li>
                   );
                 })}
-              </ol>
+              </ul>
             </More>
             <More title="Thêm lựa chọn">
               <div className="grid gap-1.5">
@@ -639,6 +699,8 @@ export function LabHUD() {
                 <p className="text-xs text-slate-400">{savedAt ? `Đã tự lưu lúc ${new Date(savedAt).toLocaleTimeString('vi-VN')}` : 'Bài được tự lưu, không lo mất.'}</p>
               </div>
             </More>
+            </>
+            )}
           </>
         ) : tab === 'data' ? (
           trials.length === 0 ? (
@@ -686,7 +748,7 @@ export function LabHUD() {
                 {plugin.result.label}
                 {plugin.result.unit ? ` (${plugin.result.unit})` : ''}
               </label>
-              <input id="student-value" className="input min-h-[46px] font-mono text-base" inputMode="decimal" value={studentValue} onChange={(e) => st().setStudentValue(e.target.value)} placeholder="Nhập số em tính được" disabled={submitted} />
+              <input id="student-value" data-guide="result" className="input min-h-[46px] font-mono text-base" inputMode="decimal" value={studentValue} onChange={(e) => st().setStudentValue(e.target.value)} placeholder="Nhập số em tính được" disabled={submitted} />
               {submitted ? (
                 <p className="mt-1 text-sm text-slate-400"><Lightbulb size={13} className="mr-1 inline align-[-2px] text-amber-400" aria-hidden="true" />Cách tính: {plugin.result.hint}</p>
               ) : (
@@ -702,7 +764,7 @@ export function LabHUD() {
               <label className="mb-1 block text-sm font-semibold" htmlFor="conclusion">
                 Em rút ra được gì?
               </label>
-              <textarea id="conclusion" className="input min-h-[90px]" value={conclusion} onChange={(e) => st().setConclusion(e.target.value)} placeholder={plugin.conclusionPrompt} disabled={submitted} />
+              <textarea id="conclusion" data-guide="conclusion" className="input min-h-[90px]" value={conclusion} onChange={(e) => st().setConclusion(e.target.value)} placeholder={plugin.conclusionPrompt} disabled={submitted} />
             </div>
             {!submitted && (
               <div className="space-y-1 text-sm" role="status">
@@ -721,7 +783,7 @@ export function LabHUD() {
                 ))}
               </div>
             )}
-            <button className="btn-primary min-h-[50px] w-full text-base" onClick={() => st().openModal('report')} disabled={submitBlocked}>
+            <button className="btn-primary min-h-[50px] w-full text-base" data-guide="report" onClick={() => st().openModal('report')} disabled={submitBlocked}>
               <FileText size={18} /> {submitted ? 'Xem phiếu báo cáo' : 'Nộp bài'}
             </button>
             {submitted && <ResultCompare />}

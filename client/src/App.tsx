@@ -16,6 +16,7 @@ import { FloatingLabTools } from './components/FloatingLabTools';
 import { SimControls } from './components/SimControls';
 import { SandboxTouchBar } from './components/SandboxTouchBar';
 import { SceneDock } from './components/SceneDock';
+import { GuidedCoach } from './components/GuidedCoach';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { PinGuardModal } from './components/PinGuardModal';
 import { OnboardingTour } from './components/OnboardingTour';
@@ -265,6 +266,7 @@ function LabApp() {
       {/* Phòng Lab chỉ dành cho học sinh / khách — giáo viên có Khu vực riêng (/giao-vien, xem TeacherApp.tsx) */}
       <Navbar />
       <SafetyPpeBar />
+      <GuidedCoach placement="bar" quiet={incidents.length > 0} />
       <main className="relative flex min-h-0 flex-1 flex-col landscape:flex-row lg:flex-row">
         <section className="relative min-h-[42vh] min-w-0 flex-1" style={{ filter: canvasFilter }} data-tour="canvas">
           <WebGLCheckGuard>
@@ -295,6 +297,7 @@ function LabApp() {
           )}
           {khkt && <KhktDemoOverlay />}
           {incidents.length === 0 && <SceneDock />}
+          <GuidedCoach placement="float" quiet={incidents.length > 0} />
           <SandboxTouchBar />
           <SimControls />
           <FloatingLabTools />

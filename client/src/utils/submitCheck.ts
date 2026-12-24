@@ -14,6 +14,9 @@ export const MIN_REASONABLE_SEC = 180;
 /** Kết quả nhập lệch quá mức này so với giá trị tính từ chính số liệu đo → coi là bất thường */
 export const MAX_DATA_DEVIATION_PERCENT = 50;
 
+/** Kết luận tối thiểu (kí tự) để được nộp */
+export const MIN_CONCLUSION_CHARS = 15;
+
 export interface SubmitCheck {
   blockers: string[];
   warnings: string[];
@@ -51,7 +54,7 @@ export function checkSubmission(input: {
   if (valid.length < plugin.minTrials) blockers.push(`Cần ít nhất ${plugin.minTrials} lần đo hợp lệ (đang có ${valid.length}).`);
   const value = parseViNumber(input.studentValue);
   if (!Number.isFinite(value)) blockers.push(`Chưa nhập ${labelInSentence(plugin.result.label)}.`);
-  if (input.conclusion.trim().length < 15) blockers.push('Chưa viết kết luận (ít nhất một câu).');
+  if (input.conclusion.trim().length < MIN_CONCLUSION_CHARS) blockers.push('Chưa viết kết luận (ít nhất một câu).');
   if (valid.length > 0 && Number.isFinite(value)) {
     let est = Number.NaN;
     try {

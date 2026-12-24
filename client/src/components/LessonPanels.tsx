@@ -115,7 +115,7 @@ function OptionParam({ p, value }: { p: ParamDef; value: number }) {
   const set = (v: number): void => useLabStore.getState().setParam(p.key, v);
   if (options.length > 5) {
     return (
-      <label className="block text-xs">
+      <label className="block rounded text-xs" data-guide={`param-${p.key}`}>
         {p.label}
         <select id={`param-${p.key}`} className="input mt-0.5 py-1.5 text-xs" value={value} onChange={(e) => set(Number(e.target.value))}>
           {options.map((o) => (
@@ -128,7 +128,7 @@ function OptionParam({ p, value }: { p: ParamDef; value: number }) {
     );
   }
   return (
-    <div className="text-xs">
+    <div className="rounded text-xs" data-guide={`param-${p.key}`}>
       <div className="mb-0.5">{p.label}</div>
       <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={p.label}>
         {options.map((o) => (
@@ -155,7 +155,7 @@ export function ParamControls() {
           const locked = lockedKeys.includes(p.key);
           if (p.options) return <OptionParam key={p.key} p={p} value={value} />;
           return (
-            <div key={p.key}>
+            <div key={p.key} className="rounded" data-guide={`param-${p.key}`}>
               <label className="flex justify-between text-xs" htmlFor={`param-${p.key}`} title={p.description}>
                 <span>
                   {p.label}

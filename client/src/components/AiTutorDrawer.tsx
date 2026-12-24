@@ -13,6 +13,7 @@ import { currentLang } from '../i18n/useLangStore';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bot, Lightbulb, Mic, MicOff, Send, TriangleAlert, Volume2, WifiOff, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
+import { currentGuidedSnapshot } from '../store/useGuidedStore';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { genericHints, guardrailCheck, kbForSubject } from '../data/offlineTutorKB';
 import { aiContext, ANSWER_HIDDEN_NOTE, processStage, publicLessonText, revealsAnswer, smartTutorReply, suggestedQuestions, type TutorSituation } from '../engines/tutorBrain';
@@ -75,6 +76,7 @@ const SYSTEM_PROMPT =
 
 /** Tình huống học tập hiện tại lấy từ store */
 function currentSituation(): TutorSituation {
+  const guided = currentGuidedSnapshot();
   const s = useLabStore.getState();
   return {
     plugin: s.plugin,
@@ -85,7 +87,8 @@ function currentSituation(): TutorSituation {
     submitted: s.submitted,
     trials: s.trials,
     studentValue: s.studentValue,
-    conclusion: s.conclusion
+    conclusion: s.conclusion,
+    currentGuidedStep: guided.mode === 'guided' ? guided.step : null
   };
 }
 
@@ -299,7 +302,7 @@ export default function AiTutorDrawer() {
     if (!g.allowed) return { role: 'tutor', text: g.reply ?? '', source: 'guardrail', at: Date.now() };
     const sit = currentSituation();
     // Khóa đệm gắn với bước đang ở + số lần đo: cùng câu hỏi ở tình huống khác sẽ được trả lời lại cho đúng
-    const key = `${plugin.id}:${processStage(sit)}:${sit.stepIndex}:${sit.trials.length}:${hashString(normalizeVi(q.trim()))}`;
+    const key = `${plugin.id}:${processStage(sit)}:${sit.stepIndex}:${sit.trials.length}:${sit.currentGuidedStep ? `${sit.currentGuidedStep.order}.${sit.currentGuidedStep.hintsUsed}` : '-'}:${hashString(normalizeVi(q.trim()))}`;
     const tutorTurns = msgsRef.current.filter((m) => m.role === 'tutor').length;
     // Lưới an toàn: câu trả lời lộ đáp số → thay bằng gợi ý cục bộ (không bao giờ chứa đáp số) kèm ghi chú ngắn
     const hiddenReply = (): TutorMessage => ({ role: 'tutor', text: `${smartTutorReply(currentSituation(), q, tutorTurns)}\n\n${ANSWER_HIDDEN_NOTE}`, source: 'offline', at: Date.now() });

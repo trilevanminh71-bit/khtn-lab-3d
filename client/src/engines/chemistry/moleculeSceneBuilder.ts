@@ -54,6 +54,7 @@ export function buildMoleculeScene(): SceneHandle {
   root.add(makeBench(3.4, 2));
   const holder = new THREE.Group();
   holder.position.set(0, 1, 0);
+  holder.userData.glowFor = 'molecule'; // vùng chạm bên dưới vô hình → mô hình sáng thay
   root.add(holder);
   // Vùng chạm cố định (tồn tại suốt cảnh để raycaster luôn bắt được)
   const hit = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));

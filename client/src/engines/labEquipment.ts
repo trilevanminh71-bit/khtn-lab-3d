@@ -10,8 +10,9 @@
  *           số phân đoạn vừa phải (24–32) để máy yếu vẫn mượt.
  */
 import * as THREE from 'three';
+import { canvasText } from '../core/canvasI18n';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import {
+import { localizedTexture,
   RO_GLASS,
   RO_LIQUID,
   RO_PRINT,
@@ -586,16 +587,16 @@ export function makeTimerCase(w = 0.62, h = 0.3, d = 0.28): { group: THREE.Group
   const shell = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, 0.025), plastic('#e9ecef', 0.45));
   shell.castShadow = true;
   shell.receiveShadow = true;
-  const face = canvasTexture(`mc964:${w}:${h}`, 512, 256, (ctx) => {
+  const face = localizedTexture(`mc964:${w}:${h}`, 512, 256, (ctx) => {
     ctx.fillStyle = '#2d4f7c';
     ctx.fillRect(0, 0, 512, 256);
     ctx.fillStyle = '#e8eef6';
     ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
-    ctx.fillText('MC-964  ĐỒNG HỒ ĐO THỜI GIAN HIỆN SỐ', 14, 26);
+    ctx.fillText(`MC-964  ${canvasText('ĐỒNG HỒ ĐO THỜI GIAN HIỆN SỐ')}`, 14, 26, 484);
     ctx.font = '15px "Segoe UI", Arial, sans-serif';
     ctx.fillText('MODE', 388, 210);
     ctx.fillText('A   B   A+B   A↔B   T', 330, 140);
-    ctx.fillText('THANG ĐO  9,999 s  ·  99,99 s', 16, 242);
+    ctx.fillText(`${canvasText('THANG ĐO')}  9,999 s  ·  99,99 s`, 16, 242);
     ctx.fillText('RESET', 402, 70);
     ctx.fillStyle = '#0c1118';
     ctx.fillRect(12, 46, 296, 150);

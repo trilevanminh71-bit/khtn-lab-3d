@@ -25,6 +25,8 @@ export interface TutorSituation {
   trials: TrialRecord[];
   studentValue: string;
   conclusion: string;
+  /** Chế độ Hướng dẫn từng bước: bước nhỏ đang làm và số gợi ý đã xem (không kèm nội dung gợi ý) */
+  currentGuidedStep?: { title: string; order: number; total: number; hintsUsed: number } | null;
 }
 
 /** Ý định của câu hỏi — xác định bằng từ khóa (đã bỏ dấu) */
@@ -198,9 +200,15 @@ export function smartTutorReply(s: TutorSituation, question: string, turn: numbe
   const hint = kbHint(p);
   const parts: string[] = [];
   switch (intent) {
-    case 'next':
-      parts.push(nextAction(s), ask);
+    case 'next': {
+      const g = s.currentGuidedStep;
+      parts.push(
+        nextAction(s),
+        g ? `Trong thẻ Hướng dẫn, em đang ở bước ${g.order}/${g.total}: **${g.title}**.${g.hintsUsed < 3 ? ' Nếu còn vướng, em mở thêm "Gợi ý" ngay trên thẻ đó (không tốn lượt hỏi).' : ''}` : '',
+        ask
+      );
       break;
+    }
     case 'formula':
       parts.push(
         `${p.shortTitle} — đại lượng cần tìm: **${p.result.label}**${p.result.unit ? ` (đơn vị ${p.result.unit})` : ''}.`,
@@ -387,6 +395,7 @@ export function aiContext(s: TutorSituation, paramText: string): string {
     p.equation ? `Công thức: ${p.equation}. Cách tính: ${p.result.hint}` : `Cách tính: ${p.result.hint}`,
     `Quy trình 5 bước, học sinh đang ở bước ${Math.min(5, processStage(s))}/5.`,
     step ? `Thao tác đang làm (${s.stepIndex + 1}/${p.steps.length}): ${step.title} — ${step.instruction}` : 'Đã xong các thao tác.',
+    ...(s.currentGuidedStep ? [`Hướng dẫn từng bước: em đang ở bước ${s.currentGuidedStep.order}/${s.currentGuidedStep.total} "${s.currentGuidedStep.title}", đã xem ${s.currentGuidedStep.hintsUsed}/3 gợi ý của bước này.`] : []),
     `Thông số đang chọn: ${paramText}.`,
     `Bảo hộ còn thiếu: ${p.ppeRequired.filter((k) => !s.ppe[k]).map((k) => PPE_NAMES[k]).join(', ') || 'không'}.`,
     `Số liệu (${valid.length}/${p.minTrials} lần hợp lệ): ${last.join('; ') || 'chưa có'}.`,

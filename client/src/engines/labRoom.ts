@@ -20,7 +20,8 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { canvasTexture } from './labMaterials';
+import { canvasTexture, localizedTexture } from './labMaterials';
+import { canvasText } from '../core/canvasI18n';
 
 export const FLOOR_Y = -0.95;
 
@@ -190,12 +191,12 @@ function windowTexture(): THREE.CanvasTexture {
 
 /** Bảng tuần hoàn treo tường (ô màu theo nhóm, chữ kí hiệu nhỏ) */
 function periodicTexture(): THREE.CanvasTexture {
-  return canvasTexture('room:periodic', 512, 320, (ctx) => {
+  return localizedTexture('room:periodic', 512, 320, (ctx) => {
     ctx.fillStyle = '#fbfbf8';
     ctx.fillRect(0, 0, 512, 320);
     ctx.fillStyle = '#0f3d5e';
     ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
-    ctx.fillText('BẢNG TUẦN HOÀN CÁC NGUYÊN TỐ HÓA HỌC', 20, 30);
+    ctx.fillText(canvasText('BẢNG TUẦN HOÀN CÁC NGUYÊN TỐ HÓA HỌC'), 20, 30, 476);
     const colors = ['#fca5a5', '#fdba74', '#fde68a', '#86efac', '#93c5fd', '#c4b5fd', '#f9a8d4', '#a5f3fc'];
     const cw = 26;
     const ch = 30;
@@ -218,7 +219,7 @@ function periodicTexture(): THREE.CanvasTexture {
     ctx.fillRect(14, 286, 484, 22);
     ctx.fillStyle = '#334155';
     ctx.font = '13px Arial, sans-serif';
-    ctx.fillText('Kim loại kiềm · Kim loại chuyển tiếp · Phi kim · Halogen · Khí hiếm', 22, 302);
+    ctx.fillText(canvasText('Kim loại kiềm · Kim loại chuyển tiếp · Phi kim · Halogen · Khí hiếm'), 22, 302, 470);
   });
 }
 
@@ -318,7 +319,7 @@ function sinkTexture(): THREE.CanvasTexture {
 
 /** Biển an toàn: nền xanh lá, biểu tượng kính bảo hộ, chữ trắng "AN TOÀN LÀ TRÊN HẾT" */
 function safetySignTexture(): THREE.CanvasTexture {
-  return canvasTexture('room:safetySign', 512, 192, (ctx) => {
+  return localizedTexture('room:safetySign', 512, 192, (ctx) => {
     ctx.fillStyle = '#15803d';
     ctx.fillRect(0, 0, 512, 192);
     ctx.strokeStyle = '#ffffff';
@@ -351,9 +352,9 @@ function safetySignTexture(): THREE.CanvasTexture {
     ctx.fillStyle = '#ffffff';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 46px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-    ctx.fillText('AN TOÀN', 186, 70);
+    ctx.fillText(canvasText('AN TOÀN'), 186, 70, 310);
     ctx.font = 'bold 40px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-    ctx.fillText('LÀ TRÊN HẾT', 186, 124);
+    ctx.fillText(canvasText('LÀ TRÊN HẾT'), 186, 124, 310);
   });
 }
 

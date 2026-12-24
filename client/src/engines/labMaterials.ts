@@ -14,6 +14,7 @@
  * phải tạo mới cho từng dụng cụ (không dùng chung giữa các thẻ khác nhau), chỉ kết cấu và hình học mới dùng chung.
  */
 import * as THREE from 'three';
+import { canvasText, onCanvasLang } from '../core/canvasI18n';
 
 /* ------------------------------------------------------------------ */
 /* Thủy tinh & chất lỏng (shader Fresnel nhẹ)                          */
@@ -147,6 +148,22 @@ export function canvasTexture(key: string, w: number, h: number, draw: (ctx: Can
     tex.repeat.set(opts.repeat[0], opts.repeat[1]);
   }
   texCache.set(key, tex);
+  return tex;
+}
+
+/** Kết cấu dùng chung có chữ: vẽ lại ngay trên canvas cũ khi đổi ngôn ngữ (mỗi kết cấu đăng kí một lần) */
+const localized = new WeakSet<THREE.CanvasTexture>();
+export function localizedTexture(key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+  const tex = canvasTexture(key, w, h, draw);
+  if (!localized.has(tex)) {
+    localized.add(tex);
+    onCanvasLang(() => {
+      const canvas = tex.image as HTMLCanvasElement;
+      canvas.width = w; // xóa hình và trạng thái vẽ cũ
+      draw(canvas.getContext('2d') as CanvasRenderingContext2D);
+      tex.needsUpdate = true;
+    });
+  }
   return tex;
 }
 
@@ -351,7 +368,7 @@ function drawGhs(ctx: CanvasRenderingContext2D, kind: GhsKind, cx: number, cy: n
 /** Nhãn chai hóa chất tiếng Việt: công thức, tên IUPAC, nồng độ, kí hiệu GHS */
 export function bottleLabelTexture(formula: string, name: string, conc: string, ghs: GhsKind[], band = '#0f766e'): THREE.CanvasTexture {
   const key = `label:${formula}:${name}:${conc}:${ghs.join(',')}:${band}`;
-  return canvasTexture(key, 512, 256, (ctx) => {
+  return localizedTexture(key, 512, 256, (ctx) => {
     ctx.fillStyle = '#fbfaf6';
     ctx.fillRect(0, 0, 512, 256);
     ctx.fillStyle = band;
@@ -359,7 +376,7 @@ export function bottleLabelTexture(formula: string, name: string, conc: string, 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText('HÓA CHẤT THÍ NGHIỆM', 16, 20);
+    ctx.fillText(canvasText('HÓA CHẤT THÍ NGHIỆM'), 16, 20);
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 64px "Segoe UI", Arial, sans-serif';
     ctx.fillText(formula, 16, 92, 300);
@@ -368,7 +385,7 @@ export function bottleLabelTexture(formula: string, name: string, conc: string, 
     ctx.font = '24px "Segoe UI", Arial, sans-serif';
     ctx.fillStyle = '#334155';
     ctx.fillText(conc, 16, 186, 300);
-    ctx.fillText('Lưu ý: đọc nhãn trước khi dùng', 16, 222, 300);
+    ctx.fillText(canvasText('Lưu ý: đọc nhãn trước khi dùng'), 16, 222, 300);
     ghs.forEach((k, i) => drawGhs(ctx, k, 380 + (i % 2) * 74 - (ghs.length === 1 ? -36 : 0), 110 + Math.floor(i / 2) * 76 - (ghs.length <= 2 ? -20 : 0), 36));
     ctx.strokeStyle = 'rgba(15,23,42,0.25)';
     ctx.lineWidth = 3;

@@ -90,6 +90,22 @@ export function cellText(c: TableColumn, trial: TrialRecord, derived: Record<str
   return v.toLocaleString('vi-VN', { maximumFractionDigits: c.decimals });
 }
 
+/**
+ * Bố cục bảng trên màn hình (khung bên hẹp): số đo và cột tự tính đứng trước, rồi đến thông số có thay đổi;
+ * thông số giống nhau ở mọi lần đo được tách ra để ghi một lần phía trên bảng. Phiếu in không dùng hàm này.
+ */
+export function screenColumns(cols: TableColumn[], rows: TrialRecord[]): { shown: TableColumn[]; constant: TableColumn[] } {
+  const isConstant = (c: TableColumn): boolean => {
+    if (c.kind !== 'param' || !rows.length) return false;
+    const first = cellNumber(c, rows[0], {});
+    return Number.isFinite(first) && rows.every((t) => cellNumber(c, t, {}) === first);
+  };
+  const constant = cols.filter(isConstant);
+  const results = cols.filter((c) => c.kind !== 'param');
+  const varying = cols.filter((c) => c.kind === 'param' && !constant.includes(c));
+  return { shown: [...results, ...varying], constant };
+}
+
 /** Một lần đo VÍ DỤ (thông số ẩn lấy giữa khoảng, không phải của học sinh) để minh họa cách ghi bảng */
 export function exampleTrial(plugin: LabPluginDef, params: Record<string, number>): TrialRecord | null {
   try {

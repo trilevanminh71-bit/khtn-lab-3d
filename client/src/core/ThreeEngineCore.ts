@@ -774,10 +774,11 @@ export class ThreeEngineCore {
       root.traverse((o) => {
         const raw = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
         if (!raw) return;
-        // Thẻ gần nhất tính từ vật thể đi lên cha (giống cách raycaster xác định vật được bấm)
+        // Thẻ gần nhất tính từ vật thể đi lên cha (giống cách raycaster xác định vật được bấm);
+        // glowFor = phần nhìn thấy của một vùng chạm vô hình (mô hình phân tử, màng tế bào)
         let tagged: THREE.Object3D | null = o;
-        while (tagged && typeof tagged.userData.tag !== 'string') tagged = tagged.parent;
-        if (!tagged || tagged.userData.tag !== tag) return;
+        while (tagged && typeof tagged.userData.tag !== 'string' && typeof tagged.userData.glowFor !== 'string') tagged = tagged.parent;
+        if (!tagged || (tagged.userData.tag ?? tagged.userData.glowFor) !== tag) return;
         for (const m of Array.isArray(raw) ? raw : [raw]) if (m instanceof THREE.MeshStandardMaterial) current.add(m);
       });
     }

@@ -10,6 +10,8 @@
 import { useEffect, useState } from 'react';
 import { Bot, Check, ChevronRight, FileText, Minus, Play, ShieldCheck, SkipForward, TableProperties } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
+import { useGuidedStore } from '../store/useGuidedStore';
+import { useProcessPosition } from './GuidedCoach';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { PROCESS_STEPS, processInputOf, processStatus, type ProcessStepId } from '../utils/processSteps';
 
@@ -43,9 +45,14 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
   const st = useLabStore.getState;
   const plugin = s.plugin;
   const missing = plugin.ppeRequired.filter((k) => !s.ppe[k]);
-  const { states, current } = processStatus(processInputOf(s));
+  const status = processStatus(processInputOf(s));
+  // Ô "đang làm" luôn trùng với "Bước n/5" ở thẻ hướng dẫn (chỉ là cách hiển thị — trạng thái lưu và in phiếu không đổi)
+  const current = useProcessPosition();
+  const states = status.states.map((x, i) => (i === current && x === 'todo' ? 'current' : i !== current && x === 'current' ? 'todo' : x));
   const [focus, setFocus] = useState<number | null>(null);
   const [hintExpanded, setHintExpanded] = useState(false);
+  // Thẻ Hướng dẫn từng bước đã nói việc cần làm → thu gọn đoạn mô tả để không có hai lời chỉ dẫn cùng lúc
+  const guided = useGuidedStore((g) => g.rec.mode === 'guided');
   // Bước hiện tại đổi (làm xong / bỏ qua) → khung hướng dẫn theo bước mới
   useEffect(() => {
     setFocus(null);
@@ -169,7 +176,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
           actions: (
             <>
               {!s.preSubmitted && plugin.preQuiz.length > 0 && (
-                <button type="button" className={small} onClick={onPretest}>
+                <button type="button" className={small} onClick={onPretest} data-guide="pretest">
                   <Play size={12} aria-hidden="true" /> Làm bài kiểm tra
                 </button>
               )}
@@ -262,12 +269,12 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
   const b = info ? body(info.id) : null;
   return (
     <section className="rounded-lg border border-slate-700 bg-slate-950/40 p-1.5" aria-label="Quy trình thực hành 5 bước">
-      <ol className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5 md:gap-0.5 md:overflow-visible md:pb-0">
+      <ol className="flex items-center gap-1 md:gap-0.5">
         {PROCESS_STEPS.map((x, i) => (
-          <li key={x.id} className="flex shrink-0 items-center gap-0.5 md:min-w-0 md:flex-1">
+          <li key={x.id} className="flex min-w-0 flex-1 items-center gap-0.5">
             <button
               type="button"
-              className={`flex min-h-[44px] min-w-[66px] flex-col items-center justify-center rounded border px-1.5 text-[10px] leading-tight md:min-h-[38px] md:w-full md:min-w-0 md:px-0.5 ${STATE_STYLE[states[i]]} ${view === i && states[i] !== 'current' ? 'outline outline-2 outline-offset-1 outline-lab-400' : ''}`}
+              className={`flex min-h-[44px] w-full min-w-0 flex-col items-center justify-center rounded border px-0.5 text-[10px] leading-tight md:min-h-[38px] ${STATE_STYLE[states[i]]} ${view === i && states[i] !== 'current' ? 'outline outline-2 outline-offset-1 outline-lab-400' : ''}`}
               onClick={() => openStep(i)}
               title={`Bước ${i + 1}: ${x.title} (${STATE_TEXT[states[i]]})`}
               aria-current={states[i] === 'current' ? 'step' : undefined}
@@ -281,7 +288,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
                 {states[i] === 'skipped' ? 'Bỏ qua' : (<><span className="sm:hidden">{MOBILE_SHORT[x.id]}</span><span className="hidden sm:inline">{x.short}</span></>)}
               </span>
             </button>
-            {i < PROCESS_STEPS.length - 1 && <ChevronRight size={10} className="shrink-0 text-slate-600" aria-hidden="true" />}
+            {i < PROCESS_STEPS.length - 1 && <ChevronRight size={10} className="hidden shrink-0 text-slate-600 sm:block" aria-hidden="true" />}
           </li>
         ))}
       </ol>
@@ -296,14 +303,14 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
             </p>
             <button
               type="button"
-              className="shrink-0 text-[11px] font-medium text-lab-400 underline underline-offset-2 md:hidden"
+              className={`shrink-0 text-[11px] font-medium text-lab-400 underline underline-offset-2 ${guided ? '' : 'md:hidden'}`}
               onClick={() => setHintExpanded((v) => !v)}
               aria-expanded={hintExpanded}
             >
               {hintExpanded ? 'Ẩn' : 'Chi tiết'}
             </button>
           </div>
-          <p className={`text-slate-400 ${hintExpanded ? 'block' : 'hidden md:block'}`}>{b.hint}</p>
+          <p className={`text-slate-400 ${hintExpanded ? 'block' : guided ? 'hidden' : 'hidden md:block'}`}>{b.hint}</p>
           <div className="flex flex-wrap items-center gap-1">{b.actions}</div>
         </div>
       ) : (

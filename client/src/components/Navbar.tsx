@@ -102,11 +102,12 @@ export function Navbar() {
       ) : (
         <>
           <span className="min-w-0 flex-1 truncate text-xs font-semibold md:hidden">{lessonPicked ? plugin.shortTitle : SUBJECT_LABELS[subject]}</span>
+          {/* Điện thoại đang mở bài: chỉ giữ nút môn hiện tại để tên bài đủ chỗ (danh sách bài có tab đổi môn) */}
           <nav className="flex shrink-0 items-center justify-center gap-1 md:min-w-0 md:flex-1" aria-label="Chọn môn học" data-tour="subjects">
             {(Object.keys(SUBJECT_LABELS) as SubjectId[]).map((s) => {
               const Icon = SUBJECT_ICONS[s];
               return (
-                <button key={s} className={`btn min-h-[44px] min-w-[44px] gap-0 whitespace-nowrap px-2 py-0.5 text-sm md:gap-1.5 md:px-3 ${subject === s ? 'border-lab-400 bg-lab-700 text-white' : ''}`} onClick={() => st().openLessons(s)} aria-current={subject === s} aria-label={`Môn ${SUBJECT_LABELS[s]}`} title={`Danh sách bài ${SUBJECT_LABELS[s]}`}>
+                <button key={s} className={`btn min-h-[44px] min-w-[44px] gap-0 whitespace-nowrap px-2 py-0.5 text-sm md:gap-1.5 md:px-3 ${lessonPicked && subject !== s ? 'hidden sm:inline-flex' : ''} ${subject === s ? 'border-lab-400 bg-lab-700 text-white' : ''}`} onClick={() => st().openLessons(s)} aria-current={subject === s} aria-label={`Môn ${SUBJECT_LABELS[s]}`} title={`Danh sách bài ${SUBJECT_LABELS[s]}`}>
                   <Icon size={18} aria-hidden="true" /> <span className="hidden md:inline">{SUBJECT_LABELS[s]}</span>
                 </button>
               );

@@ -39,7 +39,7 @@ export function SceneDock() {
     );
   }
   return (
-    <div className="panel no-print absolute right-2 top-2 z-10 w-[min(250px,calc(100%-1rem))] space-y-1.5 p-2 shadow-xl" aria-label="Chỉnh nhanh thí nghiệm">
+    <div className="panel no-print absolute right-2 top-2 z-10 max-h-[calc(100%-5.5rem)] w-[min(250px,calc(100%-1rem))] space-y-1.5 overflow-y-auto p-2 shadow-xl" aria-label="Chỉnh nhanh thí nghiệm">
       <div className="flex items-center justify-between text-xs font-semibold text-slate-200">
         <span className="flex items-center gap-1">
           <SlidersHorizontal size={14} /> Kéo để chỉnh – xem dụng cụ đổi theo
@@ -52,7 +52,7 @@ export function SceneDock() {
         const value = params[p.key] ?? p.default;
         const lock = locked.includes(p.key);
         return (
-          <label key={p.key} className="block text-xs" title={p.description}>
+          <label key={p.key} className="block rounded text-xs" title={p.description} data-guide={`param-${p.key}`}>
             <span className="flex justify-between gap-2">
               <span className="truncate">
                 {p.label}

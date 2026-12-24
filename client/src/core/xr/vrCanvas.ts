@@ -7,6 +7,7 @@
  *  - VrTextSprite: nhãn chữ nổi (tên dụng cụ đang trỏ, thông báo) luôn quay về phía người xem.
  */
 import * as THREE from 'three';
+import { canvasText } from '../canvasI18n';
 import { FONT_BODY, PANEL_H, PANEL_W, PANEL_WIDTH_M, hitTest, layoutPanel, uvToPixel, type MeasureFn, type PanelElement, type VrActionId, type VrPanelState } from './vrPanelLayout';
 
 let fontsReady: Promise<void> | null = null;
@@ -83,10 +84,10 @@ export class VrPanel {
   update(state: VrPanelState): void {
     const now = performance.now();
     const fl = this.flash && this.flash.until > now ? this.flash.id : null;
-    const key = `${JSON.stringify(state)}|${this.hover ?? ''}|${fl ?? ''}|${this.fontsLoaded}`;
+    const key = `${canvasText('Thoát VR')}|${JSON.stringify(state)}|${this.hover ?? ''}|${fl ?? ''}|${this.fontsLoaded}`;
     if (key === this.key) return;
     this.key = key;
-    this.elements = layoutPanel(state, this.measure);
+    this.elements = layoutPanel(state, this.measure, canvasText);
     this.draw(fl);
   }
 
@@ -183,7 +184,7 @@ export class VrTextSprite {
     const font = `600 ${size}px ${FONT_BODY}`;
     ctx.font = font;
     const maxW = this.canvas.width - 48;
-    let shown = text;
+    let shown = canvasText(text);
     while (shown.length > 1 && ctx.measureText(shown).width > maxW) shown = shown.slice(0, -2) + '…';
     const w = Math.min(this.canvas.width, Math.ceil(ctx.measureText(shown).width) + 48);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);

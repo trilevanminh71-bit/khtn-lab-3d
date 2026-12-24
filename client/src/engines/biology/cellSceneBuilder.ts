@@ -119,6 +119,7 @@ export function buildMembraneScene(): SceneHandle {
   const Y = 0.95;
   const patch = new THREE.Group();
   patch.position.set(-0.45, Y, 0);
+  patch.userData.glowFor = 'membrane'; // vùng chạm hitPatch vô hình → màng sáng thay
   root.add(patch);
   // Lớp kép phospholipid: 2 lớp đầu ưa nước
   const cols = 18;

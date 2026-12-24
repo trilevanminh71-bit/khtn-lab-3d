@@ -227,7 +227,8 @@ void main() {
   // Mép tối dần (vignette) và đèn
   float vig = smoothstep(0.5, 0.36, r);
   col *= mix(0.25, 1.0, vig);
-  col *= mix(0.06, 1.0, uLight);
+  // Đèn tắt vẫn còn ánh sáng phòng: thị trường tối mờ nhưng nhìn thấy được (không thành đĩa đen như bị lỗi)
+  col *= mix(0.42, 1.0, uLight);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

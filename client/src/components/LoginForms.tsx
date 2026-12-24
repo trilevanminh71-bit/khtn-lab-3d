@@ -95,7 +95,7 @@ export function StudentForm() {
           className={`input ${touched.name && nameErr ? 'border-red-500' : ''}`}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+          onBlur={() => name && setTouched((t) => ({ ...t, name: true }))}
           placeholder="Nguyễn Văn An"
           autoComplete="name"
           maxLength={50}

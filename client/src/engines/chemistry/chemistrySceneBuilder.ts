@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import type { SceneOptions, SceneVisualState } from '../../types/lab';
 import { Anim, disposeObject, lerp, makeBench, makeBubbles, makeLabel, makeSnapMarker, setLabelText, tagObject, vis, type SceneHandle, type SnapPoint } from '../sceneKit';
+import { canvasText } from '../../core/canvasI18n';
 import {
   PourMotion,
   SoftPlace,
@@ -53,7 +54,7 @@ function bottleSpec(text: string): { formula: string; name: string; conc: string
 
 function labelledBottle(text: string, tag: string, title: string, x: number, z: number): ReagentBottle & { label: THREE.Sprite } {
   const sp = bottleSpec(text);
-  const b = makeReagentBottle(sp.formula, sp.name, sp.conc, sp.color, { scale: 1.15 });
+  const b = makeReagentBottle(sp.formula, canvasText(sp.name), canvasText(sp.conc), sp.color, { scale: 1.15 });
   const l = makeLabel(text, { size: 30 });
   l.position.set(0, 0.56, 0);
   b.group.add(l);

@@ -227,6 +227,10 @@ export function buildMicroscopeScene(options: SceneOptions): SceneHandle {
   const viewLabel = makeLabel('Thị trường kính hiển vi');
   viewLabel.position.set(0.75, 1.65, -0.3);
   root.add(viewLabel);
+  // Lời nhắc trên thị trường tối mờ khi chưa đủ điều kiện quan sát
+  const hint = makeLabel('Bật đèn để quan sát', { size: 34 });
+  hint.position.set(0.72, 0.95, -0.21);
+  root.add(hint);
   const readout = makeLabel('K = 40×', { size: 34 });
   readout.position.set(0.75, 0.3, -0.25);
   root.add(readout);
@@ -289,6 +293,8 @@ export function buildMicroscopeScene(options: SceneOptions): SceneHandle {
       slideSettle.tick(dt);
       viewMat.uniforms.uLight.value = snap.filled && lightOn ? 1 : snap.filled ? 0.35 : 0.08;
       marker.visible = !snap.filled;
+      hint.visible = !(snap.filled && lightOn);
+      setLabelText(hint, lightOn ? 'Đặt tiêu bản lên bàn kính' : 'Bật đèn để quan sát', { size: 34 });
     },
     setCustomTexture(tex: THREE.Texture | null) {
       viewMat.uniforms.uTex.value = tex;

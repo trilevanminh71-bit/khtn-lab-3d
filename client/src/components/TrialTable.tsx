@@ -1,5 +1,6 @@
 /**
  * components/TrialTable.tsx — Bảng số liệu dùng chung (HUD, phiếu báo cáo, phiếu thí nghiệm).
+ *  - Trên màn hình: số đo và cột tự tính đứng trước, thông số giữ nguyên gom một dòng; phiếu in giữ đủ cột.
  *  - Cột tham số, số đo, cột tự tính; tiêu đề tiếng Việt; ô không áp dụng hiện "—".
  *  - Tách nhiều bảng theo `plugin.tables` (ví dụ Bảng 6.1 / 6.2 của Bài 6).
  *  - Chưa có số liệu: một dòng VÍ DỤ màu xám để học sinh biết cách đọc bảng.
@@ -9,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { Flag, PencilLine, Plus, Trash2 } from 'lucide-react';
 import type { LabPluginDef, TrialRecord } from '../types/lab';
-import { buildColumns, cellText, columnTitle, derivedValues, exampleTrial, matchShowIf, trialIssue } from '../utils/trialTable';
+import { buildColumns, cellText, columnTitle, derivedValues, exampleTrial, matchShowIf, screenColumns, trialIssue } from '../utils/trialTable';
 import { parseViNumber } from '../services/appServices';
 import { useLabStore } from '../store/useLabStore';
 
@@ -30,12 +31,24 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
   const showStatus = !!plugin.validity || trials.some((t) => t.flagged || t.paramChanged);
   const sample = useMemo(() => (example && trials.length === 0 ? exampleTrial(plugin, example) : null), [plugin, example, trials.length]);
   const rows = sample ? [sample] : trials;
-  const cols = buildColumns(plugin, rows);
+  const allCols = buildColumns(plugin, rows);
+  // Trên màn hình: kết quả đứng trước, thông số giữ nguyên gom thành một dòng. Phiếu in giữ đủ cột theo thứ tự gốc.
+  const { shown: cols, constant } = print ? { shown: allCols, constant: [] } : screenColumns(allCols, rows);
   const cell = print ? 'border border-slate-400 p-1 text-center' : 'p-1';
   const tone = { param: '', measure: print ? '' : 'text-amber-200', derived: print ? 'bg-slate-100' : 'text-lab-400' } as const;
   return (
     <div>
       {title && <h3 className={`mb-1 text-sm font-semibold ${print ? '' : 'text-slate-200'}`}>{title}</h3>}
+      {constant.length > 0 && (
+        <p className="mb-1 flex flex-wrap gap-x-3 text-xs text-slate-400" data-testid="constant-params">
+          <span>Thông số giữ nguyên:</span>
+          {constant.map((c) => (
+            <span key={c.key}>
+              <span>{columnTitle(c)}</span> = <b className="font-mono text-slate-200">{cellText(c, rows[0], {})}</b>
+            </span>
+          ))}
+        </p>
+      )}
       <div className="overflow-x-auto">
         <table className={`w-full text-xs ${print ? 'border-collapse' : ''}`}>
           <thead>

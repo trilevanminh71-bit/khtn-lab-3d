@@ -130,12 +130,12 @@ const GAP = 14;
 const BTN_H = 84;
 
 /** Dựng bố cục bảng từ trạng thái. Mọi nút "tắt" vẫn được vẽ (mờ) nhưng hitTest bỏ qua. */
-export function layoutPanel(st: VrPanelState, measure: MeasureFn = approxMeasure): PanelElement[] {
+export function layoutPanel(st: VrPanelState, measure: MeasureFn = approxMeasure, tr: (s: string) => string = (s) => s): PanelElement[] {
   const out: PanelElement[] = [];
   const inner = PANEL_W - PAD * 2;
   let y = PAD;
   const text = (s: string, size: number, weight: number, font: string, color: string, maxLines: number, x = PAD, w = inner): number => {
-    const lines = wrapText(s, w, size, weight, font, measure, maxLines);
+    const lines = wrapText(tr(s), w, size, weight, font, measure, maxLines);
     const lh = Math.round(size * 1.3);
     out.push({ kind: 'text', x, y, w, h: lines.length * lh, lines, font, size, weight, color, align: 'left' });
     return lines.length * lh;
@@ -148,7 +148,7 @@ export function layoutPanel(st: VrPanelState, measure: MeasureFn = approxMeasure
       y,
       w,
       h: opts.h ?? BTN_H,
-      lines: wrapText(label, w - 24, size, 700, FONT_BODY, measure, 1),
+      lines: wrapText(tr(label), w - 24, size, 700, FONT_BODY, measure, 1),
       font: FONT_BODY,
       size,
       weight: 700,
@@ -163,7 +163,7 @@ export function layoutPanel(st: VrPanelState, measure: MeasureFn = approxMeasure
   };
   const section = (label: string): void => {
     y += 10;
-    y += text(label.toUpperCase(), 24, 700, FONT_BODY, '#5eead4', 1);
+    y += text(tr(label).toUpperCase(), 24, 700, FONT_BODY, '#5eead4', 1);
     y += 8;
   };
   const row = (n: number): number => (inner - GAP * (n - 1)) / n;
@@ -186,7 +186,7 @@ export function layoutPanel(st: VrPanelState, measure: MeasureFn = approxMeasure
   const wp = row(3);
   (['goggles', 'gloves', 'labelCheck'] as PpeItem[]).forEach((k, i) => {
     const need = st.ppeRequired.includes(k);
-    button(`${st.ppe[k] ? '✓ ' : ''}${PPE_SHORT[k]}${need && !st.ppe[k] ? ' *' : ''}`, PAD + i * (wp + GAP), wp, `ppe:${k}` as VrActionId, st.mode !== 'empty', { active: st.ppe[k] });
+    button(`${st.ppe[k] ? '✓ ' : ''}${tr(PPE_SHORT[k])}${need && !st.ppe[k] ? ' *' : ''}`, PAD + i * (wp + GAP), wp, `ppe:${k}` as VrActionId, st.mode !== 'empty', { active: st.ppe[k] });
   });
   y += BTN_H + GAP;
 
@@ -213,7 +213,7 @@ export function layoutPanel(st: VrPanelState, measure: MeasureFn = approxMeasure
       y,
       w: inner - 2 * (ws + GAP),
       h: BTN_H,
-      lines: wrapText(`${st.param.label}: ${st.param.valueText}${st.param.locked ? ' (đang khóa)' : ''}`, inner - 2 * (ws + GAP) - 24, 30, 600, FONT_BODY, measure, 2),
+      lines: wrapText(`${tr(st.param.label)}: ${tr(st.param.valueText)}${st.param.locked ? ` ${tr('(đang khóa)')}` : ''}`, inner - 2 * (ws + GAP) - 24, 30, 600, FONT_BODY, measure, 2),
       font: FONT_BODY,
       size: 30,
       weight: 600,
@@ -236,7 +236,7 @@ export function layoutPanel(st: VrPanelState, measure: MeasureFn = approxMeasure
     let used = 0;
     for (const l of st.note.lines) {
       if (used >= 5) break;
-      const lines = wrapText(l, inner, 27, 400, FONT_BODY, measure, 5 - used);
+      const lines = wrapText(tr(l), inner, 27, 400, FONT_BODY, measure, 5 - used);
       used += lines.length;
       y += text(l, 27, 400, FONT_BODY, '#e2e8f0', lines.length);
     }

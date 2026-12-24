@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import type { SceneVisualState } from '../types/lab';
 import { borosilicate, brushedTexture } from './labMaterials';
 import { makeLabRoom, toneRoom } from './labRoom';
+import { canvasText, onCanvasLang } from '../core/canvasI18n';
 
 /** Điểm gắn: vị trí đích để kéo dụng cụ vào */
 export interface SnapPoint {
@@ -112,8 +113,23 @@ function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: n
   ctx.closePath();
 }
 
-/** Nhãn chữ dạng sprite vẽ bằng canvas (hỗ trợ tiếng Việt, font hệ thống) */
-export function makeLabel(text: string, opts: { color?: string; bg?: string; size?: number } = {}): THREE.Sprite {
+type LabelOpts = { color?: string; bg?: string; size?: number };
+
+/** Nhãn đang còn dùng — vẽ lại khi đổi ngôn ngữ; tự rời danh sách khi vật liệu bị giải phóng */
+const liveLabels = new Set<THREE.Sprite>();
+
+function trackLabel(sprite: THREE.Sprite): void {
+  const m = sprite.material;
+  liveLabels.add(sprite);
+  const release = (): void => {
+    m.removeEventListener('dispose', release);
+    if (sprite.material === m) liveLabels.delete(sprite);
+  };
+  m.addEventListener('dispose', release);
+}
+
+/** Vẽ canvas chữ → vật liệu sprite + bề ngang (đơn vị canvas) */
+function paintLabel(text: string, opts: LabelOpts): { material: THREE.SpriteMaterial; width: number } {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   const S = 2; // vẽ gấp đôi cho chữ sắc nét trên màn hình mật độ cao
@@ -136,23 +152,48 @@ export function makeLabel(text: string, opts: { color?: string; bg?: string; siz
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }));
-  sprite.scale.set((w / 64) * 0.12, 0.12, 1);
+  return { material: new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }), width: w };
+}
+
+/** Nhãn chữ dạng sprite vẽ bằng canvas. `text` là tiếng Việt; chữ hiển thị theo ngôn ngữ đang chọn. */
+export function makeLabel(text: string, opts: LabelOpts = {}): THREE.Sprite {
+  const shown = canvasText(text);
+  const { material, width } = paintLabel(shown, opts);
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set((width / 64) * 0.12, 0.12, 1);
   sprite.renderOrder = 10;
   sprite.userData.labelText = text;
+  sprite.userData.shownText = shown;
+  sprite.userData.labelOpts = opts;
+  trackLabel(sprite);
   return sprite;
 }
+
+/** Thay hình của nhãn; factor = tỉ lệ thu nhỏ mà bộ dựng cảnh đã áp (giữ nguyên khi chỉ đổi ngôn ngữ) */
+function repaintLabel(sprite: THREE.Sprite, shown: string, opts: LabelOpts, factor: number): void {
+  const { material, width } = paintLabel(shown, opts);
+  const old = sprite.material;
+  sprite.material = material;
+  old.map?.dispose();
+  old.dispose();
+  sprite.scale.set((width / 64) * 0.12 * factor, 0.12 * factor, 1);
+  sprite.userData.shownText = shown;
+  sprite.userData.labelOpts = opts;
+  trackLabel(sprite);
+}
+
+onCanvasLang(() => {
+  for (const sprite of [...liveLabels]) {
+    const shown = canvasText(sprite.userData.labelText as string);
+    if (shown !== sprite.userData.shownText) repaintLabel(sprite, shown, sprite.userData.labelOpts as LabelOpts, sprite.scale.y / 0.12);
+  }
+});
 
 /** Cập nhật chữ của nhãn (vẽ lại canvas) */
 export function setLabelText(sprite: THREE.Sprite, text: string, opts: { color?: string; bg?: string; size?: number } = {}): void {
   if (sprite.userData.labelText === text) return;
-  const fresh = makeLabel(text, opts);
-  const oldMat = sprite.material as THREE.SpriteMaterial;
-  oldMat.map?.dispose();
-  oldMat.dispose();
-  sprite.material = fresh.material;
-  sprite.scale.copy(fresh.scale);
   sprite.userData.labelText = text;
+  repaintLabel(sprite, canvasText(text), opts, 1);
 }
 
 /** Màn hình hiển thị số (đồng hồ hiện số, đồng hồ đo điện) */

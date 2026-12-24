@@ -28,6 +28,8 @@ import { TrialTable } from './TrialTable';
 import { ChartGrid } from './DataChart';
 import { printElement } from '../utils/printSheet';
 import { processInputOf, processReportLines } from '../utils/processSteps';
+import { currentGuidedSnapshot } from '../store/useGuidedStore';
+import { guidedReportLine } from '../utils/guidedSteps';
 import { equipmentLinesFor } from '../data/equipmentNotes';
 import type { SubmissionRecord } from '../types/lab';
 
@@ -99,6 +101,7 @@ export default function LabReportModal() {
   const postSkipped = s.plugin.postQuiz.length > 0 && s.postSubmitted && s.postAnswers.every((a) => a < 0);
   // Trạng thái quy trình 5 bước in trung thực trên phiếu (Hoàn thành / Đã bỏ qua / điểm bài kiểm tra đầu giờ, bài kiểm tra cuối giờ)
   const processLines = processReportLines(processInputOf(s), { pre, post, postSkipped, validTrials: check.validCount });
+  const guided = currentGuidedSnapshot();
   // Câu trắc nghiệm sau thí nghiệm làm sai: in kèm đáp án đúng và lời giải thích để học sinh tự sửa
   const wrongPost = s.plugin.postQuiz.map((q, i) => ({ q, chosen: s.postAnswers[i] ?? -1 })).filter((x) => x.chosen !== x.q.correctIndex);
 
@@ -159,12 +162,14 @@ export default function LabReportModal() {
         const isNew = await addSubmission(rec);
         if (isNew) {
           await db.surveys.add({ pluginId: rec.pluginId, studentCode: rec.studentCode, ratings: likert, comment, createdAt: rec.createdAt });
-          await enqueueSync(rec);
+          // Bài xem thử (lớp DEMO) chỉ lưu trên máy, không đẩy vào cơ sở dữ liệu lớp học thật
+          if (rec.classCode !== 'DEMO') await enqueueSync(rec);
         }
         await audit('submit', `${uid} điểm ${rec.score}`);
         const n = await flushSyncQueue(currentApiUrl(), 4000);
         const saved = await db.submissions.where('uid').equals(uid).first();
         if (saved?.serverRejected?.length) s.toast('warning', `Máy chủ lớp không nhận bài: ${saved.serverRejected.join(' ')}`);
+        else if (rec.classCode === 'DEMO') s.toast('info', 'Bài xem thử đã lưu trên máy, không gửi lên máy chủ lớp.');
         else s.toast(n > 0 ? 'success' : 'info', n > 0 ? 'Đã gửi bài về máy chủ lớp.' : 'Chưa kết nối máy chủ — bài đã lưu trên máy, hãy đưa mã QR cho thầy cô quét.');
       } catch {
         s.toast('warning', 'Không lưu được vào bộ nhớ trình duyệt (chế độ ẩn danh?). Hãy đưa mã QR cho thầy cô quét.');
@@ -257,6 +262,10 @@ export default function LabReportModal() {
                   <td className="border border-slate-400 p-1">{l.value}</td>
                 </tr>
               ))}
+              <tr>
+                <td className="w-40 border border-slate-400 p-1 font-semibold">Chế độ làm bài</td>
+                <td className="border border-slate-400 p-1" data-testid="guided-report-line">{guidedReportLine(guided.mode, guided.totalHints)}</td>
+              </tr>
             </tbody>
           </table>
         </section>

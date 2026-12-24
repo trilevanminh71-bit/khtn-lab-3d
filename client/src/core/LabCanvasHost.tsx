@@ -2,7 +2,7 @@
  * core/LabCanvasHost.tsx — Component React gắn ThreeEngineCore vào DOM và đồng bộ với Zustand store:
  *  - Đổi bài → dựng lại cảnh (giải phóng cảnh cũ), áp tài nguyên tùy biến.
  *  - Đổi trạng thái mô phỏng (visual/visualNonce) → handle.update.
- *  - Bước hiện tại → làm nổi bật dụng cụ cần thao tác.
+ *  - Chế độ Hướng dẫn: làm nổi bật dụng cụ của bước hiện tại (useGuidedStore.target); Tự thực hành → không nổi bật.
  *  - Split-Screen, chất lượng đồ họa (trần = "Chất lượng 3D" trong Cài đặt, Tự động → dò theo máy), Debug, Về góc nhìn chuẩn.
  *  - Chạm/kéo thả trong 3D → store.triggerInteraction → thông báo kết quả.
  *  - Khung hình theo tỉ lệ màn hình (core/aspectFraming.ts): khung hẹp hơn tỉ lệ thiết kế của cảnh → lùi camera "nhà" ra xa
@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ThreeEngineCore } from './ThreeEngineCore';
 import { useLabStore } from '../store/useLabStore';
+import { useGuidedStore } from '../store/useGuidedStore';
 import { applyAssetOverrides, buildEmptyBenchScene, buildSceneForPlugin, designAspectOf } from '../engines/sceneFactory';
 import { toneBench, type SceneHandle } from '../engines/sceneKit';
 import { DEFAULT_DESIGN_ASPECT, framingFactor, pulledBackPosition } from './aspectFraming';
@@ -120,6 +121,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
           // Dụng cụ chỉ để xem chú thích (không thuộc bước nào): không báo "chưa tới dụng cụ này"
           if (note && tag !== 'reset' && !s0.plugin.steps.some((x) => x.trigger === tag)) return;
           const r = useLabStore.getState().triggerInteraction(tag);
+          useGuidedStore.getState().noteAttempt(r.ok);
           useLabStore.getState().toast(r.ok ? 'success' : 'warning', r.message);
         },
         onFreeMove: (tag, x, y, z) => {
@@ -130,6 +132,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
         },
         onSnap: (snapId) => {
           const r = useLabStore.getState().triggerInteraction(snapId);
+          useGuidedStore.getState().noteAttempt(r.ok);
           useLabStore.getState().toast(r.ok ? 'success' : 'warning', r.message);
         },
         onSlide: (param, value) => {
@@ -354,15 +357,10 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     if (cameraView.nonce > 0) engineRef.current?.setView(cameraView.kind, cameraView.tag);
   }, [cameraView]);
 
-  // Làm nổi bật dụng cụ của bước hiện tại; nếu bước "snap" được hoàn thành bằng nút, gắn vật tự động
+  // Bước "snap" được hoàn thành bằng nút → gắn vật tự động; bước "click" → cho cảnh phản ứng
   useEffect(() => {
     const engine = engineRef.current;
-    if (!engine) return;
-    if (sandboxOn) {
-      engine.setHighlightTag(null);
-      return;
-    }
-    const step = plugin.steps.find((s) => !completed.includes(s.id));
+    if (!engine || sandboxOn) return;
     const snapIds = new Set(engine.getMainHandle()?.snapPoints.map((s) => s.id) ?? []);
     for (const s of plugin.steps) {
       if (!completed.includes(s.id) || !s.trigger) continue;
@@ -372,13 +370,17 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
         engine.getMainHandle()?.react?.(s.trigger);
       }
     }
-    if (!step?.trigger) {
-      engine.setHighlightTag(null);
-      return;
-    }
-    const sp = engine.getMainHandle()?.snapPoints.find((s) => s.id === step.trigger);
-    engine.setHighlightTag(sp ? sp.accepts : step.trigger);
   }, [completed, plugin, sandboxOn]);
+
+  // Làm nổi bật dụng cụ của bước hướng dẫn hiện tại (điểm gắn → vật cần kéo vào); không có ở chế độ Tự thực hành
+  const guideTarget = useGuidedStore((s) => s.target);
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const tag = !sandboxOn && lessonPicked && guideTarget?.startsWith('scene:') ? guideTarget.slice('scene:'.length) : null;
+    const sp = engine.getMainHandle()?.snapPoints.find((s) => s.id === tag);
+    engine.setHighlightTag(sp ? sp.accepts : tag);
+  }, [guideTarget, plugin, sceneNonce, sandboxOn, lessonPicked]);
 
   return (
     <div className="relative h-full w-full touch-none select-none">

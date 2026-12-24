@@ -11,6 +11,12 @@ const STORAGE_KEY = 'atomix_lang';
 
 function readInitial(): Lang {
   try {
+    // Đường link ?lang=en (gửi cho giám khảo, đối tác nước ngoài) mở thẳng tiếng Anh và ghi nhớ
+    const fromUrl = new URLSearchParams(window.location.search).get('lang');
+    if (fromUrl === 'en' || fromUrl === 'vi') {
+      localStorage.setItem(STORAGE_KEY, fromUrl);
+      return fromUrl;
+    }
     return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'vi';
   } catch {
     return 'vi';

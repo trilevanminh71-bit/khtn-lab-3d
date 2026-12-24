@@ -27,7 +27,7 @@ export function LangToggle({ className = '' }: { className?: string }) {
           <button
             key={o.value}
             type="button"
-            className={`min-h-[40px] min-w-[48px] rounded-full border-2 px-2.5 text-sm font-bold transition-colors ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-600 bg-transparent text-emerald-600 hover:bg-emerald-600/15'}`}
+            className={`${on ? 'hidden sm:block' : ''} min-h-[40px] min-w-[48px] rounded-full border-2 px-2.5 text-sm font-bold transition-colors ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-600 bg-transparent text-emerald-600 hover:bg-emerald-600/15'}`}
             onClick={() => setLang(o.value)}
             aria-pressed={on}
             title={o.title}

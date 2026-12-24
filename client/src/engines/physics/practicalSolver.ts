@@ -312,6 +312,8 @@ export const momentumSolver: LabSolver = {
     const keep = 1 - h(ctx, 'loss', 0.01);
     const [u1, u2] = collide(type, m1, m2, v1, v2).map((v) => v * keep);
     const n = (): number => 0.003 * gaussian(ctx.rng);
+    // Xe 1 không nhanh hơn xe 2 thì không đuổi kịp: không có va chạm, không có số liệu
+    if (v2 >= v1) return { values: { t1: 0, t2: 0 }, visual: { ...collisionVisual(ctx), progress: 0, animMs: 0, u1: 0, u2: 0, readout: '0.000' } };
     const values: Record<string, number> = { t1: flagTime(v1, n()), t2: flagTime(v2, n()) };
     if (type === 0) values.tp = flagTime(u1, n());
     else {

@@ -36,7 +36,7 @@ export const photogateSpeedPlugin: LabPluginDef = {
     { key: 'd', label: 'Đường kính viên bi d', unit: 'cm', min: 1, max: 3, step: 0.1, default: 2 },
     { key: 'angle', label: 'Góc nghiêng của máng', unit: '°', min: 3, max: 15, step: 1, default: 6 }
   ],
-  hidden: [{ key: 'k', label: 'Hệ số gia tốc lăn', unit: '', min: 0.68, max: 0.735, decimals: 3 }],
+  hidden: [{ key: 'k', label: 'Hệ số gia tốc lăn', unit: '', min: 0.68, max: 0.714, decimals: 3 }],
   measurements: [
     { key: 's', label: 'Quãng đường s', unit: 'cm', decimals: 1, showIf: { key: 'mode', in: [0] } },
     { key: 't', label: 'Thời gian t', unit: 's', decimals: 3 }

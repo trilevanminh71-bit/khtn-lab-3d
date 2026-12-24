@@ -67,7 +67,7 @@ export const covalentSolver: LabSolver = {
   description: 'Phân loại liên kết theo |Δχ| = |χA − χB| (độ âm điện Pauling).',
   measure(ctx) {
     const m = at(MOLECULES, p(ctx, 'mol'));
-    return { values: { chiA: m.chiA, chiB: m.chiB, sigma: m.sigma, pi: m.pi, cls: moleculeClass(m), polar: m.polar ? 1 : 0 }, visual: { mol: m.formula, mode: 'bond', readout: `${m.formula}: ${m.bond}`, animMs: 800 } };
+    return { values: { chiA: m.chiA, chiB: m.chiB, sigma: m.sigma, pi: m.pi, cls: moleculeClass(m), polar: m.sigma === 0 ? 2 : m.polar ? 1 : 0 }, visual: { mol: m.formula, mode: 'bond', readout: `${m.formula}: ${m.bond}`, animMs: 800 } };
   },
   preview(ctx) {
     const m = at(MOLECULES, p(ctx, 'mol'));
@@ -208,7 +208,8 @@ export function initialRate(q: Record<string, number>, k: number, gamma: number)
     case 1:
       return 0.15 * k * q.C * kT * (CAT_FACTOR[Math.round(q.cat)] ?? 1);
     default:
-      return 0.02 * k * q.P ** 3 * kT;
+      // 2NO + O₂ là ngoại lệ: tốc độ không tăng (thậm chí giảm nhẹ) khi tăng nhiệt độ
+      return 0.02 * k * q.P ** 3;
   }
 }
 /** Độ giảm nồng độ (mol/L) trong Δt, không vượt quá 90% lượng ban đầu */
@@ -242,7 +243,7 @@ export const rateFactorsSolver: LabSolver = {
       ['Chất xúc tác (MnO₂, catalase) làm giảm năng lượng hoạt hóa, không bị tiêu hao.', 'Nồng độ H₂O₂ và nhiệt độ tăng → tốc độ tăng.'],
       ['Tăng áp suất chất khí = tăng nồng độ các chất khí → tốc độ tăng; với v = k·[NO]²[O₂], p tăng 2 lần thì v tăng 2³ = 8 lần.', 'Áp suất không ảnh hưởng đáng kể khi phản ứng không có chất khí tham gia.']
     ][sys] ?? [];
-    return [{ title: name, tone: 'info', lines: [...lines, 'Tăng 10 °C, tốc độ thường tăng 2–4 lần (hệ số Van’t Hoff γ).', 'Chỉ thay đổi MỘT yếu tố mỗi lần để so sánh đúng.'] }];
+    return [{ title: name, tone: 'info', lines: [...lines, sys === 2 ? '2NO + O₂ là ngoại lệ: tăng nhiệt độ không làm phản ứng nhanh hơn (tốc độ còn giảm nhẹ).' : 'Tăng 10 °C, tốc độ thường tăng 2–4 lần (hệ số Van’t Hoff γ).', 'Chỉ thay đổi MỘT yếu tố mỗi lần để so sánh đúng.'] }];
   }
 };
 function rateVisual(ctx: SolveContext): Record<string, number | string> {

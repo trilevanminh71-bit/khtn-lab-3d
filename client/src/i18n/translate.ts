@@ -17,6 +17,8 @@ interface Pattern {
   order: number[];
   /** Số kí tự cố định (không tính khoảng trắng) — mẫu dài hơn được thử trước, mẫu quá ngắn bị loại. */
   literal: number;
+  /** Đoạn cố định dài nhất — câu không chứa đoạn này thì khỏi chạy regex (nhanh hơn nhiều khi từ điển lớn). */
+  anchor: string;
 }
 
 const normalize = (s: string): string => s.replace(/\s+/g, ' ').trim();
@@ -33,6 +35,7 @@ for (const [vi, en] of Object.entries(EN_DICTIONARY)) {
   let src = '^';
   let literal = 0;
   const order: number[] = [];
+  let anchor = '';
   for (const part of vi.split(/(\{\d+\})/)) {
     const m = /^\{(\d+)\}$/.exec(part);
     if (m) {
@@ -40,12 +43,13 @@ for (const [vi, en] of Object.entries(EN_DICTIONARY)) {
       order.push(Number(m[1]));
     } else {
       src += escapeRe(part);
+      if (part.length > anchor.length) anchor = part;
       literal += part.replace(/\s/g, '').length;
     }
   }
   // Mẫu gần như chỉ toàn chỗ trống ("{0} {1}") sẽ khớp nhầm mọi câu → bỏ
   if (literal < 2) continue;
-  patterns.push({ re: new RegExp(`${src}$`, 's'), en, order, literal });
+  patterns.push({ re: new RegExp(`${src}$`, 's'), en, order, literal, anchor });
 }
 patterns.sort((a, b) => b.literal - a.literal);
 
@@ -58,7 +62,14 @@ function translateCore(text: string, depth: number): string | null {
   const hit = exact.get(text);
   if (hit !== undefined) return hit;
   if (depth > 2) return null;
+  // "Thời gian t (s)", "Bước 5/5 (chưa tới)": dịch riêng phần tên và phần trong ngoặc
+  const paren = /^(.+?) \(([^()]+)\)$/.exec(text);
+  if (paren) {
+    const head = exact.get(paren[1]);
+    if (head !== undefined) return `${head} (${exact.get(paren[2]) ?? paren[2]})`;
+  }
   for (const p of patterns) {
+    if (!text.includes(p.anchor)) continue;
     const m = p.re.exec(text);
     if (!m) continue;
     const values: string[] = [];

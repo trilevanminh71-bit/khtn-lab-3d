@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Atom, CheckCircle2, ChevronRight, FlaskConical, ListChecks, Microscope, Search, X } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { SUBJECT_COLORS, SUBJECT_LABELS } from '../config/appConfig';
-import { listDrafts, listSubmissionsOf } from '../offline/db';
+import { listDrafts, listSubmissionsOf, loadDraft } from '../offline/db';
 import { completedLessonIds } from '../utils/completedLessons';
 import { accountIdOf } from '../utils/accountKey';
 import { loadLatestProcess } from '../utils/processSteps';
@@ -70,10 +70,17 @@ export function LessonPicker() {
   }, [plugins, account]);
 
   const choose = (id: string): void => {
-    const go = (): void => {
-      if (id !== st().plugin.id || !st().lessonPicked) st().loadPlugin(id);
+    const open = async (): Promise<void> => {
+      if (id !== st().plugin.id || !st().lessonPicked) {
+        // Bài còn nháp → mở tiếp nháp (mở mới sẽ bị tự lưu ghi đè, mất số liệu). Muốn làm lại thì bấm "Làm lại từ đầu".
+        const d = await loadDraft(account, id).catch(() => undefined);
+        const p = plugins.find((x) => x.id === id);
+        if (d && p && (d.pluginVersion ?? 1) === p.version && (d.trials.length > 0 || d.completedSteps.length > 0)) st().resumeDraft(d);
+        else st().loadPlugin(id);
+      }
       st().closeModal();
     };
+    const go = (): void => void open();
     if (currentId && id !== currentId && hasUnsavedWork()) {
       // Lưu nháp NGAY để câu "đã được lưu nháp" là thật (không phụ thuộc chu kì tự lưu 5 giây); loadPlugin lưu lần nữa lúc chuyển
       void st().flushDraft();

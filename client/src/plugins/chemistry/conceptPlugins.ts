@@ -36,7 +36,7 @@ export const covalentBondPlugin: LabPluginDef = {
     { key: 'sigma', label: 'Số liên kết σ', unit: '', decimals: 0 },
     { key: 'pi', label: 'Số liên kết π', unit: '', decimals: 0 },
     { key: 'cls', label: 'Loại liên kết theo |Δχ|', unit: '', decimals: 0, valueLabels: { '1': 'CHT không phân cực', '2': 'CHT phân cực', '3': 'Ion (|Δχ| ≥ 1,7)', '4': 'CHT phân cực mạnh (ngoại lệ)' } },
-    { key: 'polar', label: 'Phân tử', unit: '', decimals: 0, valueLabels: { '0': 'không phân cực', '1': 'phân cực' } }
+    { key: 'polar', label: 'Phân tử', unit: '', decimals: 0, valueLabels: { '0': 'không phân cực', '1': 'phân cực', '2': 'hợp chất ion (không phải phân tử)' } }
   ],
   derived: [{ key: 'dchi', label: '|Δχ|', unit: '', decimals: 2, expr: 'abs(chiA - chiB)' }],
   charts: [

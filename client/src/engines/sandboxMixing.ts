@@ -94,8 +94,8 @@ const H2O2_M = 0.88;
 const ACID_M = 1;
 /** Nồng độ NaOH, HCl, NaCl, AgNO₃ (mol/L) */
 const DILUTE_M = 0.1;
-/** mL khí O₂ (25 °C, 24,5 L/mol) ứng với 1 mol */
-const ML_PER_MOL = 24500;
+/** mL khí O₂ (25 °C, 24,79 L/mol) ứng với 1 mol */
+const ML_PER_MOL = 24790;
 
 const key = (sp: MixSpecies): string => `x_${sp}`;
 export const amount = (s: SbState, sp: MixSpecies): number => s[key(sp)] ?? 0;
@@ -166,13 +166,17 @@ export function reactNow(s: SbState): number {
   if (amount(s, 'phenol') > 0.05 && amount(s, 'naoh') > 0.05) fired |= 128;
   // Ion bạc gặp ion chloride → AgCl kết tủa trắng
   const ag = amount(s, 'agno3') * DILUTE_M * 1e-3;
-  const cl = (amount(s, 'nacl') + amount(s, 'hcl')) * DILUTE_M * 1e-3;
+  const clFree = (amount(s, 'nacl') + amount(s, 'hcl')) * DILUTE_M * 1e-3;
+  const cl = clFree + amount(s, 'bacl2') * DILUTE_M * 2e-3; // BaCl₂ cho 2 mol Cl⁻
   const m = Math.min(ag, cl);
   if (m > 1e-9) {
     setAmt(s, 'agno3', amount(s, 'agno3') - (m / DILUTE_M) * 1e3);
     const fromNacl = Math.min(m, amount(s, 'nacl') * DILUTE_M * 1e-3);
     setAmt(s, 'nacl', amount(s, 'nacl') - (fromNacl / DILUTE_M) * 1e3);
-    setAmt(s, 'hcl', amount(s, 'hcl') - ((m - fromNacl) / DILUTE_M) * 1e3);
+    const fromHclAg = Math.min(m - fromNacl, amount(s, 'hcl') * DILUTE_M * 1e-3);
+    setAmt(s, 'hcl', amount(s, 'hcl') - (fromHclAg / DILUTE_M) * 1e3);
+    const fromBa = m - fromNacl - fromHclAg;
+    if (fromBa > 1e-12) setAmt(s, 'bacl2', amount(s, 'bacl2') - (fromBa / 2 / DILUTE_M) * 1e3);
     s.agcl = (s.agcl ?? 0) + m * 1e3;
     fired |= 256;
   }

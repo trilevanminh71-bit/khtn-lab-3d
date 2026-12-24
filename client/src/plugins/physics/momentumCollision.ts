@@ -57,6 +57,7 @@ export const momentumCollisionPlugin: LabPluginDef = {
     { id: 'delta', title: 'Sai lệch δ theo lần đo', kind: 'bar', x: 'index', y: 'delta', xLabel: 'Lần đo', yLabel: 'δ (%)', refLine: { value: 5, label: 'ngưỡng 5%' } }
   ],
   minTrials: 4,
+  validity: { nonZero: ['t1'], notReadyMessage: 'Hai xe không va chạm. Hãy giảm mức đẩy xe 2 rồi đo lại.' },
   result: { key: 'p', label: 'Tổng động lượng của hệ TRƯỚC va chạm (theo lần đo cuối)', unit: 'kg·m/s', tolerancePercent: 5, decimals: 4, hint: 'v = 0,1/t cho từng xe rồi p = m₁v₁ + m₂v₂ (m đổi sang kg).' },
   steps: [
     { id: 's1', title: 'Bật bơm đệm khí', instruction: 'Chạm vào bơm nén khí để nâng xe.', action: 'click', trigger: 'pump' },

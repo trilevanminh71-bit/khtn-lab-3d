@@ -23,9 +23,15 @@ let lang: Lang = 'vi';
 let translateToEnglish: (s: string) => string = (s) => s;
 let loaded: Promise<void> | null = null;
 const loadTranslator = (): Promise<void> =>
-  (loaded ??= import('./translate').then((m) => {
-    translateToEnglish = m.translateToEnglish;
-  }));
+  (loaded ??= import('./translate').then(
+    (m) => {
+      translateToEnglish = m.translateToEnglish;
+    },
+    (e: unknown) => {
+      loaded = null; // cho phép thử tải lại ở lần bấm sau
+      throw e;
+    }
+  ));
 let observer: MutationObserver | null = null;
 
 function skipped(el: Element | null): boolean {

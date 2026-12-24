@@ -166,7 +166,8 @@ export const titrationSolver: LabSolver = {
     const reading = quantizeBurette(added + 0.02 * gaussian(ctx.rng));
     // Thiếu acid (< 2 mL) mà đã chuẩn độ: MnO₄⁻ bị khử thành MnO₂ nâu, không có điểm cuối hồng bền → lần đo KHÔNG hợp lệ (endpoint = 0)
     const noAcid = p(ctx, 'acid', 5) < 2 && added > 0.5;
-    const pink = !noAcid && added >= eq - 0.02 ? 1 : 0;
+    // Quá điểm cuối (tím đậm) cũng không tính: chỉ nhận trong khoảng hồng nhạt quanh điểm tương đương
+    const pink = !noAcid && added >= eq - 0.02 && added <= eq + 0.1 ? 1 : 0;
     return {
       values: { Vread: reading, endpoint: pink },
       visual: { addedMl: added, burettePercent: 1 - added / 25, flaskColor: titrationColor(added, eq, p(ctx, 'acid', 5)), readout: `${reading.toFixed(2)} mL`, animMs: 800, drip: true }

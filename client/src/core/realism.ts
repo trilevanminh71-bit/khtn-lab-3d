@@ -4,10 +4,11 @@
  * Hai chế độ đồ họa (Cài đặt → Đồ họa) ánh xạ lên mức chất lượng 0 | 1 | 2 của lõi 3D:
  *  - Mức 0 "Nhẹ (máy yếu)": phòng rút gọn, kính Fresnel rẻ, bản đồ môi trường gradient nhỏ (128×64) thay cho phòng ảo
  *    để kim loại không đen sì; không bóng đổ, không hậu kì.
- *  - Mức 1 (bước lùi bên trong Chân thực khi máy hơi chậm): đủ phòng, phản chiếu RoomEnvironment, chưa hậu kì.
+ *  - Mức 1 (bước lùi bên trong Chân thực khi máy hơi chậm): đủ phòng, phản chiếu RoomEnvironment, bóng đổ mềm, chưa hậu kì.
  *  - Mức 2 "Chân thực (đồ họa cao)": chất lỏng truyền sáng thật (transmission + thickness + attenuation — định luật
- *    Beer–Lambert: lớp dày ngả màu đậm hơn), bóng đổ mềm 2048², phơi sáng ACES; hậu kì GTAO (che khuất môi trường),
- *    bloom nhẹ cho đèn/LED, khử răng cưa SMAA — phần hậu kì nạp lười bằng import() chỉ khi dùng chế độ này.
+ *    Beer–Lambert: lớp dày ngả màu đậm hơn), bóng đổ mềm 2048²; hậu kì GTAO (che khuất môi trường),
+ *    bloom nhẹ cho đèn/LED/cửa sổ, chỉnh màu + tối góc, khử răng cưa SMAA — phần hậu kì nạp lười bằng import().
+ *  - Mọi mức: tone mapping AgX (vùng sáng không bệt), bộ đèn cân lại có khối (tuneLights), sương xa dịu.
  *
  * Đầu vào : renderer, scene (đã gắn gốc cảnh), mức chất lượng.  Đầu ra: cấu hình renderer/scene/vật liệu tương ứng.
  */
@@ -85,6 +86,45 @@ function syncLiquid(m: THREE.MeshPhysicalMaterial): void {
   m.attenuationDistance = 0.22;
 }
 
+/** Độ phơi sáng theo mức 0 | 1 | 2 (AgX tối hơn ACES một chút → bù phơi sáng; mức 0 không có phòng ảo phản chiếu nên bù nhiều hơn) */
+const EXPOSURE: readonly number[] = [1.3, 1.22, 1.15];
+
+/**
+ * Cân lại bộ đèn của lõi 3D (bán cầu + đèn viền + đèn chính) cho có khối, có tương phản:
+ *  - Đèn chính (mặt trời ấm) mạnh hơn và đổ bóng từ mức 1 → mặt sáng / mặt tối rõ, dụng cụ có bóng dưới chân.
+ *  - Đèn bán cầu (ánh sáng trời phủ đều) giảm khi đã có phòng ảo PMREM — trước đây nó làm cảnh phẳng, bệt như sương.
+ *  - Đèn viền sau lạnh hơi mạnh hơn → tách mép kim loại / thủy tinh khỏi tường sáng.
+ * Cường độ gốc lưu trong userData.baseIntensity để gọi lại nhiều lần (đổi mức) không cộng dồn.
+ */
+function tuneLights(scene: THREE.Scene, lv: number): void {
+  const hasEnv = scene.environment !== null && !isCheapEnv(scene);
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Light)) return;
+    const ud = o.userData as { baseIntensity?: number };
+    if (ud.baseIntensity === undefined) ud.baseIntensity = o.intensity;
+    const base = ud.baseIntensity;
+    if (o instanceof THREE.HemisphereLight) o.intensity = base * (hasEnv ? 0.62 : 0.95);
+    else if (o instanceof THREE.DirectionalLight) {
+      const isKey = base >= 1;
+      if (isKey) {
+        o.intensity = base * (lv === 0 ? 1.35 : 1.55);
+        o.castShadow = lv >= 1;
+      } else o.intensity = base * 1.15;
+    }
+  });
+  // Sương xa dịu hơn: chỉ làm mờ phần phòng phía xa, không phủ trắng vùng làm việc
+  if (scene.fog instanceof THREE.Fog) {
+    scene.fog.near = 9;
+    scene.fog.far = 30;
+  }
+}
+
+/** Cảnh đang dùng bầu trời gradient rẻ (mức Nhẹ) thay cho phòng ảo PMREM? */
+function isCheapEnv(scene: THREE.Scene): boolean {
+  const env = scene.environment;
+  return env instanceof THREE.CanvasTexture;
+}
+
 /**
  * Áp cấu hình chân thực cho một cảnh theo mức chất lượng. Gọi khi dựng cảnh (makeView) và khi đổi mức (setQuality).
  */
@@ -92,8 +132,12 @@ export function applyRealism(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   const lv = Math.max(0, Math.min(2, Math.round(level)));
   levelOf.set(renderer, lv);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = lv === 2 ? 1.0 : 1.05;
+  // AgX: giữ chi tiết vùng sáng (mặt bàn, tường trắng) không bị bệt như ACES, màu kim loại/chất lỏng trung thực hơn
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = EXPOSURE[lv];
+  // Bóng đổ từ mức 1 (máy tầm trung vẫn gánh được 1 bản đồ bóng) — dụng cụ "đứng" trên bàn thay vì lơ lửng
+  renderer.shadowMap.enabled = lv >= 1;
+  tuneLights(scene, lv);
   // PCF thường + shadow.radius = lọc mềm có điều khiển (PCFSoft của three bỏ qua radius → bóng thanh mảnh bị răng cưa)
   if (renderer.shadowMap.type !== THREE.PCFShadowMap) {
     renderer.shadowMap.type = THREE.PCFShadowMap;

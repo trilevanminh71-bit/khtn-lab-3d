@@ -2,7 +2,8 @@
  * core/realismPost.ts — Hậu kì của chế độ "Chân thực (đồ họa cao)" (nạp lười bằng import() từ core/realism.ts).
  *
  * Chuỗi xử lí: RenderPass (HDR nửa thực) → GTAO (che khuất môi trường: góc khuất, chân dụng cụ tối dịu như ảnh chụp thật)
- *             → Bloom rất nhẹ (chỉ vùng rất sáng: đèn, LED, màn LCD, ngọn lửa) → OutputPass (ACES + sRGB) → SMAA (khử răng cưa).
+ *             → Bloom rất nhẹ (chỉ vùng rất sáng: đèn, LED, màn LCD, ngọn lửa, cửa sổ) → OutputPass (AgX + sRGB)
+ *             → Chỉnh màu + tối góc (GradeShader) → SMAA (khử răng cưa).
  * Nhãn chữ (Sprite) không đi qua hậu kì: vẽ riêng lên trên sau cùng (lớp 3) để giữ đúng màu, sắc nét, không bị AO/bloom.
  * Đầu vào: renderer. Đầu ra: PostPipeline { render(scene, camera) → true nếu đã vẽ, dispose() }.
  */
@@ -13,11 +14,50 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 export interface PostPipeline {
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera): boolean;
   dispose(): void;
 }
+
+/**
+ * Chỉnh màu kiểu điện ảnh sau tone mapping (không gian hiển thị sRGB):
+ *  - Bão hòa +8 %, tương phản +6 %: màu dung dịch, nhãn dụng cụ tươi hơn mà không gắt.
+ *  - Tối góc (vignette) nhẹ 22 %: kéo mắt vào giữa bàn thí nghiệm, phòng phía rìa lùi ra sau.
+ * Một lượt vẽ toàn màn hình, vài phép tính — gần như không tốn GPU.
+ */
+const GradeShader = {
+  name: 'LabGradeShader',
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    uSaturation: { value: 1.08 },
+    uContrast: { value: 1.06 },
+    uVignette: { value: 0.22 }
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uSaturation;
+    uniform float uContrast;
+    uniform float uVignette;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec3 col = c.rgb;
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, uSaturation);
+      col = (col - 0.5) * uContrast + 0.5;
+      vec2 d = (vUv - 0.5) * vec2(1.0, 0.82);
+      col *= 1.0 - uVignette * smoothstep(0.18, 0.72, length(d) * 1.35);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+    }`
+};
 
 /** Lớp riêng cho nhãn chữ (vẽ sau hậu kì) */
 export const LABEL_LAYER = 3;
@@ -29,16 +69,19 @@ export function createPostPipeline(renderer: THREE.WebGLRenderer): PostPipeline 
   const dummyCam = new THREE.PerspectiveCamera();
   const renderPass = new RenderPass(dummyScene, dummyCam);
   const ao = new GTAOPass(dummyScene, dummyCam, size.x, size.y);
-  ao.blendIntensity = 0.75;
-  ao.updateGtaoMaterial({ radius: 0.22, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 12 });
+  ao.blendIntensity = 0.9;
+  ao.updateGtaoMaterial({ radius: 0.25, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 12 });
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.22, 0.35, 0.92);
+  // Ngưỡng 1,35 (HDR tuyến tính): tường trắng dưới đèn chính (~1,0–1,2) không lóa, chỉ LED / màn LCD / lửa / cửa sổ tỏa sáng
+  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.3, 0.4, 1.35);
   const output = new OutputPass();
+  const grade = new ShaderPass(GradeShader);
   const smaa = new SMAAPass(size.x, size.y);
   composer.addPass(renderPass);
   composer.addPass(ao);
   composer.addPass(bloom);
   composer.addPass(output);
+  composer.addPass(grade);
   composer.addPass(smaa);
   let w = 0;
   let h = 0;
@@ -98,6 +141,7 @@ export function createPostPipeline(renderer: THREE.WebGLRenderer): PostPipeline 
       bloom.dispose();
       smaa.dispose();
       output.dispose();
+      grade.dispose();
     }
   };
 }

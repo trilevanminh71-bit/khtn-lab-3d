@@ -11,8 +11,11 @@ import './styles/theme.css';
 import { installGlobalErrorCapture } from './utils/bugSnapshot';
 import { useLabStore } from './store/useLabStore';
 import { showUpdateBanner } from './utils/updateBanner';
+import { installDomTranslator } from './i18n/domTranslator';
 
 installGlobalErrorCapture();
+// Giao diện song ngữ: dịch DOM sang English khi người dùng bấm nút VI/EN
+installDomTranslator();
 
 // Service Worker (registerType 'prompt'): báo khi có bản mới để người dùng tự chọn cập nhật, báo khi đã sẵn sàng chạy offline
 if ('serviceWorker' in navigator) {

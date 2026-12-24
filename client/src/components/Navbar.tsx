@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Boxes, ClipboardList, Columns2, DoorOpen, FlaskConical, GraduationCap, HelpCircle, LogIn, LogOut, Menu, Moon, Settings, Sun, Trophy, UserRound, WifiOff } from 'lucide-react';
 import { useIsLight } from '../utils/theme';
+import { LangToggle } from '../i18n/LangToggle';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { profileBadge } from '../utils/userProfile';
@@ -121,6 +122,7 @@ export function Navbar() {
       <div className="hidden md:flex">
         <SaveStatusChip />
       </div>
+      <LangToggle />
       <button className="btn hidden min-h-[44px] px-2.5 xl:inline-flex" onClick={() => st().updateSettings({ theme: light ? 'dark' : 'light' })} aria-label={light ? 'Chuyển giao diện tối' : 'Chuyển giao diện sáng'} title={light ? 'Giao diện tối' : 'Giao diện sáng'}>
         {light ? <Moon size={18} /> : <Sun size={18} />}
       </button>

@@ -9,6 +9,7 @@
  * Lưới an toàn đáp số: mọi câu trả lời AI / bộ nhớ đệm được dò số; số nào sát đáp số thật (solver.trueResult, trong sai số
  *   cho phép của bài, tối thiểu 2%, kể cả khi đổi đơn vị) → bỏ câu đó, trả lời bằng trợ lý cục bộ và KHÔNG lưu vào bộ nhớ đệm.
  */
+import { currentLang } from '../i18n/useLangStore';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bot, Lightbulb, Mic, MicOff, Send, TriangleAlert, Volume2, WifiOff, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
@@ -310,7 +311,8 @@ export default function AiTutorDrawer() {
     }
     const s = useLabStore.getState();
     const paramText = s.plugin.params.map((d) => `${d.label} = ${d.options?.find((o) => o.value === s.params[d.key])?.label ?? s.params[d.key]}${d.unit ? ` ${d.unit}` : ''}`).join('; ');
-    const context = aiContext(sit, paramText);
+    // Giao diện English: dặn AI trả lời bằng tiếng Anh (lời nhắc hệ thống gốc vẫn tiếng Việt)
+    const context = aiContext(sit, paramText) + (currentLang() === 'en' ? '\nNGÔN NGỮ: học sinh đang dùng giao diện tiếng Anh — trả lời hoàn toàn bằng tiếng Anh (English), vẫn theo đúng các quy tắc trên.' : '');
     // Lịch sử hội thoại gần nhất (6 lượt) để AI không lặp lại và hiểu câu hỏi nối tiếp
     const prior = msgsRef.current.filter((m) => m.source !== 'system');
     // Câu hỏi hiện tại có thể đã được vẽ vào danh sách — bỏ nó khỏi lịch sử để không gửi trùng
@@ -430,7 +432,7 @@ export default function AiTutorDrawer() {
     if (!SR || blocked) return;
     try {
       const rec = new SR();
-      rec.lang = 'vi-VN';
+      rec.lang = currentLang() === 'en' ? 'en-US' : 'vi-VN';
       rec.interimResults = false;
       rec.onresult = (e) => {
         const t = e.results?.[0]?.[0]?.transcript ?? '';
@@ -454,9 +456,10 @@ export default function AiTutorDrawer() {
       if (!synth || typeof synth.speak !== 'function' || typeof window.SpeechSynthesisUtterance !== 'function') return;
       if (typeof synth.cancel === 'function') synth.cancel();
       const u = new SpeechSynthesisUtterance(t.replace(/\*\*/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
-      u.lang = 'vi-VN';
+      u.lang = currentLang() === 'en' ? 'en-US' : 'vi-VN';
       const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
-      const vi = voices.find((v) => v.lang.startsWith('vi'));
+      // Giao diện English: để trình duyệt tự chọn giọng tiếng Anh, chỉ ép giọng Việt khi đang ở tiếng Việt
+      const vi = currentLang() === 'en' ? undefined : voices.find((v) => v.lang.startsWith('vi'));
       if (vi) u.voice = vi;
       synth.speak(u);
     } catch {

@@ -11,6 +11,7 @@
 import { Bot, ChevronDown, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
+import { LangToggle } from '../i18n/LangToggle';
 import { profileBadge } from '../utils/userProfile';
 import { LabIllustration } from './LabIllustration';
 import { StudentForm, TeacherForm } from './LoginForms';
@@ -82,6 +83,8 @@ export function Lobby() {
               </span>
               <span className="text-lg font-bold">Atomix 3D</span>
             </div>
+            <div className="flex items-center gap-2">
+            <LangToggle className="rounded-full" />
             <button
               className="btn min-h-[44px] rounded-full px-3"
               onClick={() => st().updateSettings({ theme: light ? 'dark' : 'light' })}
@@ -91,6 +94,7 @@ export function Lobby() {
               {light ? <Moon size={18} /> : <Sun size={18} />}
               <span className="text-xs">{light ? 'Tối' : 'Sáng'}</span>
             </button>
+            </div>
           </div>
           <h1 id="lobby-title" className="text-xl font-bold leading-snug sm:text-3xl xl:text-5xl xl:leading-tight">
             Phòng thí nghiệm ảo

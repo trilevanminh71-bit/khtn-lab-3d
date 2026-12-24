@@ -19,7 +19,7 @@ export function LangToggle({ className = '' }: { className?: string }) {
       title={toEn ? 'English' : 'Tiếng Việt'}
     >
       <Languages size={16} aria-hidden="true" />
-      <span className="text-xs font-semibold">{toEn ? 'EN' : 'VI'}</span>
+      <span className="text-xs font-semibold">{toEn ? 'ENG' : 'VI'}</span>
     </button>
   );
 }

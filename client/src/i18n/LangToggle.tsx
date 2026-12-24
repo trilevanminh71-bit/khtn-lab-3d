@@ -18,16 +18,16 @@ export function LangToggle({ className = '' }: { className?: string }) {
       data-no-i18n=""
       role="group"
       aria-label="Ngôn ngữ / Language"
-      className={`flex shrink-0 items-center gap-0.5 rounded-full border border-slate-700 p-0.5 ${className}`}
+      className={`flex shrink-0 items-center gap-1 rounded-full p-0.5 ${className}`}
     >
-      <Languages size={15} className="mx-1 hidden text-slate-400 sm:block" aria-hidden="true" />
+      <Languages size={16} className="mx-0.5 hidden text-emerald-600 sm:block" aria-hidden="true" />
       {OPTIONS.map((o) => {
         const on = lang === o.value;
         return (
           <button
             key={o.value}
             type="button"
-            className={`min-h-[40px] min-w-[44px] rounded-full px-2 text-xs font-bold transition-colors ${on ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`}
+            className={`min-h-[40px] min-w-[48px] rounded-full border-2 px-2.5 text-sm font-bold transition-colors ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-600 bg-transparent text-emerald-600 hover:bg-emerald-600/15'}`}
             onClick={() => setLang(o.value)}
             aria-pressed={on}
             title={o.title}

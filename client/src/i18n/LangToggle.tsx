@@ -1,25 +1,41 @@
 /**
- * LangToggle.tsx — Nút chuyển ngôn ngữ giao diện Tiếng Việt ⇄ English (sảnh, thanh trên Phòng Lab, Khu vực giáo viên).
- * Đầu vào: `useLangStore`. Đầu ra: đổi `lang`, bộ dịch DOM tự cập nhật toàn trang. Nút có `data-no-i18n` để chữ trên nút không bị dịch.
+ * LangToggle.tsx — Hai nút chọn ngôn ngữ giao diện: VI (Tiếng Việt) | ENG (English), đặt ở sảnh và thanh trên Phòng Lab.
+ * Đầu vào: `useLangStore`. Đầu ra: đổi `lang`, bộ dịch DOM tự cập nhật toàn trang. Có `data-no-i18n` để chữ trên nút không bị dịch.
  */
 import { Languages } from 'lucide-react';
-import { useLangStore } from './useLangStore';
+import { useLangStore, type Lang } from './useLangStore';
+
+const OPTIONS: Array<{ value: Lang; label: string; title: string }> = [
+  { value: 'vi', label: 'VI', title: 'Tiếng Việt' },
+  { value: 'en', label: 'ENG', title: 'English' }
+];
 
 export function LangToggle({ className = '' }: { className?: string }) {
   const lang = useLangStore((s) => s.lang);
   const setLang = useLangStore((s) => s.setLang);
-  const toEn = lang === 'vi';
   return (
-    <button
-      type="button"
+    <div
       data-no-i18n=""
-      className={`btn min-h-[44px] min-w-[44px] shrink-0 gap-1 px-2 ${className}`}
-      onClick={() => setLang(toEn ? 'en' : 'vi')}
-      aria-label={toEn ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
-      title={toEn ? 'English' : 'Tiếng Việt'}
+      role="group"
+      aria-label="Ngôn ngữ / Language"
+      className={`flex shrink-0 items-center gap-0.5 rounded-full border border-slate-700 p-0.5 ${className}`}
     >
-      <Languages size={16} aria-hidden="true" />
-      <span className="text-xs font-semibold">{toEn ? 'ENG' : 'VI'}</span>
-    </button>
+      <Languages size={15} className="mx-1 hidden text-slate-400 sm:block" aria-hidden="true" />
+      {OPTIONS.map((o) => {
+        const on = lang === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            className={`min-h-[40px] min-w-[44px] rounded-full px-2 text-xs font-bold transition-colors ${on ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`}
+            onClick={() => setLang(o.value)}
+            aria-pressed={on}
+            title={o.title}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

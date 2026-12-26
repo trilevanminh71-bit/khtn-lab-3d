@@ -16,7 +16,7 @@ import { apiFetch, currentApiUrl, fmtVi } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
-import { isFlagged } from '../utils/teacherStats';
+import { gainMeasurable, isFlagged } from '../utils/teacherStats';
 import { IntegrityPanel, type RejectedRow } from './IntegrityPanel';
 import { ClassCards } from './ClassCards';
 import { MyPinForm, TeacherAccounts } from './TeacherAccounts';
@@ -125,7 +125,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         r.score,
         `${r.preScore}/${r.preMax}`,
         `${r.postScore}/${r.postMax}`,
-        fmtVi(normalizedGain(r.preScore, r.postScore, r.postMax), 2),
+        gainMeasurable(r) ? fmtVi(normalizedGain(r.preScore, r.postScore, r.postMax), 2) : '',
         errorText(r.relErrorPercent),
         fmtVi(r.durationSec / 60, 1),
         r.misconceptions.map((m) => getMisconception(m)?.title ?? m).join(' | '),

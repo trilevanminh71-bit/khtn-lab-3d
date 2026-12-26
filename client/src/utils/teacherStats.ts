@@ -70,6 +70,10 @@ export function misconceptionsByLesson(rows: SubmissionRecord[]): LessonMisconce
     .sort((a, b) => errors(b) - errors(a));
 }
 
+/** Bài đủ dữ liệu để tính mức tăng trưởng: có cả câu hỏi trước và sau, và học sinh không bấm "Bỏ qua" câu hỏi sau */
+export const gainMeasurable = (r: SubmissionRecord): boolean =>
+  r.preMax > 0 && r.postMax > 0 && r.postAnswered !== false && !r.flags?.includes('bo-qua-cau-hoi-sau');
+
 export interface ClassGrowth {
   classCode: string;
   count: number;
@@ -86,7 +90,7 @@ export function growthByClass(rows: SubmissionRecord[]): ClassGrowth[] {
   return [...by.entries()]
     .sort(([a], [b]) => a.localeCompare(b, 'vi', { numeric: true }))
     .map(([classCode, list]) => {
-      const valid = list.filter((r) => r.preMax > 0 && r.postMax > 0);
+      const valid = list.filter(gainMeasurable);
       return {
         classCode,
         count: list.length,

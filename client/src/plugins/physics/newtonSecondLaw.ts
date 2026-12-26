@@ -38,7 +38,7 @@ export const newtonSecondLawPlugin: LabPluginDef = {
   minTrials: 4,
   result: { key: 'M', label: 'Khối lượng xe trượt M', unit: 'kg', tolerancePercent: 3, decimals: 3, hint: 'Mỗi lần đo: a = 2s/t² (s theo mét), M = F/a − m (m theo kg), rồi lấy trung bình.' },
   steps: [
-    { id: 's1', title: 'Bật bơm đệm khí', instruction: 'Chạm vào máy bơm để tạo lớp đệm khí giảm ma sát.', action: 'click', trigger: 'timer' },
+    { id: 's1', title: 'Bật bơm đệm khí', instruction: 'Chạm vào đồng hồ hiện số cạnh máy bơm để bật bơm (tạo lớp đệm khí giảm ma sát) và đồng hồ.', action: 'click', trigger: 'timer' },
     { id: 's2', title: 'Đặt cổng quang điện', instruction: 'Kéo cổng quang điện tới điểm gắn cách vị trí xuất phát quãng s.', action: 'snap', trigger: 'gate-slot' },
     { id: 's3', title: 'Chọn lực kéo và gia trọng', instruction: 'Chỉnh lực kéo F và khối lượng gia trọng m.', action: 'adjust' },
     { id: 's4', title: 'Thả xe – đo t', instruction: 'Chạm vào xe (hoặc nút Đo) để thả xe, đọc thời gian.', action: 'measure', trigger: 'ball' },

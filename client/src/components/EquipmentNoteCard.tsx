@@ -5,7 +5,7 @@
 import { TriangleAlert, X } from 'lucide-react';
 import type { EquipmentLine } from '../data/equipmentNotes';
 
-export function EquipmentNoteCard({ note, onClose }: { note: EquipmentLine; onClose: () => void }) {
+export function EquipmentNoteCard({ note, onClose, onNeverShow }: { note: EquipmentLine; onClose: () => void; onNeverShow: () => void }) {
   return (
     <div
       className="no-print absolute bottom-28 left-2 right-2 z-20 mx-auto max-h-[50%] max-w-md overflow-y-auto rounded-xl border-2 border-lab-500 bg-slate-900/95 p-2.5 pr-10 text-sm text-slate-100 shadow-xl"
@@ -31,6 +31,9 @@ export function EquipmentNoteCard({ note, onClose }: { note: EquipmentLine; onCl
           <b>Lưu ý:</b> {note.caution}
         </p>
       )}
+      <button type="button" className="mt-1 min-h-[36px] text-xs font-semibold text-slate-300 underline hover:text-white" onClick={onNeverShow}>
+        Không tự hiện thẻ này nữa
+      </button>
     </div>
   );
 }

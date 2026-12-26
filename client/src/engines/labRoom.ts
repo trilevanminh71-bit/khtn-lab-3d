@@ -358,9 +358,9 @@ function safetySignTexture(): THREE.CanvasTexture {
   });
 }
 
-/** Mặt đồng hồ: nền trắng, 60 vạch phút, 12 vạch giờ đậm, số 12-3-6-9, kim chỉ 10:10 */
-function clockTexture(): THREE.CanvasTexture {
-  return canvasTexture('room:clock', 256, 256, (ctx) => {
+/** Mặt đồng hồ: nền trắng, 60 vạch phút, 12 vạch giờ đậm, số 12-3-6-9, kim chỉ giờ thật của máy */
+function drawClock(ctx: CanvasRenderingContext2D, now: Date): void {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#fbfbf9';
     ctx.fillRect(0, 0, 256, 256);
     ctx.translate(128, 128);
@@ -387,14 +387,27 @@ function clockTexture(): THREE.CanvasTexture {
       ctx.fillRect(-w / 2, -len, w, len + 14);
       ctx.restore();
     };
-    hand((10 / 12) * Math.PI * 2 + (10 / 60) * (Math.PI / 6), 64, 8, '#111827');
-    hand((10 / 60) * Math.PI * 2, 98, 5, '#111827');
-    hand((38 / 60) * Math.PI * 2, 104, 2, '#dc2626');
+    const min = now.getMinutes() + now.getSeconds() / 60;
+    hand((((now.getHours() % 12) + min / 60) / 12) * Math.PI * 2, 64, 8, '#111827');
+    hand((min / 60) * Math.PI * 2, 98, 5, '#111827');
+    hand((now.getSeconds() / 60) * Math.PI * 2, 104, 2, '#dc2626');
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
     ctx.arc(0, 0, 7, 0, Math.PI * 2);
     ctx.fill();
-  }, { aniso: 2 });
+}
+
+let clockTimer = 0;
+/** Mặt đồng hồ dùng chung; kim chạy nhờ một hẹn giờ vẽ lại mỗi giây (ngoài lúc renderer đang vẽ khung hình) */
+function clockTexture(): THREE.CanvasTexture {
+  const tex = canvasTexture('room:clock', 256, 256, (ctx) => drawClock(ctx, new Date()), { aniso: 2 });
+  if (!clockTimer && typeof window !== 'undefined') {
+    clockTimer = window.setInterval(() => {
+      drawClock((tex.image as HTMLCanvasElement).getContext('2d') as CanvasRenderingContext2D, new Date());
+      tex.needsUpdate = true;
+    }, 1000);
+  }
+  return tex;
 }
 
 /**

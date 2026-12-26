@@ -3053,6 +3053,7 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "không tính được (công thức bài lỗi)": "can't be computed (lesson formula error)",
   "Không tính vào trung bình và kết quả": "Not included in the mean or result",
   "Không trao đổi nhiệt": "No heat exchange",
+  "Không tự hiện thẻ này nữa": "Stop showing these cards",
   "Không vào được chế độ VR: {0}": "Couldn't enter VR mode: {0}",
   "Không vật nào đạt tốc độ giới hạn": "Neither reaches terminal speed",
   "Không vật nào rơi": "Neither falls",

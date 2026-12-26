@@ -42,6 +42,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   const [hover, setHover] = useState<string | null>(null);
   /** Thẻ chú thích dụng cụ vừa chạm trong cảnh 3D */
   const [noteCard, setNoteCard] = useState<EquipmentLine | null>(null);
+  const seenNotes = useRef(new Set<string>());
   /** Các thẻ đã cho cảnh 3D phản ứng (bật đèn...) khi bước được làm bằng nút bấm */
   const reactedRef = useRef(new Set<string>());
   const plugin = useLabStore((s) => s.plugin);
@@ -117,7 +118,14 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
           }
           // Chạm dụng cụ có chú thích → hiện thẻ (không chặn việc làm bước như cũ)
           const note = s0.settings.showEquipNoteOnTouch !== false ? equipmentNoteForTrigger(s0.plugin, tag) : null;
-          if (note) setNoteCard(note);
+          // Dụng cụ thuộc bước thao tác chỉ tự hiện thẻ một lần mỗi bài (chạm lại để làm thì không che cảnh nữa);
+          // dụng cụ chỉ để xem chú thích thì chạm lần nào cũng hiện
+          const isStep = s0.plugin.steps.some((x) => x.trigger === tag);
+          const seenKey = `${s0.plugin.id}:${tag}`;
+          if (note && !(isStep && seenNotes.current.has(seenKey))) {
+            seenNotes.current.add(seenKey);
+            setNoteCard(note);
+          } else setNoteCard(null);
           // Dụng cụ chỉ để xem chú thích (không thuộc bước nào): không báo "chưa tới dụng cụ này"
           if (note && tag !== 'reset' && !s0.plugin.steps.some((x) => x.trigger === tag)) return;
           const r = useLabStore.getState().triggerInteraction(tag);
@@ -402,7 +410,11 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
           takeOut(def, engineRef.current?.groundPoint(e.clientX, e.clientY) ?? undefined);
         }}
       />
-      {noteCard && !sandboxOn && <EquipmentNoteCard note={noteCard} onClose={() => setNoteCard(null)} />}
+      {noteCard && !sandboxOn && <EquipmentNoteCard note={noteCard} onClose={() => setNoteCard(null)}
+        onNeverShow={() => {
+          useLabStore.getState().updateSettings({ showEquipNoteOnTouch: false });
+          setNoteCard(null);
+        }} />}
       {hover && (
         <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-slate-900/85 px-3 py-1 text-sm text-white shadow">
           {hover}

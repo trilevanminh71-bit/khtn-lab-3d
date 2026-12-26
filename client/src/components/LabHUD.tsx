@@ -351,6 +351,14 @@ export function LabHUD() {
     [valid, plugin]
   );
 
+  // Sang thao tác mới → đưa bảng về đầu để thẻ thao tác và nút chính không bị trôi lên khỏi khung nhìn
+  const asideRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    asideRef.current?.scrollTo({ top: 0 });
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [currentStep?.id]);
+
   const missingPpe = currentStep?.requiresPpe ? plugin.ppeRequired.filter((k) => !ppe[k]) : [];
   const ppeBlocked = missingPpe.length > 0 && !submitted && !!session;
   /** Bấm nút đang khóa vì thiếu bảo hộ → làm nhấp nháy thanh PPE phía trên và nói rõ còn thiếu gì */
@@ -458,7 +466,7 @@ export function LabHUD() {
   }
 
   return (
-    <aside className={`panel no-print m-1 flex min-h-0 flex-col ${phone && expanded ? 'overflow-y-auto' : ''} landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh] portrait:max-h-[54dvh]`} data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
+    <aside ref={asideRef} className={`panel no-print m-1 flex min-h-0 flex-col ${phone && expanded ? 'overflow-y-auto' : ''} landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh] portrait:max-h-[54dvh]`} data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
       {sandboxOn ? (
         <SandboxPanel />
       ) : !lessonPicked ? (
@@ -528,7 +536,7 @@ export function LabHUD() {
       </div>
       )}
 
-      <div key={`${plugin.id}-${tab}`} className={phone && expanded ? 'shrink-0 space-y-2.5 p-2' : `min-h-0 flex-1 overflow-y-auto p-2 ${peek ? 'space-y-1.5' : 'space-y-2.5'}`}>
+      <div ref={bodyRef} key={`${plugin.id}-${tab}`} className={phone && expanded ? 'shrink-0 space-y-2.5 p-2' : `min-h-0 flex-1 overflow-y-auto p-2 ${peek ? 'space-y-1.5' : 'space-y-2.5'}`}>
         <ResumeCard />
         {/* Bước 1 bài kiểm tra đầu giờ: hộp thoại GIỮA màn hình (portal ra body để không bị khung panel cắt) — học sinh thấy ngay khi vào bài */}
         {quizOpen &&

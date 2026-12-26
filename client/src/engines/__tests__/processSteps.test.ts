@@ -178,3 +178,17 @@ describe('Luồng trong kho trạng thái — một bài Lý, Hóa, Sinh', () =>
     expect(st().processSkipped).not.toContain('pretest');
   });
 });
+
+describe('Ô kết quả chỉ tính khi là một con số', () => {
+  const src = (studentValue: string) => {
+    useLabStore.setState({ plugins: BUILTIN_PLUGINS });
+    useLabStore.getState().loadPlugin(BUILTIN_PLUGINS[0].id);
+    return { ...useLabStore.getState(), studentValue };
+  };
+  it('gõ chữ không làm Bước 4 thành "đã hoàn thành"', () => {
+    for (const bad of ['', '  ', 'abc', '-', ',']) expect(processInputOf(src(bad)).hasResult, bad).toBe(false);
+  });
+  it('số kiểu Việt Nam hay quốc tế đều được tính', () => {
+    for (const ok of ['0,756', '1.5', ' 12 ']) expect(processInputOf(src(ok)).hasResult, ok).toBe(true);
+  });
+});

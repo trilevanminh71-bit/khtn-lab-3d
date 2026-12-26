@@ -148,9 +148,9 @@ export function buildMembraneScene(): SceneHandle {
   const vesicle = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), mat('#f59e0b', { transparent: true, opacity: 0.6 }));
   patch.add(vesicle);
   const lOut = makeLabel('Ngoài tế bào', { size: 30 });
-  lOut.position.set(-0.55, 0.62, 0.2);
+  lOut.position.set(0.45, 0.62, 0.2); // lệch phải để thẻ hướng dẫn góc trái không che
   const lIn = makeLabel('Trong tế bào', { size: 30 });
-  lIn.position.set(-0.55, -0.55, 0.2);
+  lIn.position.set(0.45, -0.55, 0.2);
   patch.add(lOut, lIn);
   const N = 40;
   const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.032, 8, 6), new THREE.MeshBasicMaterial({ color: '#38bdf8' }), N);

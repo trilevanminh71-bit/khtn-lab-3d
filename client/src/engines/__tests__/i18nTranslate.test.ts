@@ -42,3 +42,10 @@ describe('translateToEnglish', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('nhãn 3D trên canvas', () => {
+  it('nhãn hai xe của bài va chạm có bản tiếng Anh', () => {
+    expect(translateToEnglish('Xe 1')).toBe('Cart 1');
+    expect(translateToEnglish('Xe 2')).toBe('Cart 2');
+  });
+});

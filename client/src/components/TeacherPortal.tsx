@@ -16,7 +16,7 @@ import { apiFetch, currentApiUrl, fmtVi } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
-import { gainMeasurable, isFlagged } from '../utils/teacherStats';
+import { gainMeasurable, isFlagged, isSampleRecord } from '../utils/teacherStats';
 import { IntegrityPanel, type RejectedRow } from './IntegrityPanel';
 import { ClassCards } from './ClassCards';
 import { MyPinForm, TeacherAccounts } from './TeacherAccounts';
@@ -164,7 +164,8 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         if (typeof data.flagged !== 'number') checks = false;
         const list = Array.isArray(data.submissions) ? (data.submissions as SubmissionRecord[]) : [];
         for (const r of list) {
-          if (!r || typeof r.uid !== 'string') continue;
+          // Bài mẫu do bản cũ từng gửi nhầm lên máy chủ → không tải về như bài thật
+          if (!r || typeof r.uid !== 'string' || isSampleRecord(r)) continue;
           const flags = Array.isArray(r.flags) ? r.flags.map(String) : undefined;
           if (flags?.length) flagged++;
           const exists = await db.submissions.where('uid').equals(r.uid).first();
@@ -268,9 +269,17 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   };
   const pushBackup = async (): Promise<void> => {
     try {
-      const subs = await db.submissions.toArray();
-      const r = await apiFetch<{ stored: number }>('/api/backup', { method: 'POST', body: JSON.stringify({ submissions: subs }) }, 15000);
-      setMsg(`Máy chủ đã lưu ${r.stored} bài.`);
+      const subs = (await db.submissions.toArray()).filter((r) => !isSampleRecord(r));
+      if (subs.length === 0) {
+        setMsg('Chưa có bài của học sinh thật để gửi (bài mẫu và bài xem thử không được gửi).');
+        return;
+      }
+      // Máy chủ cũ chỉ trả "stored"
+      const r = await apiFetch<{ stored: number; duplicates?: number; rejected?: Array<{ uid: string; reasons: string[] }> }>('/api/backup', { method: 'POST', body: JSON.stringify({ submissions: subs }) }, 15000);
+      const parts = [`lưu mới ${r.stored} bài`];
+      if (r.duplicates) parts.push(`${r.duplicates} bài đã có sẵn`);
+      if (r.rejected?.length) parts.push(`từ chối ${r.rejected.length} bài (${[...new Set(r.rejected.flatMap((x) => x.reasons))].slice(0, 3).join(' ')})`);
+      setMsg(`Máy chủ đã nhận sao lưu: ${parts.join(' · ')}.`);
     } catch (e) {
       setMsg(`Không gửi được sao lưu: ${e instanceof Error ? e.message : String(e)}`);
     }

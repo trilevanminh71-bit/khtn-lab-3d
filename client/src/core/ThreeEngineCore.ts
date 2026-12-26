@@ -10,6 +10,8 @@
  *    khử răng cưa & phản chiếu môi trường quyết định lúc tạo ngữ cảnh WebGL (từ mức khởi đầu, không tạo lại ngữ cảnh khi đổi mức).
  *  - Auto-Adaptive FPS: đo FPS mỗi giây, tự hạ/tăng mức (không vượt trần opts.quality = mức tự dò theo máy / mức chọn tay);
  *    đã ở mức Thấp mà vẫn giật → hạ khẩn cấp độ phân giải vẽ xuống 0,75.
+ *  - Nhịp khung (core/framePacer.ts): đứng yên ~30 khung/giây, thao tác / hoạt cảnh đủ nhịp, bị hộp thoại che thì không vẽ
+ *    nhưng mô phỏng vẫn chạy; trong kính VR luôn đủ nhịp.
  *  - dispose(): giải phóng triệt để GPU (geometry, material, texture, context) khi đổi bài / rời trang.
  *  - Kính VR (WebXR immersive-vr, core/xr/): vòng lặp renderer.setAnimationLoop (chạy được cả trong kính), enterVR() mở phiên
  *    "local-floor"; trong kính tắt chia đôi màn hình, OrbitControls và Auto-FPS; thoát kính → khôi phục camera, điều khiển, độ phân giải.
@@ -19,7 +21,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { PerfStats } from '../types/lab';
-import { AutoQuality, type QualityAction } from './autoQuality';
+import { AutoQuality, type QualityAction, type QualityState } from './autoQuality';
+import { FramePacer } from './framePacer';
+import { sceneMotionCount } from './sceneMotion';
 import { EMERGENCY_PIXEL_RATIO, isMobileOrTouchDevice, pixelRatioFor } from './deviceTier';
 import type { SceneHandle, SlideSpec, SnapPoint } from '../engines/sceneKit';
 import { VrLabSession } from './xr/VrLabSession';
@@ -39,6 +43,8 @@ export interface EngineCallbacks {
   onPerf(stats: PerfStats): void;
   onQualityChange(level: number): void;
   onContextLost(): void;
+  /** Cảnh 3D đang bị hộp thoại / màn hình khác che hết → không vẽ, chỉ chạy mô phỏng */
+  isCovered?(): boolean;
 }
 
 export interface EngineOptions {
@@ -94,6 +100,9 @@ export class ThreeEngineCore {
   private fpsTimer = 0;
   /** Bộ quyết định tăng / hạ mức theo FPS (core/autoQuality.ts) */
   private auto = new AutoQuality();
+  private pacer = new FramePacer();
+  /** Khung trước có đủ nhịp không: khung đầu sau lúc giảm nhịp dài bất thường nên không tính vào FPS */
+  private wasFull = false;
   /** Đang ở chế độ khẩn cấp (mức Thấp + độ phân giải 0,75) */
   private emergency = false;
   private disposed = false;
@@ -218,6 +227,7 @@ export class ThreeEngineCore {
     this.highlighted.clear();
     this.main = this.makeView(handle);
     this.auto.settle();
+    this.refresh();
     if (this.debug) this.attachDebug();
     if (this.vr) this.vr.onSceneChanged(keepCamera);
     else if (!keepCamera) this.resetCamera(true);
@@ -329,6 +339,12 @@ export class ThreeEngineCore {
     return spec.min + (spec.max - spec.min) * (a.distanceTo(onAxis) / Math.max(1e-6, a.distanceTo(b)));
   }
 
+  /** Cảnh vừa đổi từ bên ngoài (tham số, màu, mô hình…) → vẽ lại ngay và chạy đủ nhịp một lúc cho các chuyển động mềm */
+  refresh(ms = 700): void {
+    this.pacer.invalidate();
+    this.pacer.wake(performance.now(), ms);
+  }
+
   setHighlightTag(tag: string | null): void {
     this.highlightTag = tag;
   }
@@ -359,6 +375,7 @@ export class ThreeEngineCore {
 
   setOptions(opts: Partial<EngineOptions>): void {
     this.opts = { ...this.opts, ...opts };
+    this.refresh();
     for (const v of [this.main, this.compare]) if (v) this.applyTrail(v.handle.root);
     this.renderer.setClearColor(this.bg());
     for (const v of [this.main, this.compare]) {
@@ -392,6 +409,7 @@ export class ThreeEngineCore {
   /* ----------------------------- Kích thước ---------------------------- */
   resize(): void {
     if (this.renderer.xr.isPresenting) return;
+    this.refresh(300);
     if (!this.emergency) {
       const targetPr = pixelRatioFor(this.quality, screenDpr(), isMobileOrTouchDevice());
       if (Math.abs(this.renderer.getPixelRatio() - targetPr) > 0.01) {
@@ -445,6 +463,7 @@ export class ThreeEngineCore {
 
   private onPointerDown = (e: PointerEvent): void => {
     if (!this.setPointer(e)) return;
+    this.refresh();
     const hit = this.pick();
     this.down = { x: e.clientX, y: e.clientY, t: performance.now(), hit };
     if (hit && hit.userData.slide) {
@@ -531,6 +550,7 @@ export class ThreeEngineCore {
   };
 
   private onPointerUp = (e: PointerEvent): void => {
+    this.refresh();
     const down = this.down;
     this.down = null;
     if (this.free) {
@@ -804,6 +824,14 @@ export class ThreeEngineCore {
 
   private loop = (): void => {
     if (this.disposed) return;
+    const presenting = this.renderer.xr.isPresenting;
+    const now = performance.now();
+    const plan = this.pacer.plan(now, {
+      presenting,
+      animating: this.camTween !== null || this.down !== null || (this.opts.autoAdaptive && this.auto.wantsSamples(this.qualityState())),
+      covered: this.cb.isCovered?.() ?? false
+    });
+    if (!plan.run) return;
     // Giới hạn dt 0,5 s: máy rất chậm vẫn chạy hoạt cảnh đúng thời lượng, không "nhảy cóc" quá xa
     const dt = Math.min(0.5, this.clock.getDelta());
     const time = this.clock.elapsedTime;
@@ -815,13 +843,13 @@ export class ThreeEngineCore {
       this.controls.target.lerpVectors(this.camTween.tFrom, this.camTween.tTo, k);
       if (this.camTween.t >= 1) this.camTween = null;
     }
-    const presenting = this.renderer.xr.isPresenting;
     if (presenting) {
       // Trong kính: camera theo đầu người dùng, tay cầm cập nhật mỗi khung
       this.camTween = null;
       this.vr?.update(dt);
-    } else this.controls.update();
+    } else if (this.controls.update()) this.pacer.wake(now, 150); // đang xoay / trôi theo quán tính
 
+    const motion = sceneMotionCount();
     const simDt = this.paused ? this.pendingStep : dt;
     this.pendingStep = 0;
     if (this.main) {
@@ -830,6 +858,11 @@ export class ThreeEngineCore {
       if (this.debug) for (const s of this.main.handle.snapPoints) s.marker.visible = true;
     }
     this.compare?.handle.tick(simDt);
+    if (sceneMotionCount() !== motion) this.pacer.wake(now, 150);
+    if (!plan.draw) {
+      this.wasFull = false;
+      return;
+    }
 
     const w = this.renderer.domElement.width / this.renderer.getPixelRatio();
     const h = this.renderer.domElement.height / this.renderer.getPixelRatio();
@@ -852,8 +885,13 @@ export class ThreeEngineCore {
       // Chế độ Chân thực: vẽ qua hậu kì (core/realismPost.ts); chưa nạp / mức thấp → vẽ thường
       if (!renderRealism(this.renderer, this.main.scene, this.camera)) this.renderer.render(this.main.scene, this.camera);
     }
-    this.measureFps(dt, presenting);
+    this.measureFps(dt, presenting, plan.full && this.wasFull);
+    this.wasFull = plan.full;
   };
+
+  private qualityState(): QualityState {
+    return { level: this.quality, ceiling: this.opts.quality, minFps: this.opts.minFps, emergency: this.emergency };
+  }
 
   /** Thực hiện quyết định của bộ tự thích ứng chất lượng */
   private applyQualityAction(action: QualityAction): void {
@@ -870,10 +908,11 @@ export class ThreeEngineCore {
   }
 
   /** Đo FPS & tự thích ứng chất lượng */
-  private measureFps(dt: number, presenting = false): void {
+  private measureFps(dt: number, presenting: boolean, full: boolean): void {
     // Kính VR có nhịp khung cố định và bộ đệm do WebXR quản lí → không tự đổi mức chất lượng
-    if (this.opts.autoAdaptive && !presenting) {
-      const action = this.auto.frame(dt, { level: this.quality, ceiling: this.opts.quality, minFps: this.opts.minFps, emergency: this.emergency });
+    // Khung bị giảm nhịp lúc đứng yên không nói lên sức máy → không tính
+    if (this.opts.autoAdaptive && !presenting && full) {
+      const action = this.auto.frame(dt, this.qualityState());
       if (action) this.applyQualityAction(action);
     }
     this.frames++;

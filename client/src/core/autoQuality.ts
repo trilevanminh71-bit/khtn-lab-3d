@@ -1,7 +1,7 @@
 /**
  * core/autoQuality.ts — Bộ quyết định tự thích ứng chất lượng theo FPS (thuần, không đụng WebGL → kiểm thử được).
  *
- * Đầu vào: thời lượng từng khung hình ĐO ĐƯỢC (giây), mức hiện tại 0 | 1 | 2, trần, ngưỡng FPS thấp.
+ * Đầu vào: thời lượng từng khung hình chạy ĐỦ NHỊP (giây; khung bị giảm nhịp lúc đứng yên không được đưa vào), mức hiện tại 0 | 1 | 2, trần, ngưỡng FPS thấp.
  * Đầu ra : hành động 'down' | 'up' | 'emergency' | 'recover' cho ThreeEngineCore thực hiện (null = giữ nguyên).
  * Quy tắc:
  *  - Mỗi mẫu là 1 giây khung hình; 2 mẫu liền dưới minFps → hạ 1 mức; 8 mẫu liền trên 55 FPS → tăng 1 mức (không quá trần).
@@ -18,6 +18,9 @@ const HIGH_FPS = 55;
 const LOW_SAMPLES = 2;
 const EMERGENCY_SAMPLES = 3;
 const HIGH_SAMPLES = 8;
+/** Sau thời gian chờ, đo đủ nhịp chừng này giây rồi mới cho cảnh đứng yên giảm nhịp (dài hơn khi còn có thể tăng mức) */
+const PROBE_UP_S = 10;
+const PROBE_S = 3;
 
 export type QualityAction = 'down' | 'up' | 'emergency' | 'recover';
 
@@ -41,6 +44,8 @@ export class AutoQuality {
   private low = 0;
   private high = 0;
   private settleLeft = SETTLE_S;
+  /** Số giây đã đo từ lần settle() gần nhất */
+  private measured = 0;
 
   constructor(private readonly session: QualitySession = pageSession) {}
 
@@ -61,10 +66,20 @@ export class AutoQuality {
     this.low = 0;
     this.high = 0;
     this.settleLeft = SETTLE_S;
+    this.measured = 0;
+  }
+
+  /**
+   * Còn cần khung hình đủ nhịp để kết luận máy mạnh hay yếu không. Cảnh đứng yên bị giảm nhịp nên không đo được FPS;
+   * không có khoảng đo này thì máy mạnh chỉ lên Cao khi học sinh thao tác liên tục nhiều giây.
+   */
+  wantsSamples(s: QualityState): boolean {
+    return this.measured < SETTLE_S + (s.emergency || this.canPromote(s) ? PROBE_UP_S : PROBE_S);
   }
 
   /** Ghi nhận một khung hình dài dt giây; trả về hành động cần làm (nếu có) */
   frame(dt: number, s: QualityState): QualityAction | null {
+    this.measured += dt;
     if (this.settleLeft > 0) {
       this.settleLeft -= dt;
       return null;

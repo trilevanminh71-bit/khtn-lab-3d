@@ -12,6 +12,7 @@ import type { SceneVisualState } from '../types/lab';
 import { borosilicate, brushedTexture } from './labMaterials';
 import { makeLabRoom, toneRoom } from './labRoom';
 import { canvasText, onCanvasLang } from '../core/canvasI18n';
+import { noteSceneMotion } from '../core/sceneMotion';
 
 /** Điểm gắn: vị trí đích để kéo dụng cụ vào */
 export interface SnapPoint {
@@ -336,6 +337,7 @@ export class Anim {
   }
   tick(dt: number): number {
     if (this.running) {
+      noteSceneMotion();
       this.value = Math.min(1, this.value + dt / this.dur);
       if (this.value >= 1) this.running = false;
     }

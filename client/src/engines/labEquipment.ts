@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { canvasText } from '../core/canvasI18n';
+import { noteSceneMotion } from '../core/sceneMotion';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { localizedTexture,
   RO_GLASS,
@@ -461,6 +462,7 @@ export function makeBurette(len = 1.1, r = 0.026, titrantColor = '#7e22ce'): Bur
       want = Math.max(0, Math.min(1, o));
     },
     tick: (dt) => {
+      if (Math.abs(want - cur) > 0.01) noteSceneMotion();
       cur += (want - cur) * Math.min(1, dt * 9);
       stopcock.rotation.x = cur * (Math.PI / 2);
     },
@@ -643,6 +645,7 @@ export function makeTimerCase(w = 0.62, h = 0.3, d = 0.28): { group: THREE.Group
     },
     tick: (dt) => {
       if (press <= 0) return;
+      noteSceneMotion();
       press = Math.max(0, press - dt * 5);
       reset.position.z = d / 2 + 0.01 - 0.008 * Math.sin(press * Math.PI);
     }
@@ -778,6 +781,7 @@ export class SoftPlace {
       }
     }
     if (this.t >= 1) return;
+    noteSceneMotion();
     this.t = Math.min(1, this.t + dt / this.dur);
     const k = this.down ? ease.outBack(this.t) : ease.outCubic(this.t);
     p.lerpVectors(this.from, this.to, k);
@@ -819,6 +823,7 @@ export class PourMotion {
   }
   tick(dt: number): boolean {
     if (this.t < 0) return false;
+    noteSceneMotion();
     this.t += dt;
     const T = 2.4;
     const b = this.bottle;

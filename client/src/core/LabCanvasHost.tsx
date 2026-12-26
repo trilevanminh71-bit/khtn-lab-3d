@@ -28,6 +28,7 @@ import { APP_CONFIG } from '../config/appConfig';
 import { logAction } from '../utils/bugSnapshot';
 import { useIsLight } from '../utils/theme';
 import { qualityCeiling } from './deviceTier';
+import { MotionProbe, noteSceneMotion } from './sceneMotion';
 import type { LabPluginDef } from '../types/lab';
 import type { Vector3 } from 'three';
 import { detectXRSupport, registerVrEntry } from './xr/xrSupport';
@@ -97,6 +98,8 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   useEffect(() => {
     if (!ref.current) return;
     const st = useLabStore.getState();
+    // Nền mờ của mọi hộp thoại toàn màn hình (ModalShell, ModeChooser…) đều có lớp này; danh sách "sống", đọc mỗi khung không tốn
+    const backdrops = document.getElementsByClassName('modal-backdrop');
     const engine = new ThreeEngineCore(
       ref.current,
       {
@@ -158,6 +161,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
           if (next !== s.params[param]) s.setParam(param, next);
         },
         onHover: setHover,
+        isCovered: () => backdrops.length > 0 || useLabStore.getState().modal === 'teacher',
         onPerf: (p) => useLabStore.getState().setPerf(p),
         onQualityChange: (q) => {
           const s = useLabStore.getState();
@@ -241,6 +245,13 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     const st = useLabStore.getState();
     const h = buildSandboxScene(sandboxItems, st.sandboxWorld, st.sandboxSel, (dt) => useLabStore.getState().sandboxAdvance(dt));
     sandboxHandle.current = h;
+    // Con lắc, quạt, bi lăn… đang chạy → lõi 3D vẽ đủ nhịp
+    const probe = new MotionProbe(h.interactive);
+    const tick = h.tick.bind(h);
+    h.tick = (dt) => {
+      tick(dt);
+      if (probe.moved(dt)) noteSceneMotion();
+    };
     fitHome(h);
     engine.setMainScene(h, wasSandbox.current);
     wasSandbox.current = true;
@@ -280,8 +291,10 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     let cleanup: (() => void) | null = null;
     let alive = true;
     void applyAssetOverrides(handle, plugin).then((c) => {
-      if (alive) cleanup = c;
-      else c();
+      if (alive) {
+        cleanup = c;
+        engine.refresh();
+      } else c();
     });
     return () => {
       alive = false;
@@ -321,11 +334,13 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     const engine = engineRef.current;
     const dark = !light && !settings.highContrast;
     for (const h of [engine?.getMainHandle(), engine?.getCompareHandle()]) if (h) toneBench(h.root, dark);
+    engine?.refresh();
   }, [light, settings.highContrast, plugin, sceneNonce, sandboxOn, sandboxItems, lessonPicked, split, compareId, plugins]);
 
   useEffect(() => {
     if (useLabStore.getState().sandboxOn) return;
     engineRef.current?.getMainHandle()?.update(visual, nonce);
+    engineRef.current?.refresh();
   }, [visual, nonce]);
 
   useEffect(() => {

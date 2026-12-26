@@ -2,13 +2,13 @@
  * Máy chủ trả 429 (giới hạn tần suất): bài phải nằm nguyên trong hàng đợi, không bị tính lần thử, gửi lại sau.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { db, flushSyncQueue, SYNC_MAX_TRIES } from '../../offline/db';
+import { db, flushSyncQueue } from '../../offline/db';
 
 type Queue = Awaited<ReturnType<typeof db.syncQueue.toArray>>;
 
-/** Hàng đợi 2 bài đã sắp chạm trần số lần thử */
+/** Hàng đợi 2 bài đã thử nhiều lần */
 function stubQueue() {
-  const items = [1, 2].map((id) => ({ id, kind: 'submission', uid: `u${id}`, payload: { uid: `u${id}` }, tries: SYNC_MAX_TRIES - 1, createdAt: id })) as unknown as Queue;
+  const items = [1, 2].map((id) => ({ id, kind: 'submission', uid: `u${id}`, payload: { uid: `u${id}` }, tries: 9, createdAt: id })) as unknown as Queue;
   vi.spyOn(db.syncQueue, 'toArray').mockReturnValue(Promise.resolve(items) as never);
   return {
     update: vi.spyOn(db.syncQueue, 'update').mockReturnValue(Promise.resolve(1) as never),

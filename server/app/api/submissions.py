@@ -5,21 +5,22 @@ api/submissions.py — Thu bài & phân tích:
 - GET  /api/submissions/{uid}/events     : nhật kí thao tác của một bài nộp (cần ADMIN_TOKEN nếu đã đặt)
 - GET  /api/analytics/class/{class_code} : thống kê lớp (điểm TB, hệ số Hake g TB, ngộ nhận) + danh sách bài
 - GET  /api/backup                       : tải toàn bộ bài nộp (cần ADMIN_TOKEN nếu đã đặt)
-- POST /api/backup                       : khôi phục / gửi sao lưu từ trình duyệt giáo viên (cần ADMIN_TOKEN nếu đã đặt) (cần ADMIN_TOKEN nếu đã đặt)
+- POST /api/backup                       : khôi phục / gửi sao lưu từ trình duyệt giáo viên (cần ADMIN_TOKEN nếu đã đặt)
 """
 from __future__ import annotations
 
 from collections import Counter
+from typing import Any, Sequence
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_session
-from ..integrity import check_submission
+from ..database import get_session, upsert
+from ..integrity import SAMPLE_UID_PREFIX, SKIPPED_POST_QUIZ, check_submission, is_sample
 from ..models import RejectedSubmission, Submission, SubmissionEvent
 from ..ratelimit import caller_ip, sync_limiter
-from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse
+from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse, split_valid
 from .assignments import require_admin
 from .auth import ensure_classroom, sanitize_code
 
@@ -33,8 +34,9 @@ def normalized_gain(pre: int, post: int, maximum: int) -> float:
     return (post - pre) / (maximum - pre)
 
 
-def to_model(s: SubmissionIn, source: str, flags: list[str]) -> Submission:
-    return Submission(
+def row_values(s: SubmissionIn, source: str, flags: list[str]) -> dict[str, Any]:
+    """Các cột của một dòng `submissions`."""
+    return dict(
         uid=s.uid,
         plugin_id=s.plugin_id,
         student_name=s.student_name or s.student_code,
@@ -85,23 +87,34 @@ def to_out(r: Submission) -> SubmissionOut:
     )
 
 
-async def store_batch(session: AsyncSession, items: list[SubmissionIn], source: str) -> tuple[int, int, list[RejectedItem], int]:
-    """Lưu lô bài nộp, trả về (số bài mới, số bài trùng, bài bị từ chối, số bài bị gắn cờ)."""
+async def store_batch(session: AsyncSession, raw: list[Any], source: str) -> tuple[int, int, list[RejectedItem], int]:
+    """Lưu lô bài nộp (JSON thô), trả về (số bài mới, số bài trùng, bài bị từ chối, số bài bị gắn cờ)."""
+    parsed, rejected = split_valid(raw)
+    items: list[SubmissionIn] = []
+    for s in parsed:
+        # Không ghi vào bảng "bị từ chối": đây không phải bài của học sinh thật
+        if is_sample(s.uid, s.source, sanitize_code(s.class_code)):
+            rejected.append(RejectedItem(uid=s.uid, reasons=["Bài mẫu / bài xem thử không lưu trên máy chủ."]))
+        else:
+            items.append(s)
     if not items:
-        return 0, 0, [], 0
+        return 0, len(raw) - len(rejected), rejected, 0
     uids = [s.uid for s in items]
     existing = set((await session.execute(select(Submission.uid).where(Submission.uid.in_(uids)))).scalars().all())
     inserted = 0
     flagged = 0
-    rejected: list[RejectedItem] = []
     seen: set[str] = set()
-    for s in items:
+    # Tạo lớp trước và ghi theo thứ tự uid: hai lô trùng bài luôn khóa các dòng theo cùng thứ tự, không chờ chéo nhau
+    for cls in sorted({sanitize_code(s.class_code) or "TUDO" for s in items if s.uid not in existing}):
+        await ensure_classroom(session, cls)
+    for s in sorted(items, key=lambda x: x.uid):
         if s.uid in existing or s.uid in seen:
             continue
         seen.add(s.uid)
         cls = sanitize_code(s.class_code) or "TUDO"
         code = sanitize_code(s.student_code) or "KHACH"
-        reasons, flags = check_submission(s, cls, code)
+        from_qr = source == "backup" and s.source == "qr"
+        reasons, flags = check_submission(s, cls, code, from_qr)
         if reasons:
             rejected.append(RejectedItem(uid=s.uid, reasons=reasons))
             session.add(RejectedSubmission(uid=s.uid, class_code=cls, student_code=code, plugin_id=s.plugin_id, reasons=reasons))
@@ -120,21 +133,24 @@ async def store_batch(session: AsyncSession, items: list[SubmissionIn], source: 
             ).first()
             if twin is not None:
                 flags.append("trung-ket-qua-ban-khac")
-        await ensure_classroom(session, cls)
-        session.add(to_model(s, source, flags))
+        stored = await session.execute(
+            upsert(Submission).values(**row_values(s, "qr" if from_qr else source, flags)).on_conflict_do_nothing(index_elements=["uid"]).returning(Submission.id)
+        )
+        if stored.first() is None:
+            continue  # request khác vừa lưu đúng bài này → tính là trùng, không ghi nhật kí lần nữa
         for ev in s.events[-300:]:
             session.add(
                 SubmissionEvent(
                     uid=s.uid,
-                    at_ms=int(ev.get("at", 0) or 0),
-                    kind=str(ev.get("type", ""))[:40],
-                    detail=str(ev.get("detail", ""))[:300],
+                    at_ms=ev.at,
+                    kind=ev.type,
+                    detail=ev.detail,
                 )
             )
         inserted += 1
         flagged += 1 if flags else 0
     await session.commit()
-    return inserted, len(items) - inserted - len(rejected), rejected, flagged
+    return inserted, len(raw) - inserted - len(rejected), rejected, flagged
 
 
 @router.post("/submissions/sync", response_model=SyncResponse)
@@ -144,13 +160,32 @@ async def sync_submissions(body: SyncRequest, request: Request, session: AsyncSe
     return SyncResponse(received=len(body.submissions), inserted=inserted, duplicates=dup, rejected=rejected, flagged=flagged)
 
 
+def drop_qr_copies(rows: Sequence[Submission]) -> list[Submission]:
+    """
+    Một lần làm bài có thể tới máy chủ hai lần: qua LAN (đầy đủ) và qua mã QR giáo viên quét (rút gọn, uid khác).
+    Cùng lớp + học sinh + bài + phút nộp → bỏ bản QR. Hai bản đầy đủ thì giữ cả hai (hai lần làm thật).
+    Khách (KHACH) dùng chung một mã nên không gộp.
+    """
+    def key(r: Submission) -> tuple[str, str, str, int]:
+        return r.class_code, r.student_code, r.plugin_id, r.created_at_ms // 60_000
+
+    def is_qr(r: Submission) -> bool:  # uid của mã QR kết thúc bằng phút nộp, uid của bài đầy đủ kết thúc bằng mili-giây
+        return r.source == "qr" or r.uid.endswith(f"-{r.created_at_ms // 60_000}")
+
+    full = {key(r) for r in rows if not is_qr(r)}
+    return [r for r in rows if r.student_code == "KHACH" or not is_qr(r) or key(r) not in full]
+
+
 @router.get("/analytics/class/{class_code}", response_model=ClassAnalytics)
 async def class_analytics(class_code: str, session: AsyncSession = Depends(get_session)) -> ClassAnalytics:
     code = sanitize_code(class_code)
-    rows = (await session.execute(select(Submission).where(Submission.class_code == code).order_by(Submission.created_at_ms.desc()))).scalars().all()
+    # Bài mẫu do bản cũ gửi nhầm lên vẫn có thể nằm trong CSDL → không tính (so khớp phân biệt hoa/thường trên mọi CSDL)
+    real = func.substr(Submission.uid, 1, len(SAMPLE_UID_PREFIX)) != SAMPLE_UID_PREFIX
+    rows = (await session.execute(select(Submission).where(Submission.class_code == code, real).order_by(Submission.created_at_ms.desc()))).scalars().all()
+    rows = drop_qr_copies(rows)
     scores = [r.score for r in rows]
     flagged = sum(1 for r in rows if r.flags)
-    gains = [normalized_gain(r.pre_score, r.post_score, r.post_max) for r in rows if r.post_max > 0]
+    gains = [normalized_gain(r.pre_score, r.post_score, r.post_max) for r in rows if r.post_max > 0 and SKIPPED_POST_QUIZ not in (r.flags or [])]
     mis = Counter(m for r in rows for m in (r.misconceptions or []))
     return ClassAnalytics(
         class_code=code,
@@ -196,8 +231,8 @@ async def import_backup(
     body: BackupIn, session: AsyncSession = Depends(get_session), x_admin_token: str | None = Header(default=None)
 ) -> BackupStored:
     require_admin(x_admin_token)
-    inserted, _, _, _ = await store_batch(session, body.submissions, "backup")
-    return BackupStored(stored=inserted)
+    inserted, dup, rejected, _ = await store_batch(session, body.submissions, "backup")
+    return BackupStored(stored=inserted, duplicates=dup, rejected=rejected)
 
 
 @router.get("/submissions/{uid}/events")

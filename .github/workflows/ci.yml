@@ -49,20 +49,21 @@ jobs:
           retention-days: 7
 
   server:
-    name: Máy chủ (py_compile, unittest)
+    name: Máy chủ (py_compile, pytest)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
       - name: Biên dịch thử mã máy chủ
         run: >
           python -m py_compile server/app/main.py server/app/database.py server/app/models.py
           server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py
           server/app/api/submissions.py server/app/api/tutor.py server/app/ratelimit.py
       - name: Cài thư viện máy chủ
-        run: pip install -r server/requirements.txt httpx
+        run: pip install -r server/requirements-dev.txt
       - name: Kiểm thử máy chủ
-        run: python -m unittest discover -s server/tests
+        working-directory: server
+        run: python -m pytest

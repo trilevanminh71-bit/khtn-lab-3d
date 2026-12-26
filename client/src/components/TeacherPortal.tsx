@@ -5,18 +5,18 @@
  *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Send, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
-import { audit, db } from '../offline/db';
+import { audit, db, flushSyncQueue, isUnsent, requeueUnsent, restoreSubmissions } from '../offline/db';
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception } from '../data/misconceptionKB';
 import { mean, normalizedGain } from '../engines/statistics';
-import { apiFetch, fmtVi, pushBackupToServer, readAdminToken, saveAdminToken } from '../services/appServices';
+import { apiFetch, brokenCustomPlugins, currentApiUrl, fmtVi, pushBackupToServer, readAdminToken, saveAdminToken } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
-import { isFlagged } from '../utils/teacherStats';
+import { cleanSubmission, dropQrCopies, gainMeasurable, isFlagged, isSampleRecord } from '../utils/teacherStats';
 import { IntegrityPanel, type RejectedRow } from './IntegrityPanel';
 import { ClassCards } from './ClassCards';
 import { MyPinForm, TeacherAccounts } from './TeacherAccounts';
@@ -35,8 +35,11 @@ const errorText = (v: number): string => (v >= 999 ? '—' : fmtVi(v, 1));
 /** Tạo nội dung CSV có BOM UTF-8 để Excel hiển thị đúng tiếng Việt */
 export function toCsv(rows: Array<Array<string | number>>): string {
   const esc = (v: string | number): string => {
-    const s = String(v);
-    return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = String(v);
+    // Excel chạy ô bắt đầu bằng = + - @ (hoặc tab / xuống dòng) như công thức; tên học sinh do máy khác gửi tới nên phải
+    // vô hiệu bằng dấu nháy đơn. Số (kể cả số âm "-0,5") không thể là công thức → giữ nguyên.
+    if (/^[=+\-@\t\r\n]/.test(s) && !/^[+-]?\d[\d.,]*$/.test(s)) s = `'${s}`;
+    return /[",;\r\n\t]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
 }
@@ -67,6 +70,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   /** null = chưa đồng bộ; false = máy chủ cũ chưa có kiểm tra bài nộp; true = có */
   const [serverChecks, setServerChecks] = useState<boolean | null>(null);
   const [rejected, setRejected] = useState<RejectedRow[]>([]);
+  const [broken, setBroken] = useState<Array<{ id: string; error: string }>>([]);
   const [eventsUid, setEventsUid] = useState<string | null>(null);
   const st = useLabStore.getState;
   const schoolName = useLabStore((s) => s.settings.schoolName ?? '');
@@ -75,7 +79,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
 
   const refresh = async (): Promise<void> => {
     try {
-      setRows(await db.submissions.orderBy('createdAt').reverse().toArray());
+      // Dữ liệu từ bản cũ có thể đã chứa bản ghi hỏng → làm sạch trước khi hiển thị
+      const all = await db.submissions.orderBy('createdAt').reverse().toArray();
+      setRows(dropQrCopies(all.map(cleanSubmission).filter((r): r is SubmissionRecord => r !== null)));
     } catch {
       setMsg('Không đọc được IndexedDB (trình duyệt đang chặn bộ nhớ).');
     }
@@ -83,7 +89,8 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   // Đọc lại sau khi đóng hộp thoại (vừa thu bài QR, sửa đề…)
   useEffect(() => {
     void refresh();
-  }, [modal]);
+    brokenCustomPlugins().then(setBroken, () => setBroken([]));
+  }, [modal, plugins]);
 
   const subjectOf: SubjectOf = (id) => plugins.find((p) => p.id === id)?.subject;
   const myPlugins = teacher ? plugins.filter((p) => teacher.subjects.includes(p.subject)) : plugins;
@@ -101,6 +108,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const real = mine.filter((r) => inScope(r) && r.source !== 'seed' && !(r.serverRejected?.length));
   const seedCount = mine.filter((r) => inScope(r) && r.source === 'seed').length;
   const localRejectedCount = mine.filter((r) => inScope(r) && r.source !== 'seed' && (r.serverRejected?.length ?? 0) > 0).length;
+  const unsentCount = rows.filter(isUnsent).length;
   const pName = (id: string): string => plugins.find((p) => p.id === id)?.shortTitle ?? id;
 
   const clearFilters = (): void => {
@@ -127,7 +135,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         r.score,
         `${r.preScore}/${r.preMax}`,
         `${r.postScore}/${r.postMax}`,
-        fmtVi(normalizedGain(r.preScore, r.postScore, r.postMax), 2),
+        gainMeasurable(r) ? fmtVi(normalizedGain(r.preScore, r.postScore, r.postMax), 2) : '',
         errorText(r.relErrorPercent),
         fmtVi(r.durationSec / 60, 1),
         r.misconceptions.map((m) => getMisconception(m)?.title ?? m).join(' | '),
@@ -164,18 +172,24 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         }
         // Máy chủ cũ (chưa cập nhật / chưa khởi động lại) không trả trường "flagged"
         if (typeof data.flagged !== 'number') checks = false;
-        const list = Array.isArray(data.submissions) ? (data.submissions as SubmissionRecord[]) : [];
-        for (const r of list) {
-          if (!r || typeof r.uid !== 'string') continue;
-          const flags = Array.isArray(r.flags) ? r.flags.map(String) : undefined;
+        const list: unknown[] = Array.isArray(data.submissions) ? data.submissions : [];
+        for (const raw of list) {
+          const r = cleanSubmission(raw);
+          // Bài mẫu do bản cũ từng gửi nhầm lên máy chủ → không tải về như bài thật
+          if (!r || isSampleRecord(r)) continue;
+          const flags = r.flags;
           if (flags?.length) flagged++;
           const exists = await db.submissions.where('uid').equals(r.uid).first();
           if (!exists) {
-            await db.submissions.add({ ...r, flags, id: undefined, source: 'lan', synced: true });
+            await db.submissions.add({ ...r, source: 'lan', synced: true });
             added++;
           } else if (flags) {
             // Cập nhật cờ máy chủ cho bài đã có (ví dụ bài nộp từ chính máy này)
-            await db.submissions.where('uid').equals(r.uid).modify({ flags, synced: true });
+            await db.submissions.where('uid').equals(r.uid).modify((x) => {
+              x.flags = flags;
+              x.synced = true;
+              delete x.serverRejected;
+            });
           }
         }
         try {
@@ -214,6 +228,18 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
     }
   };
 
+  const resend = async (): Promise<void> => {
+    setMsg('Đang gửi lại các bài chưa lên máy chủ…');
+    try {
+      const waiting = await requeueUnsent();
+      const sent = waiting ? await flushSyncQueue(currentApiUrl(), 15000) : 0;
+      await refresh();
+      setMsg(sent === waiting ? `Đã gửi ${sent} bài lên máy chủ.` : `Đã gửi ${sent}/${waiting} bài lên máy chủ. Các bài còn lại vẫn giữ trên máy — kiểm tra máy chủ lớp rồi thử lại.`);
+    } catch (e) {
+      setMsg(`Không gửi lại được: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
   const loadSeed = async (): Promise<void> => {
     const seed = generateBenchmarkSeed();
     let n = 0;
@@ -241,28 +267,29 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   };
   const restore = async (file: File): Promise<void> => {
     try {
-      const json = JSON.parse(await file.text()) as { format?: string; submissions?: SubmissionRecord[] };
-      if (json.format !== 'khtn-lab-backup' || !Array.isArray(json.submissions)) throw new Error('Sai định dạng file sao lưu.');
-      let n = 0;
-      for (const r of json.submissions) {
-        if (!(await db.submissions.where('uid').equals(r.uid).first())) {
-          await db.submissions.add({ ...r, id: undefined });
-          n++;
-        }
-      }
+      const json = JSON.parse(await file.text()) as { format?: unknown; submissions?: unknown } | null;
+      if (json?.format !== 'khtn-lab-backup' || !Array.isArray(json.submissions)) throw new Error('Sai định dạng file sao lưu.');
+      const r = await restoreSubmissions(json.submissions);
       await refresh();
-      setMsg(`Khôi phục ${n} bài nộp.`);
+      setMsg([`Khôi phục ${r.added} bài nộp`, r.duplicates ? `${r.duplicates} bài đã có sẵn` : '', r.invalid ? `bỏ qua ${r.invalid} bản ghi hỏng` : ''].filter(Boolean).join(' · ') + '.');
     } catch (e) {
       setMsg(`Không khôi phục được: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
   const pushBackup = async (): Promise<void> => {
     try {
-      const subs = await db.submissions.toArray();
+      const subs = (await db.submissions.toArray()).filter((r) => !isSampleRecord(r));
+      if (subs.length === 0) {
+        setMsg('Chưa có bài của học sinh thật để gửi (bài mẫu và bài xem thử không được gửi).');
+        return;
+      }
       const r = await pushBackupToServer(subs, adminToken);
       saveAdminToken(adminToken);
       setNeedToken(false);
-      setMsg(`Máy chủ đã lưu ${r.stored} bài.`);
+      const parts = [`lưu mới ${r.stored} bài`];
+      if (r.duplicates) parts.push(`${r.duplicates} bài đã có sẵn`);
+      if (r.rejected?.length) parts.push(`từ chối ${r.rejected.length} bài (${[...new Set(r.rejected.flatMap((x) => x.reasons))].slice(0, 3).join(' ')})`);
+      setMsg(`Máy chủ đã nhận sao lưu: ${parts.join(' · ')}.`);
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
       if (m.includes('401')) {
@@ -399,6 +426,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                 <button className="btn min-h-[72px] text-base" onClick={exportCsv} disabled={filtered.length === 0}><Download size={24} /> Xuất Excel/CSV ({filtered.length} bài)</button>
                 <button className="btn min-h-[72px] text-base" onClick={() => void loadSeed()}><Database size={24} /> Nạp dữ liệu mẫu demo</button>
               </div>
+              {unsentCount > 0 && (
+                <button className="btn min-h-[44px]" onClick={() => void resend()}><Send size={16} /> Gửi lại {unsentCount} bài chưa lên máy chủ</button>
+              )}
               <p className="text-xs text-slate-400">File xuất ra đúng danh sách đang lọc ở “Tổng quan lớp”.</p>
               <div className="card p-3">
                 <h3 className="mb-2 font-bold">Số liệu KHKT: 10T1 (thực nghiệm) và 10T2 (đối chứng)</h3>
@@ -420,6 +450,12 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                   <span className="block text-xs text-slate-400">Ẩn nút "Đo lặp ×3/×5" để học sinh tự quan sát mỗi lần đo. Áp dụng trên máy này.</span>
                 </span>
               </label>
+              {broken.length > 0 && (
+                <div className="rounded-lg border border-amber-500 bg-amber-900/30 p-2 text-sm text-amber-200" role="status">
+                  <b>{broken.length} bài tùy biến trên máy này bị lỗi nên không được nạp.</b> Hãy nhập lại file bài học đúng.
+                  <ul className="list-disc pl-5 text-xs">{broken.map((b) => <li key={b.id}><span className="font-mono">{b.id}</span>: {b.error}</li>)}</ul>
+                </div>
+              )}
               <CmsEditorModal inline />
             </div>
           )}

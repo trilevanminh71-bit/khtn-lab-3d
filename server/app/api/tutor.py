@@ -4,7 +4,7 @@ api/tutor.py — Trợ lý AI Socratic: POST /api/tutor/analyze
 Luồng: Guardrail (chặn xin đáp án / nội dung không phù hợp) → Cache CSDL → Gemini Flash mới nhất (có dự phòng; tối đa 4 cuộc gọi đồng thời, mỗi lần thử ≤ 10 giây, tổng ≤ 22 giây, kèm lịch sử hội thoại)
 → nếu không có GEMINI_API_KEY hoặc lỗi mạng: trả gợi ý Socratic offline theo môn học.
 Hạn mức (lấy mức NGHIÊM NHẤT): theo học sinh/ngày, theo IP/ngày (5× mức học sinh), toàn máy chủ/ngày (AI_GLOBAL_DAILY). Ngày tính theo giờ Việt Nam.
-IP lấy bằng ratelimit.caller_ip (không tin X-Forwarded-For trên Render); yêu cầu bị từ chối ở mức học sinh/IP không ăn vào trần chung.
+IP lấy bằng ratelimit.caller_ip (không tin X-Forwarded-For trên Render).
 Trường `reason` chỉ là "no_key" hoặc "ai_error" — chi tiết lỗi Gemini chỉ admin xem được ở GET /api/tutor/models.
 Nguyên tắc sư phạm: không đưa đáp án số; đặt câu hỏi dẫn dắt; dùng danh pháp IUPAC theo SGK 2018.
 """
@@ -20,11 +20,9 @@ from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_session
+from ..database import get_session, upsert
 from ..models import TutorCache, TutorUsage
 from ..ratelimit import caller_ip
 from ..schemas import TutorIn, TutorOut
@@ -197,38 +195,21 @@ def quota_day() -> str:
     return datetime.now(_vn_tz()).strftime("%Y-%m-%d")
 
 
-async def _bump(session: AsyncSession, day: str, who: str, limit: int) -> int:
-    """Tăng bộ đếm (day, who) thêm 1; vượt `limit` → 429. Trả về số đã dùng sau khi tăng."""
-    row = (await session.execute(select(TutorUsage).where(TutorUsage.day == day, TutorUsage.who == who))).scalars().first()
-    if row is None:
-        row = TutorUsage(day=day, who=who, count=0)
-        session.add(row)
-    if row.count >= limit:
-        raise HTTPException(status_code=429, detail="Hôm nay em đã dùng hết lượt hỏi AI. Hẹn em ngày mai nhé!")
-    row.count += 1
-    await session.commit()
-    return row.count
-
-
-async def consume_quota(session: AsyncSession, who: str, limit: int | None = None) -> int:
-    """Tăng bộ đếm hôm nay của `who`; trả về số lượt còn lại. Hết lượt → HTTP 429 (client tự tạm nghỉ).
-    Race-safe: hai request cùng tạo dòng mới sẽ vi phạm UNIQUE(day, who) → rollback rồi thử lại 1 lần."""
-    cap = limit if limit is not None else daily_quota()
-    day = quota_day()
-    try:
-        used = await _bump(session, day, who, cap)
-    except IntegrityError:
-        await session.rollback()
-        used = await _bump(session, day, who, cap)
-    return cap - used
-
-
 async def consume_all_quotas(session: AsyncSession, student: str, ip: str) -> None:
-    """Trừ lượt ở cả 3 tầng, lấy mức nghiêm nhất: theo học sinh, theo IP (5× mức học sinh), toàn máy chủ/ngày.
-    Trần chung trừ SAU CÙNG để người đã hết lượt bấm tiếp không làm cạn lượt của cả máy chủ."""
-    await consume_quota(session, student, daily_quota())
-    await consume_quota(session, f"ipq:{ip}"[:80], daily_quota() * 5)
-    await consume_quota(session, "global", global_daily_cap())
+    """
+    Trừ một lượt ở cả 3 tầng trong MỘT giao dịch: theo học sinh, theo IP (5× mức học sinh), toàn máy chủ/ngày.
+    Tầng nào hết lượt → hoàn lại cả 3 rồi trả 429, nên câu hỏi bị từ chối không tốn lượt của ai.
+    Mỗi tầng là một câu lệnh "cộng 1 nếu còn dưới hạn mức" nên các request song song không ghi đè nhau;
+    dòng "global" khóa sau cùng để giữ khóa chung ngắn nhất.
+    """
+    day = quota_day()
+    for who, limit in ((student, daily_quota()), (f"ipq:{ip}"[:80], daily_quota() * 5), ("global", global_daily_cap())):
+        stmt = upsert(TutorUsage).values(day=day, who=who, count=1)
+        stmt = stmt.on_conflict_do_update(index_elements=["day", "who"], set_={"count": TutorUsage.count + 1}, where=TutorUsage.count < limit)
+        if (await session.execute(stmt.returning(TutorUsage.id))).first() is None:
+            await session.rollback()
+            raise HTTPException(status_code=429, detail="Hôm nay em đã dùng hết lượt hỏi AI. Hẹn em ngày mai nhé!")
+    await session.commit()
 
 
 def requester_id(body: TutorIn, request: Request) -> str:
@@ -288,11 +269,14 @@ async def analyze(body: TutorIn, request: Request, session: AsyncSession = Depen
         cached.hits += 1
         await session.commit()
         return TutorOut(answer=cached.answer, source="cache")
+    # Trả kết nối CSDL về bể TRƯỚC khi chờ Gemini (tới 22 giây) — nếu giữ, chục câu hỏi cùng lúc làm nghẽn cả việc nộp bài
+    await session.close()
     answer = await ask_gemini(body.question, body.context, history)
     if answer is None:
         hint = OFFLINE_HINTS.get(body.subject, OFFLINE_HINTS["physics"])
         reason = "ai_error" if gemini_configured() else "no_key"
         return TutorOut(answer=f"{hint}\n\n(Gợi ý offline từ máy chủ lớp)", source="offline", reason=reason)
-    session.add(TutorCache(key=key, answer=answer))
+    # Hai em hỏi cùng một câu cùng lúc → câu trả lời tới trước được giữ
+    await session.execute(upsert(TutorCache).values(key=key, answer=answer).on_conflict_do_nothing(index_elements=["key"]))
     await session.commit()
     return TutorOut(answer=answer, source="ai")

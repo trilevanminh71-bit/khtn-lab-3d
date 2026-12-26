@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_session
+from ..database import get_session, upsert
 from ..models import Classroom, User
 from ..schemas import DemoLoginIn, QuickJoinIn, UserOut
 
@@ -23,13 +23,15 @@ def sanitize_code(code: str) -> str:
     return re.sub(r"[^A-Z0-9-]", "", code.upper().replace("Đ", "D"))[:12]
 
 
-async def ensure_classroom(session: AsyncSession, class_code: str) -> Classroom:
-    room = (await session.execute(select(Classroom).where(Classroom.code == class_code))).scalar_one_or_none()
-    if room is None:
-        room = Classroom(code=class_code, name=f"Lớp {class_code}")
-        session.add(room)
-        await session.flush()
-    return room
+async def ensure_classroom(session: AsyncSession, class_code: str) -> None:
+    """Tạo lớp nếu chưa có. Nhiều request cùng tạo một lớp mới → chỉ một dòng được ghi, không request nào lỗi."""
+    found = (await session.execute(select(Classroom.id).where(Classroom.code == class_code))).first()
+    if found is None:
+        await session.execute(upsert(Classroom).values(code=class_code, name=f"Lớp {class_code}").on_conflict_do_nothing(index_elements=["code"]))
+
+
+async def _find_user(session: AsyncSession, class_code: str, code: str) -> User:
+    return (await session.execute(select(User).where(User.class_code == class_code, User.code == code))).scalar_one()
 
 
 @router.post("/quick-join", response_model=UserOut)
@@ -37,15 +39,14 @@ async def quick_join(body: QuickJoinIn, session: AsyncSession = Depends(get_sess
     class_code = sanitize_code(body.class_code) or "TUDO"
     code = sanitize_code(body.student_code) or "KHACH"
     await ensure_classroom(session, class_code)
-    user = (await session.execute(select(User).where(User.class_code == class_code, User.code == code))).scalar_one_or_none()
-    if user is None:
-        user = User(code=code, name=body.name.strip(), class_code=class_code, role="student")
-        session.add(user)
-    else:
-        user.name = body.name.strip()
+    name = body.name.strip()
+    await session.execute(
+        upsert(User)
+        .values(code=code, name=name, class_code=class_code, role="student")
+        .on_conflict_do_update(index_elements=["class_code", "code"], set_={"name": name})
+    )
     await session.commit()
-    await session.refresh(user)
-    return user
+    return await _find_user(session, class_code, code)
 
 
 @router.post("/demo-login", response_model=UserOut)
@@ -53,10 +54,9 @@ async def demo_login(body: DemoLoginIn, session: AsyncSession = Depends(get_sess
     class_code = "10T1"
     code = "GV-DEMO" if body.role == "teacher" else "HS-DEMO"
     await ensure_classroom(session, class_code)
-    user = (await session.execute(select(User).where(User.class_code == class_code, User.code == code))).scalar_one_or_none()
-    if user is None:
-        user = User(code=code, name="Giáo viên trình diễn" if body.role == "teacher" else "Học sinh trình diễn", class_code=class_code, role=body.role)
-        session.add(user)
-        await session.commit()
-        await session.refresh(user)
-    return user
+    name = "Giáo viên trình diễn" if body.role == "teacher" else "Học sinh trình diễn"
+    await session.execute(
+        upsert(User).values(code=code, name=name, class_code=class_code, role=body.role).on_conflict_do_nothing(index_elements=["class_code", "code"])
+    )
+    await session.commit()
+    return await _find_user(session, class_code, code)

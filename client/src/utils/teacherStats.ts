@@ -24,6 +24,85 @@ export const isFlagged = (r: SubmissionRecord): boolean => (r.flags?.length ?? 0
 /** Cần lưu ý: chưa đạt hoặc có cờ nghi vấn / bị máy chủ từ chối */
 export const needsAttention = (r: SubmissionRecord): boolean => r.score < PASS_SCORE || isFlagged(r);
 
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const optNum = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const optBool = (v: unknown): boolean | undefined => (typeof v === 'boolean' ? v : undefined);
+
+/** Nội dung phiếu để in lại; hỏng chỗ nào thì bỏ cả phiếu (bài nộp vẫn giữ) */
+function cleanSheet(v: unknown): SubmissionRecord['sheet'] {
+  if (!isObj(v) || !Array.isArray(v.criteria) || !Array.isArray(v.trials)) return undefined;
+  const okTrials = v.trials.every((t) => isObj(t) && isObj(t.params) && isObj(t.values));
+  const okCriteria = v.criteria.every((c) => isObj(c) && typeof c.label === 'string' && typeof c.max === 'number' && typeof c.earned === 'number');
+  return okTrials && okCriteria ? ({ ...v, conclusion: text(v.conclusion) } as unknown as SubmissionRecord['sheet']) : undefined;
+}
+
+/**
+ * Đọc một bài nộp từ nguồn ngoài (file sao lưu, máy chủ lớp): thiếu / sai kiểu → giá trị mặc định an toàn để Cổng giáo viên
+ * và xuất CSV không sập. Không có uid, bài, lớp hoặc mã HS → null (không biết là bài của ai).
+ */
+export function cleanSubmission(raw: unknown): SubmissionRecord | null {
+  if (!isObj(raw)) return null;
+  const uid = text(raw.uid);
+  const pluginId = text(raw.pluginId);
+  const classCode = text(raw.classCode);
+  const studentCode = text(raw.studentCode);
+  if (!uid || !pluginId || !classCode || !studentCode) return null;
+  const sources: Array<SubmissionRecord['source']> = ['local', 'qr', 'lan', 'seed'];
+  const rejected = texts(raw.serverRejected);
+  return {
+    uid,
+    pluginId,
+    classCode,
+    studentCode,
+    studentName: text(raw.studentName) || studentCode,
+    score: num(raw.score, 0),
+    preScore: num(raw.preScore, 0),
+    preMax: num(raw.preMax, 0),
+    postScore: num(raw.postScore, 0),
+    postMax: num(raw.postMax, 0),
+    resultValue: num(raw.resultValue, Number.NaN),
+    trueValue: num(raw.trueValue, Number.NaN),
+    relErrorPercent: num(raw.relErrorPercent, 999),
+    misconceptions: texts(raw.misconceptions),
+    likert: Array.isArray(raw.likert) ? raw.likert.filter((x): x is number => typeof x === 'number' && Number.isFinite(x)) : [],
+    durationSec: num(raw.durationSec, 0),
+    createdAt: num(raw.createdAt, 0),
+    synced: raw.synced === true,
+    source: sources.find((s) => s === raw.source) ?? 'lan',
+    sheet: cleanSheet(raw.sheet),
+    validTrials: optNum(raw.validTrials),
+    minTrials: optNum(raw.minTrials),
+    dataEstimate: optNum(raw.dataEstimate),
+    seed: optNum(raw.seed),
+    preAnswered: optBool(raw.preAnswered),
+    postAnswered: optBool(raw.postAnswered),
+    events: Array.isArray(raw.events) ? (raw.events.filter((e) => isObj(e) && typeof e.at === 'number') as SubmissionRecord['events']) : undefined,
+    serverRejected: rejected.length ? rejected : undefined,
+    flags: Array.isArray(raw.flags) ? texts(raw.flags) : undefined
+  };
+}
+
+/** Bài mẫu trình diễn (kể cả bản từng bị gửi nhầm lên máy chủ rồi tải về lại) hoặc bài xem thử lớp DEMO — không phải bài của học sinh */
+export const isSampleRecord = (r: SubmissionRecord): boolean => r.source === 'seed' || r.uid.startsWith('seed-') || r.classCode === 'DEMO';
+
+const minuteOf = (r: SubmissionRecord): number => Math.floor(r.createdAt / 60000);
+/** Bản rút gọn quét từ mã QR: uid kết thúc bằng phút nộp (bài đầy đủ kết thúc bằng mili-giây lúc bắt đầu làm) */
+const isQrCopy = (r: SubmissionRecord): boolean => r.source === 'qr' || r.uid.endsWith(`-${minuteOf(r)}`);
+const attemptKey = (r: SubmissionRecord): string => [r.classCode, r.studentCode, r.pluginId, minuteOf(r)].join('|');
+
+/**
+ * Một lần làm bài có thể tới máy giáo viên hai lần: quét QR (rút gọn) và đồng bộ LAN (đầy đủ), với uid khác nhau.
+ * Cùng lớp + học sinh + bài + phút nộp → bỏ bản QR. Hai bản đầy đủ thì giữ cả hai (hai lần làm thật).
+ * Khách (KHACH) dùng chung một mã nên không gộp. Giữ nguyên thứ tự.
+ */
+export function dropQrCopies(rows: SubmissionRecord[]): SubmissionRecord[] {
+  const full = new Set(rows.filter((r) => !isQrCopy(r)).map(attemptKey));
+  return rows.filter((r) => r.studentCode === 'KHACH' || !isQrCopy(r) || !full.has(attemptKey(r)));
+}
+
 export function summarize(rows: SubmissionRecord[]): Summary {
   const total = rows.length;
   return {
@@ -67,6 +146,10 @@ export function misconceptionsByLesson(rows: SubmissionRecord[]): LessonMisconce
     .sort((a, b) => errors(b) - errors(a));
 }
 
+/** Bài đủ dữ liệu để tính mức tăng trưởng: có cả câu hỏi trước và sau, và học sinh không bấm "Bỏ qua" câu hỏi sau */
+export const gainMeasurable = (r: SubmissionRecord): boolean =>
+  r.preMax > 0 && r.postMax > 0 && r.postAnswered !== false && !r.flags?.includes('bo-qua-cau-hoi-sau');
+
 export interface ClassGrowth {
   classCode: string;
   count: number;
@@ -83,7 +166,7 @@ export function growthByClass(rows: SubmissionRecord[]): ClassGrowth[] {
   return [...by.entries()]
     .sort(([a], [b]) => a.localeCompare(b, 'vi', { numeric: true }))
     .map(([classCode, list]) => {
-      const valid = list.filter((r) => r.preMax > 0 && r.postMax > 0);
+      const valid = list.filter(gainMeasurable);
       return {
         classCode,
         count: list.length,

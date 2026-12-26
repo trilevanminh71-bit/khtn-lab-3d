@@ -1,6 +1,6 @@
 """
 Kiểm thử quyền truy cập POST /api/backup (cần mã quản trị) và luồng nộp bài của học sinh (không cần mã).
-Chạy từ thư mục gốc (cần thêm httpx): python -m unittest discover -s server/tests
+Chạy từ thư mục gốc (cần requirements-dev.txt): cd server && python -m pytest
 Dùng SQLite tạm, không đụng CSDL thật.
 """
 from __future__ import annotations

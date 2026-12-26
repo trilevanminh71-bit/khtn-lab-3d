@@ -8,8 +8,10 @@
  */
 import { parseViNumber } from '../utils/viNumber';
 import { useLabStore } from '../store/useLabStore';
-import { listCustomPlugins } from '../offline/db';
+import { db, listCustomPlugins } from '../offline/db';
 import { mergePlugins } from '../plugins/pluginRegistry';
+import { validatePluginDef } from '../plugins/pluginValidator';
+import { SOLVER_IDS } from '../engines/solverRegistry';
 import { resolveDefaultApiUrl } from '../config/appConfig';
 
 export async function reloadPlugins(): Promise<void> {
@@ -19,6 +21,16 @@ export async function reloadPlugins(): Promise<void> {
   } catch {
     /* IndexedDB không khả dụng → giữ bài mặc định */
   }
+}
+
+/** Bài tùy biến lưu trên máy nhưng sai cấu trúc nên không được nạp (vẫn giữ trong IndexedDB) — để báo cho giáo viên */
+export async function brokenCustomPlugins(): Promise<Array<{ id: string; error: string }>> {
+  const out: Array<{ id: string; error: string }> = [];
+  for (const row of await db.customPlugins.toArray()) {
+    const v = validatePluginDef(row.plugin, SOLVER_IDS);
+    if (!v.ok) out.push({ id: row.id, error: v.errors[0] });
+  }
+  return out;
 }
 
 export function currentApiUrl(): string {
@@ -63,10 +75,17 @@ export function saveAdminToken(token: string): void {
   }
 }
 
+/** Kết quả máy chủ trả sau khi nhận sao lưu (máy chủ cũ chỉ trả "stored") */
+export interface BackupResult {
+  stored: number;
+  duplicates?: number;
+  rejected?: Array<{ uid: string; reasons: string[] }>;
+}
+
 /** Gửi sao lưu (POST /api/backup). Lỗi chứa "401" nghĩa là máy chủ cần mã quản trị. */
-export function pushBackupToServer(submissions: unknown[], token: string): Promise<{ stored: number }> {
+export function pushBackupToServer(submissions: unknown[], token: string): Promise<BackupResult> {
   const headers: Record<string, string> = token ? { 'X-Admin-Token': token } : {};
-  return apiFetch<{ stored: number }>('/api/backup', { method: 'POST', headers, body: JSON.stringify({ submissions }) }, 15000);
+  return apiFetch<BackupResult>('/api/backup', { method: 'POST', headers, body: JSON.stringify({ submissions }) }, 15000);
 }
 
 /** Định dạng số kiểu Việt Nam (dấu phẩy thập phân) */

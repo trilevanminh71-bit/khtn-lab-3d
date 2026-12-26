@@ -1,6 +1,6 @@
 """
 Kiểm thử giới hạn tần suất POST /api/submissions/sync (đếm theo số bài, theo IP và toàn máy chủ).
-Chạy từ thư mục gốc: python -m unittest discover -s server/tests
+Chạy từ thư mục gốc: cd server && python -m pytest
 """
 from __future__ import annotations
 

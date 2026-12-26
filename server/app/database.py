@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import AsyncIterator
+from typing import Any, AsyncIterator
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from dotenv import load_dotenv
@@ -67,7 +67,8 @@ def normalize_database_url(raw: str | None) -> tuple[str, dict]:
 
 def _make_engine(url: str, connect_args: dict) -> AsyncEngine:
     if url.startswith("sqlite"):
-        return create_async_engine(url, echo=False, connect_args={"check_same_thread": False})
+        # SQLite chỉ cho một nơi ghi tại một thời điểm: cả lớp nộp cùng lúc thì chờ tới lượt (tối đa 30 giây) thay vì báo lỗi
+        return create_async_engine(url, echo=False, connect_args={"check_same_thread": False, "timeout": 30})
     return create_async_engine(url, echo=False, pool_pre_ping=True, pool_size=5, max_overflow=5, connect_args=connect_args)
 
 
@@ -79,6 +80,17 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSe
 def database_kind() -> str:
     """Tên loại CSDL đang dùng: 'postgresql' hoặc 'sqlite'."""
     return "postgresql" if engine.url.get_backend_name().startswith("postgresql") else "sqlite"
+
+
+def upsert(model: type[Base]) -> Any:
+    """Câu lệnh INSERT hỗ trợ ON CONFLICT của đúng loại CSDL đang dùng (SQLite và PostgreSQL cùng cú pháp)."""
+    if database_kind() == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        return pg_insert(model)
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+    return sqlite_insert(model)
 
 
 # Cột thêm sau phiên bản đầu: create_all không sửa bảng đã có → tự thêm cột còn thiếu

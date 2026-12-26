@@ -11,13 +11,14 @@ import { decodeQrPayload } from '../utils/qrSyncCodec';
 import { decodeScenario, scenarioCodeFrom } from '../utils/sandboxScenario';
 
 const st = useLabStore.getState;
-import { addSubmission, audit } from '../offline/db';
-import { pluginByIndex } from '../plugins/pluginRegistry';
+import { addSubmission, audit, listSubmissionsOf } from '../offline/db';
+import { CUSTOM_HASH_BASE, CUSTOM_INDEX_BASE, pluginByIndex } from '../plugins/pluginRegistry';
+import { dropQrCopies } from '../utils/teacherStats';
 import { maskToMisconceptions } from '../data/misconceptionKB';
 import { soundEngine } from '../audio/soundEngine';
 import { vibrate } from '../utils/haptics';
 import { ModalShell } from './ModalShell';
-import type { QrPayload, SubmissionRecord } from '../types/lab';
+import type { LabPluginDef, QrPayload, SubmissionRecord } from '../types/lab';
 
 /** Chuyển payload QR thành bài nộp đầy đủ */
 export function payloadToSubmission(p: QrPayload, pluginId: string): SubmissionRecord {
@@ -42,6 +43,37 @@ export function payloadToSubmission(p: QrPayload, pluginId: string): SubmissionR
     synced: false,
     source: 'qr'
   };
+}
+
+export interface QrCollectResult {
+  ok: boolean;
+  text: string;
+  /** Bài mới được thêm (false = đã có) */
+  isNew?: boolean;
+  /** Mã đúng nhưng chưa lưu được → cho quét lại */
+  retry?: boolean;
+}
+
+/** Thu một mã QR nộp bài: giải mã → tìm bài → lưu nếu chưa có (kể cả đã nhận bản đầy đủ của lần làm đó qua LAN) */
+export async function collectQrCode(text: string, plugins: LabPluginDef[]): Promise<QrCollectResult> {
+  const d = decodeQrPayload(text);
+  if (!d.ok) return { ok: false, text: d.error };
+  const index = d.payload.pluginIndex;
+  const plugin = pluginByIndex(index, plugins);
+  const rec = payloadToSubmission(d.payload, plugin?.id ?? `bai-${index}`);
+  const who = `${rec.classCode}/${rec.studentCode}`;
+  let isNew = false;
+  try {
+    const known = await listSubmissionsOf(rec.studentCode);
+    isNew = dropQrCopies([...known, rec]).includes(rec) && (await addSubmission(rec));
+  } catch {
+    return { ok: false, retry: true, text: `CHƯA LƯU ĐƯỢC bài của ${who}: bộ nhớ trình duyệt đầy hoặc bị chặn. Hãy quét lại.` };
+  }
+  void audit('qr-scan', rec.uid);
+  let name = plugin?.shortTitle ?? 'Bài tự tạo chưa có trên máy này';
+  // Mã của bản cũ đánh số bài tự tạo theo từng máy nên có thể chỉ nhầm bài
+  if (plugin && index >= CUSTOM_INDEX_BASE && index < CUSTOM_HASH_BASE) name += ' (mã từ bản cũ — kiểm tra lại tên bài)';
+  return { ok: true, isNew, text: `${isNew ? 'Đã thu' : 'Trùng, bỏ qua'}: ${who} — ${name} — ${rec.score} điểm` };
 }
 
 export default function QrScannerModal() {
@@ -71,19 +103,12 @@ export default function QrScannerModal() {
       st().toast(r.ok ? 'success' : 'warning', r.message);
       return;
     }
-    const d = decodeQrPayload(text);
-    if (!d.ok) {
-      soundEngine.play('error');
-      setLog((l) => [{ ok: false, text: d.error }, ...l]);
-      return;
-    }
-    const plugin = pluginByIndex(d.payload.pluginIndex, plugins);
-    const rec = payloadToSubmission(d.payload, plugin?.id ?? `bai-${d.payload.pluginIndex}`);
-    const isNew = await addSubmission(rec).catch(() => false);
-    void audit('qr-scan', rec.uid);
-    soundEngine.play(isNew ? 'success' : 'tick');
-    vibrate('success');
-    setLog((l) => [{ ok: true, text: `${isNew ? 'Đã thu' : 'Trùng, bỏ qua'}: ${rec.classCode}/${rec.studentCode} — ${plugin?.shortTitle ?? 'Bài #' + d.payload.pluginIndex} — ${rec.score} điểm` }, ...l]);
+    const r = await collectQrCode(text, plugins);
+    // Chưa lưu được → vài giây sau cho phép quét lại đúng mã này (camera đọc ~6 lần/giây nên không mở lại ngay)
+    if (r.retry) setTimeout(() => seen.current.delete(text), 3000);
+    soundEngine.play(!r.ok ? 'error' : r.isNew ? 'success' : 'tick');
+    if (r.ok) vibrate('success');
+    setLog((l) => [{ ok: r.ok, text: r.text }, ...l]);
   };
 
   useEffect(() => {

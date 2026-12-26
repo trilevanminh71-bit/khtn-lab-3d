@@ -77,7 +77,9 @@ describe('Danh mục bài học', () => {
   });
   it('mã QR của bài tự tạo không phụ thuộc số bài mặc định', () => {
     const all = [...mergePlugins([]), { ...BUILTIN_PLUGINS[0], id: 'tu-tao-a' }];
-    expect(pluginIndexOf('tu-tao-a', all)).toBe(CUSTOM_INDEX_BASE);
+    expect(pluginIndexOf('tu-tao-a', all)).toBeGreaterThan(CUSTOM_INDEX_BASE);
+    expect(pluginByIndex(pluginIndexOf('tu-tao-a', all), all)?.id).toBe('tu-tao-a');
+    // Mã QR bản cũ (đánh số từ 500)
     expect(pluginByIndex(CUSTOM_INDEX_BASE, all)?.id).toBe('tu-tao-a');
   });
   it('bảng số liệu, biểu đồ và điều kiện hiển thị tham chiếu đúng khóa', () => {

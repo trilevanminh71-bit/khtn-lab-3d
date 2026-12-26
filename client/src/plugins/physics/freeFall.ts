@@ -63,7 +63,7 @@ export const freeFallPlugin: LabPluginDef = {
     quiz('p3', 'Cổng E đặt thấp hơn điểm thả vài milimét thì g tính theo 2s/t² sẽ:', ['Nhỏ hơn thực', 'Không đổi', 'Lớn hơn thực', 'Bằng 0'], 2, 'Vật đã có vận tốc khi qua E nên t ngắn hơn → g tính được lớn hơn.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Viết kết quả g = ḡ ± Δḡ, so sánh với 9,8 m/s² và nêu nguồn sai số.',
+  conclusionPrompt: 'Viết kết quả gia tốc rơi tự do g = ḡ ± Δḡ, so sánh với 9,8 m/s² và nêu nguồn sai số.',
   conclusionKeywords: ['gia tốc', 'sai số', '9,8'],
   tags: ['rơi tự do', 'nam châm điện', 'cổng quang điện'],
   source: 'builtin'

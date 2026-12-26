@@ -64,7 +64,7 @@ export const batteryEmfPlugin: LabPluginDef = {
     { id: 'p3', prompt: 'Khi mạch hở (I = 0), vôn kế chỉ:', options: ['0 V', 'Bằng E', 'Bằng I·r', 'Vô cùng'], correctIndex: 1, explanation: 'U = E − 0·r = E.', misconceptionId: 'phy-emf-equals-voltage' }
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Nêu giá trị E và r tìm được, nhận xét dạng đồ thị U(I).',
+  conclusionPrompt: 'Nêu suất điện động E và điện trở trong r tìm được, nhận xét dạng đồ thị U(I).',
   conclusionKeywords: ['suất điện động', 'điện trở trong', 'đồ thị'],
   tags: ['suất điện động', 'điện trở trong', 'định luật Ohm toàn mạch'],
   source: 'builtin'

@@ -73,7 +73,7 @@ export const forceCompositionPlugin: LabPluginDef = {
     quiz('p3', 'F₁ = 2 N, F₂ = 3 N song song cùng chiều, AB = 50 cm. Điểm đặt cách F₁:', ['20 cm', '30 cm', '25 cm', '10 cm'], 1, 'd₁ = AB·F₂/(F₁ + F₂) = 30 cm.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Nêu quy tắc tổng hợp lực đã nghiệm lại, giá trị δ và nguyên nhân sai lệch.',
+  conclusionPrompt: 'Nêu quy tắc tổng hợp lực đã nghiệm lại (quy tắc hình bình hành, hợp lực song song), giá trị sai lệch δ và nguyên nhân.',
   conclusionKeywords: ['hợp lực', 'hình bình hành', 'sai lệch'],
   tags: ['tổng hợp lực', 'lực kế', 'đồng quy', 'song song'],
   source: 'builtin'

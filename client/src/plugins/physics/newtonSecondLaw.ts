@@ -58,7 +58,7 @@ export const newtonSecondLawPlugin: LabPluginDef = {
     { id: 'p3', prompt: 'Đồ thị a theo F (m không đổi) có dạng:', options: ['Đường thẳng qua gốc tọa độ', 'Parabol', 'Hyperbol', 'Đường nằm ngang'], correctIndex: 0, explanation: 'a = F/m: a tỉ lệ thuận với F.' }
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Nêu mối quan hệ giữa gia tốc, lực và khối lượng; ghi kết quả M.',
+  conclusionPrompt: 'Nêu gia tốc tỉ lệ thuận với đại lượng nào, tỉ lệ nghịch với đại lượng nào (lực, khối lượng); ghi kết quả M.',
   conclusionKeywords: ['gia tốc', 'tỉ lệ thuận', 'tỉ lệ nghịch', 'khối lượng'],
   tags: ['định luật Newton', 'đệm khí', 'gia tốc'],
   source: 'builtin'

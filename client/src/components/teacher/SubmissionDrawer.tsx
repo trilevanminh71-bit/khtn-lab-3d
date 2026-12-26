@@ -4,11 +4,12 @@
  * chỉ có khi bản ghi giữ `sheet` (bài thu bằng QR không mang theo — phiếu in ghi rõ).
  */
 import { FileSearch, Printer, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { getMisconception } from '../../data/misconceptionKB';
 import { fmtVi } from '../../services/appServices';
 import { flagLabel } from '../../utils/integrityFlags';
 import { printElement } from '../../utils/printSheet';
+import { useModalKeyboard } from '../ModalShell';
 import { TrialTable } from '../TrialTable';
 import type { LabPluginDef, SubmissionRecord } from '../../types/lab';
 
@@ -22,16 +23,7 @@ interface Props {
 
 export function SubmissionDrawer({ record: r, plugin, schoolName, onClose, onShowEvents }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.stopImmediatePropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  const drawerRef = useModalKeyboard<HTMLElement>(onClose);
 
   const rows: Array<[string, string]> = [
     ['Điểm báo cáo', `${r.score}/100`],
@@ -45,7 +37,7 @@ export function SubmissionDrawer({ record: r, plugin, schoolName, onClose, onSho
 
   return (
     <div className="modal-backdrop fixed inset-0 z-[70] flex justify-end bg-black/60" onClick={onClose}>
-      <aside className="card modal-card flex h-full w-full max-w-2xl flex-col rounded-none" role="dialog" aria-modal="true" aria-label={`Bài của ${r.studentName || r.studentCode}`} onClick={(e) => e.stopPropagation()}>
+      <aside ref={drawerRef} tabIndex={-1} className="card modal-card flex h-full w-full max-w-2xl flex-col rounded-none outline-none" role="dialog" aria-modal="true" aria-label={`Bài của ${r.studentName || r.studentCode}`} onClick={(e) => e.stopPropagation()}>
         <header className="flex items-center gap-2 border-b border-slate-700 px-4 py-3">
           <b className="min-w-0 flex-1 truncate">{r.studentName || r.studentCode} · {r.classCode}</b>
           {r.synced && r.source !== 'seed' && (

@@ -1,9 +1,11 @@
 /**
  * components/OnboardingTour.tsx — Tour hướng dẫn 4 bước khi mở web lần đầu (bỏ qua được; xem lại trong Trợ giúp hoặc Cài đặt).
+ * Bàn phím: mở ra đưa tiêu điểm vào nút "Tiếp", Tab xoay vòng trong thẻ, Esc = "Bỏ qua" (nằm dưới các hộp thoại khác nếu mở cùng lúc).
  * Mỗi bước làm nổi bật một vùng giao diện (thuộc tính data-tour) và giải thích cách dùng.
  */
 import { useEffect, useState } from 'react';
 import { useLabStore } from '../store/useLabStore';
+import { useModalKeyboard } from './ModalShell';
 
 const STEPS = [
   { target: 'subjects', title: '1. Chọn môn học', text: 'Bấm Vật lí, Hóa học hoặc Sinh học để xem danh sách bài và chọn bài.' },
@@ -13,15 +15,20 @@ const STEPS = [
 ];
 
 export function OnboardingTour() {
+  const [closed, setClosed] = useState(false);
+  return closed ? null : <Tour onClose={() => setClosed(true)} />;
+}
+
+function Tour({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   // Mặc định tick "Không hiển thị lại"; bỏ tick → chỉ đóng lần này, lần mở web sau tour hiện lại
   const [never, setNever] = useState(true);
-  const [closed, setClosed] = useState(false);
   const finish = (): void => {
     if (never) useLabStore.getState().updateSettings({ showOnboarding: false });
-    else setClosed(true);
+    else onClose();
   };
+  const cardRef = useModalKeyboard<HTMLDivElement>(finish, -1);
 
   useEffect(() => {
     const update = (): void => {
@@ -33,7 +40,6 @@ export function OnboardingTour() {
     return () => window.removeEventListener('resize', update);
   }, [i]);
 
-  if (closed) return null;
   const step = STEPS[i];
   const boxTop = rect ? Math.min(window.innerHeight - 200, rect.bottom + 8) : window.innerHeight / 2 - 100;
   return (
@@ -45,9 +51,11 @@ export function OnboardingTour() {
           style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: Math.min(rect.height + 8, window.innerHeight - rect.top) }}
         />
       )}
-      <div className="card absolute left-1/2 w-[min(92vw,380px)] -translate-x-1/2 p-4" style={{ top: Math.max(12, boxTop) }}>
-        <h3 className="mb-1 font-bold text-lab-400">{step.title}</h3>
-        <p className="text-sm text-slate-200">{step.text}</p>
+      <div ref={cardRef} tabIndex={-1} className="card absolute left-1/2 w-[min(92vw,380px)] -translate-x-1/2 p-4 outline-none" style={{ top: Math.max(12, boxTop) }}>
+        <div aria-live="polite">
+          <h3 className="mb-1 font-bold text-lab-400">{step.title}</h3>
+          <p className="text-sm text-slate-200">{step.text}</p>
+        </div>
         <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
           <input type="checkbox" className="h-4 w-4 accent-emerald-500" checked={never} onChange={(e) => setNever(e.target.checked)} />
           Không hiển thị lại hướng dẫn này (xem lại trong Trợ giúp)
@@ -64,7 +72,7 @@ export function OnboardingTour() {
               Trước
             </button>
           )}
-          <button className="btn-primary" onClick={() => (i < STEPS.length - 1 ? setI(i + 1) : finish())}>
+          <button className="btn-primary" data-autofocus onClick={() => (i < STEPS.length - 1 ? setI(i + 1) : finish())}>
             {i < STEPS.length - 1 ? 'Tiếp' : 'Bắt đầu'}
           </button>
         </div>

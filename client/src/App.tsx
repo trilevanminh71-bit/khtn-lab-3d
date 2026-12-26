@@ -2,7 +2,7 @@
  * App.tsx — Bố cục chính và các dịch vụ nền:
  *  - Nạp bài tùy biến từ IndexedDB, kiểm tra gói cập nhật Remote JSON khi có mạng.
  *  - Theo dõi online/offline, ping máy chủ LAN (/api/health) mỗi 30 giây, đẩy hàng đợi đồng bộ.
- *  - Áp trợ năng: cỡ chữ, mù màu (bảng màu + bộ lọc hiệu chỉnh cho cảnh 3D), tương phản cao, giảm chuyển động.
+ *  - Bộ lọc hiệu chỉnh mù màu cho cảnh 3D (cỡ chữ, bảng màu, tương phản cao, giảm chuyển động áp ở Root.tsx).
  *  - Modal lớn nạp lười bằng React.lazy để giảm dung lượng tải lần đầu.
  */
 import { TriangleAlert } from 'lucide-react';
@@ -20,6 +20,7 @@ import { GuidedCoach } from './components/GuidedCoach';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { PinGuardModal } from './components/PinGuardModal';
 import { OnboardingTour } from './components/OnboardingTour';
+import { ToastCard } from './components/ToastCard';
 import { ModeChooser } from './components/ModeChooser';
 import { KhktDemoOverlay } from './components/KhktDemoOverlay';
 import { DevDebugPanel } from './components/DevDebugPanel';
@@ -44,8 +45,6 @@ const SettingsModal = lazy(() => import('./components/SettingsModal'));
 const WorksheetModal = lazy(() => import('./components/WorksheetModal'));
 const MeniscusReaderModal = lazy(() => import('./components/MeniscusReaderModal'));
 const AiTutorDrawer = lazy(() => import('./components/AiTutorDrawer'));
-
-const TOAST_STYLE = { info: 'border-sky-500', success: 'border-ok', warning: 'border-amber-400', danger: 'border-danger' } as const;
 
 const PPE_TEXT = { goggles: 'đeo kính', gloves: 'đeo găng tay', labelCheck: 'đọc nhãn' } as const;
 
@@ -197,11 +196,6 @@ function LabApp() {
     };
   }, []);
 
-  // Trợ năng: cỡ chữ & lớp CSS
-  useEffect(() => {
-    document.documentElement.style.setProperty('--font-scale', String(settings.fontScale));
-  }, [settings.fontScale]);
-
   const onContextLost = useCallback(() => {
     useLabStore.getState().toast('warning', 'Mất ngữ cảnh đồ họa — đang khôi phục cảnh 3D…');
     useLabStore.getState().setQualityLevel(0);
@@ -220,37 +214,18 @@ function LabApp() {
           : 'fixed left-1/2 top-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))] w-[min(92vw,420px)] -translate-x-1/2 flex-col sm:top-16'
       }`}
       aria-live="polite"
+      data-toast-region
     >
       {toasts.map((t) => (
-        <div key={t.id} className={`pointer-events-auto rounded-lg border-l-4 bg-slate-900/95 px-3 py-2 text-sm text-slate-100 shadow-lg ${TOAST_STYLE[t.kind]}`} onClick={() => useLabStore.getState().dismissToast(t.id)}>
-          {t.text}
-          {t.action && (
-            <button
-              className="btn ml-2 mt-1 px-2 py-0.5 text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                t.action?.run();
-                useLabStore.getState().dismissToast(t.id);
-              }}
-            >
-              {t.action.label}
-            </button>
-          )}
-        </div>
+        <ToastCard key={t.id} toast={t} />
       ))}
     </div>
   );
 
-  const rootClass = [
-    'flex h-screen-dvh flex-col',
-    settings.colorBlindMode !== 'none' ? `cb-${settings.colorBlindMode}` : '',
-    settings.highContrast ? 'high-contrast' : '',
-    settings.reducedMotion ? 'reduced-motion' : ''
-  ].join(' ');
   const canvasFilter = settings.colorBlindMode !== 'none' ? `url(#cbf-${settings.colorBlindMode})` : undefined;
 
   return (
-    <div className={rootClass}>
+    <div className="flex h-screen-dvh flex-col">
       {/* Bộ lọc hiệu chỉnh màu (daltonize) cho cảnh 3D */}
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <filter id="cbf-deuteranopia">

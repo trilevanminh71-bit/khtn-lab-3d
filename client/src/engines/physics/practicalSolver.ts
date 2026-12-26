@@ -214,15 +214,17 @@ export function parallelD1(F1: number, F2: number, AB: number): number {
   return (AB * F2) / (F1 + F2);
 }
 const theoreticalForce = (q: Record<string, number>): number => (Math.round(q.mode) === 0 ? resultantForce(q.F1, q.F2, q.alpha) : q.F1 + q.F2);
+/** Độ chia nhỏ nhất của lực kế (N) */
+const FORCE_STEP = 0.05;
 /** Sai lệch δ (%) giữa lí thuyết và thực nghiệm */
-export const deviationPercent = (lt: number, tn: number): number => (lt > 0.05 ? (Math.abs(lt - tn) / lt) * 100 : Number.NaN);
+export const deviationPercent = (lt: number, tn: number): number => (lt > FORCE_STEP ? (Math.abs(lt - tn) / lt) * 100 : Number.NaN);
 
 export const forceSolver: LabSolver = {
   id: 'force-composition',
   description: 'F = √(F₁² + F₂² + 2F₁F₂cosα) (đồng quy); F = F₁ + F₂, d₁/d₂ = F₂/F₁ (song song cùng chiều).',
   measure(ctx) {
     const lt = theoreticalForce(ctx.params);
-    const tn = Math.max(0, quantize(lt * (1 + h(ctx, 'bias') / 100) * (1 + 0.008 * gaussian(ctx.rng)), 0.05));
+    const tn = Math.max(0, quantize(lt * (1 + h(ctx, 'bias') / 100) * (1 + 0.008 * gaussian(ctx.rng)), FORCE_STEP));
     const values: Record<string, number> = { Ftn: roundTo(tn, 2) };
     if (Math.round(p(ctx, 'mode')) === 1) {
       const d1 = quantize(parallelD1(p(ctx, 'F1'), p(ctx, 'F2'), p(ctx, 'AB')) + 0.12 * gaussian(ctx.rng), 0.1);
@@ -259,9 +261,19 @@ export const forceSolver: LabSolver = {
     for (const mode of [0, 1]) {
       const list = trials.filter((t) => Math.round(t.params.mode) === mode);
       if (!list.length) continue;
+      // Hợp lực lí thuyết bằng 0 (F₁ = F₂, α = 180°): không có δ (chia cho 0), so trực tiếp số chỉ với 0
+      const zero = list.filter((t) => theoreticalForce(t.params) <= FORCE_STEP);
       const ds = list.map((t) => deviationPercent(theoreticalForce(t.params), t.values.Ftn)).filter(Number.isFinite);
       const d = mean(ds);
-      out.push({ label: mode === 0 ? 'Đồng quy: sai lệch trung bình δ̄' : 'Song song: sai lệch trung bình δ̄', value: `${vi(d, 2)}% (n = ${list.length})`, note: d <= 5 ? 'Đạt mốc ≤ 5%: quy tắc được nghiệm đúng trong phạm vi sai số' : 'Vượt mốc 5%: kiểm tra điểm O, phương lực kế, số 0 của lực kế', status: d <= 5 ? 'ok' : 'warn' });
+      if (ds.length) out.push({ label: mode === 0 ? 'Đồng quy: sai lệch trung bình δ̄' : 'Song song: sai lệch trung bình δ̄', value: `${vi(d, 2)}% (n = ${ds.length})`, note: d <= 5 ? 'Đạt mốc ≤ 5%: quy tắc được nghiệm đúng trong phạm vi sai số' : 'Vượt mốc 5%: kiểm tra điểm O, phương lực kế, số 0 của lực kế', status: d <= 5 ? 'ok' : 'warn' });
+      if (zero.length) {
+        const ok = zero.every((t) => t.values.Ftn <= FORCE_STEP);
+        out.push(
+          ok
+            ? { label: 'Hai lực cân bằng (α = 180°)', value: `Hợp lực bằng 0, phù hợp lí thuyết (n = ${zero.length})`, status: 'ok', note: 'Hai lực cùng độ lớn, ngược chiều thì triệt tiêu nhau; không tính δ vì F lí thuyết bằng 0' }
+            : { label: 'Hai lực cân bằng (α = 180°)', value: `Số chỉ khác 0 dù hợp lực lí thuyết bằng 0 (n = ${zero.length})`, status: 'warn', note: 'Kiểm tra số 0 của lực kế và phương của hai lực' }
+        );
+      }
       if (mode === 1) {
         const r = mean(list.map((t) => t.values.d1 / t.values.d2 / (t.params.F2 / t.params.F1)));
         out.push({ label: 'Tỉ số (d₁/d₂) : (F₂/F₁)', value: vi(r, 3), note: 'Càng gần 1 thì quy tắc d₁/d₂ = F₂/F₁ càng được nghiệm đúng', status: Math.abs(r - 1) <= 0.05 ? 'ok' : 'warn' });

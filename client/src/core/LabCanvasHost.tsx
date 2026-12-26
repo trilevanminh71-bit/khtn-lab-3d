@@ -16,7 +16,7 @@ import { useLabStore } from '../store/useLabStore';
 import { useGuidedStore } from '../store/useGuidedStore';
 import { applyAssetOverrides, buildEmptyBenchScene, buildSceneForPlugin, designAspectOf } from '../engines/sceneFactory';
 import { toneBench, type SceneHandle } from '../engines/sceneKit';
-import { DEFAULT_DESIGN_ASPECT, framingFactor, pulledBackPosition } from './aspectFraming';
+import { DEFAULT_DESIGN_ASPECT, framingFactor, itemsHome, pulledBackPosition, type ItemSpan } from './aspectFraming';
 import { buildSandboxScene, type SandboxSceneHandle } from '../engines/sandboxSceneBuilder';
 import { equipmentById } from '../data/equipmentCatalog';
 import { equipmentNoteForTrigger, type EquipmentLine } from '../data/equipmentNotes';
@@ -30,9 +30,18 @@ import { useIsLight } from '../utils/theme';
 import { qualityCeiling } from './deviceTier';
 import { MotionProbe, noteSceneMotion } from './sceneMotion';
 import type { LabPluginDef } from '../types/lab';
-import type { Vector3 } from 'three';
+import { Box3, Vector3, type Object3D } from 'three';
 import { detectXRSupport, registerVrEntry } from './xr/xrSupport';
 import { createLabVrBridge } from './xr/labVrBridge';
+
+/** Khoảng mỗi dụng cụ (kể cả nhãn) chiếm trên bàn tự do */
+function itemSpans(items: readonly Object3D[]): ItemSpan[] {
+  return items.map((o) => {
+    const box = new Box3().setFromObject(o);
+    const c = box.getCenter(new Vector3());
+    return { x: c.x, y: c.y, z: box.max.z, half: (box.max.x - box.min.x) / 2 };
+  });
+}
 
 // Đã hỏi "Máy đang chậm – chuyển sang Nhẹ?" trong phiên này chưa (chỉ hỏi một lần)
 let slowAsked = false;
@@ -69,16 +78,22 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
   const wasSandbox = useRef(false);
   const sandboxHandle = useRef<SandboxSceneHandle | null>(null);
   /** Vị trí camera thiết kế gốc + tỉ lệ thiết kế của từng cảnh (trước khi lùi theo tỉ lệ khung) */
-  const homes = useRef(new WeakMap<SceneHandle, { pos: Vector3; design: number }>());
+  const homes = useRef(new WeakMap<SceneHandle, { pos: Vector3; target: Vector3; design: number; items?: ItemSpan[] }>());
 
   /** Đặt vị trí "nhà" của camera cho cảnh theo tỉ lệ khung hiện tại (resetCamera / góc nhìn chuẩn đều dùng vị trí này) */
-  const fitHome = (h: SceneHandle, design = DEFAULT_DESIGN_ASPECT): void => {
+  const fitHome = (h: SceneHandle, design = DEFAULT_DESIGN_ASPECT, items?: ItemSpan[]): void => {
     const engine = engineRef.current;
     if (!engine) return;
     let home = homes.current.get(h);
     if (!home) {
-      home = { pos: h.cameraPosition.clone(), design };
+      home = { pos: h.cameraPosition.clone(), target: h.cameraTarget.clone(), design, items };
       homes.current.set(h, home);
+    }
+    if (home.items) {
+      const v = itemsHome(home.pos, home.target, engine.camera.aspect, engine.camera.fov, home.items);
+      h.cameraPosition.copy(v.position);
+      h.cameraTarget.copy(v.target);
+      return;
     }
     h.cameraPosition.copy(pulledBackPosition(home.pos, h.cameraTarget, framingFactor(engine.camera.aspect, engine.camera.fov, home.design)));
   };
@@ -89,8 +104,8 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
     const h = engine?.getMainHandle();
     if (!engine || !h) return;
     const before = h.cameraPosition.clone();
+    const atHome = engine.isAtHome();
     fitHome(h);
-    const atHome = engine.camera.position.distanceTo(before) < 0.05 && engine.controls.target.distanceTo(h.cameraTarget) < 0.05;
     if (atHome && before.distanceTo(h.cameraPosition) > 0.01) engine.resetCamera(true);
   };
 
@@ -252,8 +267,11 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
       tick(dt);
       if (probe.moved(dt)) noteSceneMotion();
     };
-    fitHome(h);
+    fitHome(h, DEFAULT_DESIGN_ASPECT, itemSpans(h.interactive));
+    // Thêm / bớt dụng cụ: giữ góc nhìn học sinh đã tự xoay; còn ở góc nhìn chuẩn thì lướt sang góc thấy đủ dụng cụ
+    const atHome = engine.isAtHome();
     engine.setMainScene(h, wasSandbox.current);
+    if (wasSandbox.current && atHome && !engine.isAtHome()) engine.resetCamera();
     wasSandbox.current = true;
   }, [sandboxOn, sandboxItems]);
 

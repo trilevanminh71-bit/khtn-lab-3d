@@ -276,6 +276,15 @@ export class ThreeEngineCore {
     this.flyTo(h.cameraPosition, h.cameraTarget);
   }
 
+  /** Camera đang đứng ở (hoặc đang bay về) góc nhìn chuẩn của cảnh, tức học sinh chưa tự xoay */
+  isAtHome(): boolean {
+    const h = this.main?.handle;
+    if (!h) return true;
+    const pos = this.camTween?.to ?? this.camera.position;
+    const target = this.camTween?.tTo ?? this.controls.target;
+    return pos.distanceTo(h.cameraPosition) < 0.05 && target.distanceTo(h.cameraTarget) < 0.05;
+  }
+
   private flyTo(position: THREE.Vector3, target: THREE.Vector3): void {
     this.camTween = { from: this.camera.position.clone(), to: position.clone(), tFrom: this.controls.target.clone(), tTo: target.clone(), t: 0 };
   }

@@ -56,3 +56,45 @@ export function framingFactor(aspect: number, fovDeg: number, designAspect = DEF
 export function pulledBackPosition(designPosition: THREE.Vector3, target: THREE.Vector3, factor: number): THREE.Vector3 {
   return target.clone().addScaledVector(designPosition.clone().sub(target), factor);
 }
+
+/** Khoảng một dụng cụ chiếm trên bàn, kể cả nhãn: tâm (x, y, z) và nửa bề ngang */
+export interface ItemSpan {
+  x: number;
+  y: number;
+  z: number;
+  half: number;
+}
+/** Phần bề ngang khung hình dùng để bày dụng cụ (chừa lề nhỏ hai bên) */
+const ITEMS_FILL = 0.94;
+/** Giới hạn phóng xa của OrbitControls trong lõi 3D */
+const MAX_DISTANCE = 7;
+
+/**
+ * Vị trí "nhà" của camera cho Thí nghiệm tự do. Lưới chỗ đặt rộng 3 đơn vị và dụng cụ đầu tiên nằm ở mép trái, trong khi khung
+ * dọc của điện thoại chỉ thấy phần giữa bàn → khung hẹp thì hướng camera vào giữa các dụng cụ đang có và lùi vừa đủ thấy hết.
+ * Màn hình rộng hoặc bàn trống: giữ góc nhìn thiết kế.
+ */
+export function itemsHome(
+  designPosition: THREE.Vector3,
+  target: THREE.Vector3,
+  aspect: number,
+  fovDeg: number,
+  items: readonly ItemSpan[]
+): { position: THREE.Vector3; target: THREE.Vector3 } {
+  if (!items.length || !(aspect > 0) || aspect >= PORTRAIT_START) {
+    return { position: pulledBackPosition(designPosition, target, framingFactor(aspect, fovDeg)), target: target.clone() };
+  }
+  const shift = (Math.min(...items.map((i) => i.x - i.half)) + Math.max(...items.map((i) => i.x + i.half))) / 2;
+  const newTarget = target.clone().setX(target.x + shift);
+  const back = designPosition.clone().sub(target);
+  const design = back.length();
+  back.normalize();
+  const slope = Math.tan((fovDeg * Math.PI) / 360) * aspect * ITEMS_FILL;
+  let distance = design;
+  for (const i of items) {
+    // Vật đứng gần camera hơn điểm nhìn thì khung hình tại đó hẹp hơn → cộng phần chênh theo hướng nhìn
+    const nearer = new THREE.Vector3(0, i.y - newTarget.y, i.z - newTarget.z).dot(back);
+    distance = Math.max(distance, (Math.abs(i.x - newTarget.x) + i.half) / slope + nearer);
+  }
+  return { position: newTarget.clone().addScaledVector(back, Math.min(MAX_DISTANCE, distance)), target: newTarget };
+}

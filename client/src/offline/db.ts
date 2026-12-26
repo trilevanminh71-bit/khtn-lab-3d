@@ -167,6 +167,20 @@ export async function enqueueSync(rec: SubmissionRecord): Promise<void> {
   await db.syncQueue.add({ kind: 'submission', uid: rec.uid, payload: rec, tries: 0, createdAt: Date.now() });
 }
 
+/**
+ * Học sinh nộp bài: ghi bài nộp + phiếu khảo sát + hàng đợi gửi trong MỘT giao dịch, nên không bao giờ có bài "đã lưu"
+ * mà không nằm trong hàng đợi. Bài xem thử lớp DEMO chỉ lưu trên máy, không xếp hàng.
+ * Trả về false nếu uid đã có (không ghi gì). Lỗi bộ nhớ → ném lỗi, không để lại dữ liệu dở dang.
+ */
+export async function storeSubmission(rec: SubmissionRecord, survey?: Omit<SurveyRecord, 'id'>): Promise<boolean> {
+  return db.transaction('rw', db.submissions, db.surveys, db.syncQueue, async () => {
+    if (!(await addSubmission(rec))) return false;
+    if (survey) await db.surveys.add(survey);
+    if (rec.classCode !== 'DEMO') await enqueueSync(rec);
+    return true;
+  });
+}
+
 /** Số bài tối đa trong một lần gửi (máy chủ nhận ≤ 500; lô nhỏ để mạng LAN yếu vẫn kịp trong thời gian chờ) */
 export const SYNC_CHUNK_SIZE = 50;
 /** Lô có bài đã gặp lỗi 5xx từng này lần → gửi riêng từng bài, để một bài làm máy chủ lỗi không chặn các bài khác */

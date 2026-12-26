@@ -84,8 +84,8 @@ export function itemsHome(
   if (!items.length || !(aspect > 0) || aspect >= PORTRAIT_START) {
     return { position: pulledBackPosition(designPosition, target, framingFactor(aspect, fovDeg)), target: target.clone() };
   }
-  const shift = (Math.min(...items.map((i) => i.x - i.half)) + Math.max(...items.map((i) => i.x + i.half))) / 2;
-  const newTarget = target.clone().setX(target.x + shift);
+  const centerX = (Math.min(...items.map((i) => i.x - i.half)) + Math.max(...items.map((i) => i.x + i.half))) / 2;
+  const newTarget = target.clone().setX(centerX);
   const back = designPosition.clone().sub(target);
   const design = back.length();
   back.normalize();

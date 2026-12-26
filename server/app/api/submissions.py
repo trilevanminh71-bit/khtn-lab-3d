@@ -10,7 +10,7 @@ api/submissions.py — Thu bài & phân tích:
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any
+from typing import Any, Sequence
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy import func, select
@@ -158,12 +158,29 @@ async def sync_submissions(body: SyncRequest, session: AsyncSession = Depends(ge
     return SyncResponse(received=len(body.submissions), inserted=inserted, duplicates=dup, rejected=rejected, flagged=flagged)
 
 
+def drop_qr_copies(rows: Sequence[Submission]) -> list[Submission]:
+    """
+    Một lần làm bài có thể tới máy chủ hai lần: qua LAN (đầy đủ) và qua mã QR giáo viên quét (rút gọn, uid khác).
+    Cùng lớp + học sinh + bài + phút nộp → bỏ bản QR. Hai bản đầy đủ thì giữ cả hai (hai lần làm thật).
+    Khách (KHACH) dùng chung một mã nên không gộp.
+    """
+    def key(r: Submission) -> tuple[str, str, str, int]:
+        return r.class_code, r.student_code, r.plugin_id, r.created_at_ms // 60_000
+
+    def is_qr(r: Submission) -> bool:  # uid của mã QR kết thúc bằng phút nộp, uid của bài đầy đủ kết thúc bằng mili-giây
+        return r.source == "qr" or r.uid.endswith(f"-{r.created_at_ms // 60_000}")
+
+    full = {key(r) for r in rows if not is_qr(r)}
+    return [r for r in rows if r.student_code == "KHACH" or not is_qr(r) or key(r) not in full]
+
+
 @router.get("/analytics/class/{class_code}", response_model=ClassAnalytics)
 async def class_analytics(class_code: str, session: AsyncSession = Depends(get_session)) -> ClassAnalytics:
     code = sanitize_code(class_code)
     # Bài mẫu do bản cũ gửi nhầm lên vẫn có thể nằm trong CSDL → không tính (so khớp phân biệt hoa/thường trên mọi CSDL)
     real = func.substr(Submission.uid, 1, len(SAMPLE_UID_PREFIX)) != SAMPLE_UID_PREFIX
     rows = (await session.execute(select(Submission).where(Submission.class_code == code, real).order_by(Submission.created_at_ms.desc()))).scalars().all()
+    rows = drop_qr_copies(rows)
     scores = [r.score for r in rows]
     flagged = sum(1 for r in rows if r.flags)
     gains = [normalized_gain(r.pre_score, r.post_score, r.post_max) for r in rows if r.post_max > 0 and SKIPPED_POST_QUIZ not in (r.flags or [])]

@@ -5580,6 +5580,8 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Xanh methylene nhuộm màu da và quần áo rất khó rửa; găng tay giúp tay sạch để cầm lam kính, lamen và không dụi thuốc nhuộm vào mắt.": "Methylene blue stains skin and clothes and is very hard to wash out; gloves keep your hands clean for handling slides and coverslips and stop you rubbing stain into your eyes.",
   "xanh tím": "blue-black",
   "xanh tím (tinh bột + iodine)": "blue-black (starch + iodine)",
+  "Xe 1": "Cart 1",
+  "Xe 2": "Cart 2",
   "Xe 1 (tấm cản quang L = 0,1 m)": "Cart 1 (flag L = 0.1 m)",
   "Xe 1 bật ngược cùng tốc độ": "Cart 1 bounces back at the same speed",
   "Xe 1 dừng, xe 2 chuyển động với tốc độ ban đầu của xe 1": "Cart 1 stops and cart 2 moves with cart 1's initial speed",

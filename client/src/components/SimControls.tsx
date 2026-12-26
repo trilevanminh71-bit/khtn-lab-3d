@@ -3,8 +3,8 @@
  * Luôn hiện: Tạm dừng/Tiếp tục, Xem lại, Đặt lại, Về góc nhìn ban đầu. Mục "Thêm": Từng bước và góc nhìn chuẩn (toàn cảnh, chính diện, từ trên, bên cạnh, theo bước).
  * Nút "Kính VR": hiện trên thanh khi trình duyệt có kính WebXR (immersive-vr); máy không hỗ trợ → chỉ hiện (khóa, kèm ghi chú) trong mục "⋯".
  */
-import { useState } from 'react';
-import { Focus, Glasses, Lock, LockOpen, MoreHorizontal, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Focus, Glasses, Lock, LockOpen, MoreHorizontal, Pause, Play, Rewind, RotateCcw, StepForward } from 'lucide-react';
 import { useLabStore, type CameraViewKind } from '../store/useLabStore';
 import { XR_UNSUPPORTED_NOTE, requestEnterVR, useXrStore } from '../core/xr/xrSupport';
 import type { QualitySetting } from '../core/deviceTier';
@@ -22,6 +22,8 @@ const VIEWS: Array<[CameraViewKind, string]> = [
   ['top', 'Từ trên'],
   ['side', 'Bên cạnh']
 ];
+/** Chữ trên nút: điện thoại hẹp chỉ hiện biểu tượng (tên vẫn ở aria-label) để cả thanh nằm trọn một hàng */
+const LABEL = 'hidden sm:inline';
 const BTN = 'btn min-h-[44px] min-w-[44px] shrink-0 px-2 py-1 text-xs sm:px-2.5 lg:min-h-[40px] lg:min-w-[40px]';
 
 export function SimControls() {
@@ -31,6 +33,13 @@ export function SimControls() {
   const plugin = useLabStore((s) => s.plugin);
   const completed = useLabStore((s) => s.completedSteps);
   const [more, setMore] = useState(false);
+  // Chỗ còn trống phía trên thanh điều khiển: bảng "Thêm" cao hơn thì cuộn bên trong, không trôi ra ngoài màn hình
+  const barRef = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  const toggleMore = (): void => {
+    setRoom(Math.max(160, (barRef.current?.getBoundingClientRect().top ?? 0) - 14));
+    setMore(!more);
+  };
   const graphics = useLabStore((s) => (s.settings.graphicsQuality === 'medium' ? 'auto' : s.settings.graphicsQuality ?? 'auto'));
   const showTrail = useLabStore((s) => s.settings.showTrail !== false);
   const showNotes = useLabStore((s) => s.settings.showEquipNoteOnTouch !== false);
@@ -58,7 +67,7 @@ export function SimControls() {
   return (
     <div className="no-print absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-10 flex max-w-[calc(100%-4.75rem)] flex-col items-start gap-1.5" data-tour="sim">
       {more && (
-        <div className="panel space-y-1.5 p-2">
+        <div className="panel space-y-1.5 overflow-y-auto p-2" style={{ maxHeight: room }}>
           <label className="flex min-h-[36px] cursor-pointer items-center gap-2 px-1 text-xs text-slate-200">
             <input type="checkbox" className="h-4 w-4" checked={showTrail} onChange={(e) => st().updateSettings({ showTrail: e.target.checked })} />
             Hiện vệt chuyển động
@@ -116,14 +125,14 @@ export function SimControls() {
           </label>
         </div>
       )}
-      <div className="panel no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto p-1 sm:gap-1" role="toolbar" aria-label="Điều khiển mô phỏng">
+      <div ref={barRef} className="panel flex max-w-full flex-wrap items-center gap-0.5 p-1 sm:gap-1" role="toolbar" aria-label="Điều khiển mô phỏng">
         {paused ? (
-          <button className={`${BTN} border-lab-400`} onClick={run} title="Cho hoạt cảnh chạy tiếp">
-            <Play size={14} /> Tiếp tục
+          <button className={`${BTN} border-lab-400`} onClick={run} aria-label="Tiếp tục" title="Cho hoạt cảnh chạy tiếp">
+            <Play size={14} /> <span className={LABEL}>Tiếp tục</span>
           </button>
         ) : (
-          <button className={BTN} onClick={() => st().simPause()} disabled={!hasRun && !sandboxOn} title={hasRun ? 'Dừng hình để quan sát kĩ' : 'Đo một lần rồi mới tạm dừng được'}>
-            <Pause size={14} /> Tạm dừng
+          <button className={BTN} onClick={() => st().simPause()} disabled={!hasRun && !sandboxOn} aria-label="Tạm dừng" title={hasRun ? 'Dừng hình để quan sát kĩ' : 'Đo một lần rồi mới tạm dừng được'}>
+            <Pause size={14} /> <span className={LABEL}>Tạm dừng</span>
           </button>
         )}
         {hasRun && (
@@ -134,13 +143,14 @@ export function SimControls() {
               if (paused) st().simRun();
               run();
             }}
+            aria-label="Xem lại"
             title="Xem lại lần đo vừa rồi từ đầu"
           >
-            <RotateCcw size={14} /> Xem lại
+            <Rewind size={14} /> <span className={LABEL}>Xem lại</span>
           </button>
         )}
-        <button className={BTN} onClick={() => st().simReset()} title="Đưa dụng cụ và đồng hồ về ban đầu, số liệu đã ghi vẫn giữ">
-          <RotateCcw size={14} /> Đặt lại
+        <button className={BTN} onClick={() => st().simReset()} aria-label="Đặt lại" title="Đưa dụng cụ và đồng hồ về ban đầu, số liệu đã ghi vẫn giữ">
+          <RotateCcw size={14} /> <span className={LABEL}>Đặt lại</span>
         </button>
         <button className={BTN} onClick={() => st().resetCamera()} aria-label="Về góc nhìn ban đầu (toàn cảnh)" title="Về góc nhìn ban đầu: đưa camera về toàn cảnh bàn thí nghiệm">
           <Focus size={15} />
@@ -159,7 +169,7 @@ export function SimControls() {
             <Glasses size={15} /> Kính VR
           </button>
         )}
-        <button className={`${BTN} ${more ? 'border-lab-400' : ''}`} title={`Từng bước, chọn góc nhìn (đang xem: ${viewText})`} onClick={() => setMore(!more)} aria-expanded={more} aria-label="Thêm điều khiển">
+        <button className={`${BTN} ${more ? 'border-lab-400' : ''}`} title={`Từng bước, chọn góc nhìn (đang xem: ${viewText})`} onClick={toggleMore} aria-expanded={more} aria-label="Thêm điều khiển">
           <MoreHorizontal size={16} />
         </button>
       </div>

@@ -323,7 +323,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
 
   return (
     <PortalFrame page={page} onClose={() => st().closeModal()}>
-      <nav className={`no-print no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto border-b border-slate-800 px-2 py-2 md:w-56 md:flex-col md:overflow-visible md:border-b-0 md:border-r ${page ? 'md:sticky md:top-14 md:self-start' : ''}`} aria-label="Mục Cổng giáo viên">
+      <nav className={`no-print flex shrink-0 gap-1.5 border-b max-md:flex-wrap border-slate-800 px-2 py-2 md:w-56 md:flex-col md:border-b-0 md:border-r ${page ? 'md:sticky md:top-14 md:self-start' : ''}`} aria-label="Mục Cổng giáo viên">
         {NAV.map(({ key, label, Icon, badge }) => (
           <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${tab === key ? 'bg-lab-700 text-white' : 'hover:bg-slate-800'}`} onClick={() => setTab(key)}>
             <Icon size={17} aria-hidden="true" />

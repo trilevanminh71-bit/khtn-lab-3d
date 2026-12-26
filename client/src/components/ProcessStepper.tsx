@@ -271,7 +271,7 @@ export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTri
     <section className="rounded-lg border border-slate-700 bg-slate-950/40 p-1.5" aria-label="Quy trình thực hành 5 bước">
       <ol className="flex items-center gap-1 md:gap-0.5">
         {PROCESS_STEPS.map((x, i) => (
-          <li key={x.id} className="flex min-w-0 flex-1 items-center gap-0.5">
+          <li key={x.id} className="flex min-w-0 flex-auto items-center gap-0.5">
             <button
               type="button"
               className={`flex min-h-[44px] w-full min-w-0 flex-col items-center justify-center rounded border px-0.5 text-[10px] leading-tight md:min-h-[38px] ${STATE_STYLE[states[i]]} ${view === i && states[i] !== 'current' ? 'outline outline-2 outline-offset-1 outline-lab-400' : ''}`}

@@ -9,6 +9,7 @@
  */
 import type { GuidedCondition, GuidedMode, GuidedStep, GuidedTarget, LabPluginDef, TrialRecord } from '../types/lab';
 import { MIN_CONCLUSION_CHARS } from './submitCheck';
+import { parseViNumber } from './viNumber';
 import { processInputOf, processStatus, PROCESS_STEPS, type KeyValueStore, type ProcessSource } from './processSteps';
 import { validTrials } from './trialTable';
 
@@ -53,7 +54,7 @@ export function conditionMet(c: GuidedCondition, s: GuidedSource): boolean {
     case 'trials':
       return trialProgress(c, s).enough && (!c.stepId || s.completedSteps.includes(c.stepId));
     case 'result':
-      return s.studentValue.trim() !== '';
+      return Number.isFinite(parseViNumber(s.studentValue));
     case 'conclusion':
       return s.conclusion.trim().length >= MIN_CONCLUSION_CHARS;
     default:

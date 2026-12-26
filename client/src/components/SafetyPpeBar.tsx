@@ -41,18 +41,19 @@ export function SafetyPpeBar() {
         const on = ppe[key];
         const need = required.includes(key);
         return (
-          <div key={key} className="flex shrink-0 items-center gap-1 sm:flex-none">
+          <div key={key} className="flex min-w-0 flex-1 items-center gap-0.5 max-sm:max-w-[9rem] sm:flex-none sm:shrink-0 sm:gap-1">
             <button
-              className={`btn min-h-[44px] px-2 py-1 text-xs md:min-h-[40px] ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
+              className={`btn min-h-[44px] min-w-0 flex-1 px-1 py-1 text-xs max-sm:flex-col max-sm:gap-0 sm:flex-none sm:px-2 md:min-h-[40px] ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
               data-guide={on ? undefined : 'ppe'}
               onClick={() => onItem(key)}
               aria-pressed={on}
               title={need ? `${label} (bắt buộc cho bài này)` : label}
             >
-              <Icon size={14} /> {label} {on && <Check size={14} aria-label="đã xong" />}
+              {/* Điện thoại: biểu tượng trên, chữ dưới; đeo rồi thì dấu tích thay chỗ biểu tượng */}
+              <Icon size={14} className={on ? 'max-sm:hidden' : ''} /> {label} {on && <Check size={14} className="max-sm:order-first" aria-label="đã xong" />}
             </button>
             {/* Trên thanh bảo hộ chỉ hiện biểu tượng "i" (nhãn chữ vẫn còn ở aria-label / title) */}
-            <PpeInfoButton item={key} className="border-transparent !bg-transparent [&>span]:!hidden" />
+            <PpeInfoButton item={key} className="border-transparent !bg-transparent max-sm:!min-w-[32px] max-sm:!px-1 [&>span]:!hidden" />
           </div>
         );
       })}

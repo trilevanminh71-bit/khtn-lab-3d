@@ -31,7 +31,7 @@ import { GuidedModeToggle, useProcessPosition } from './GuidedCoach';
 import { useGuidedStore } from '../store/useGuidedStore';
 import { ModalShell } from './ModalShell';
 import { createPortal } from 'react-dom';
-import { parseViNumber } from '../services/appServices';
+import { parseViNumber, numberInputMode } from '../services/appServices';
 import { ChartGrid } from './DataChart';
 import type { TrialRecord } from '../types/lab';
 import { computeResult, rejectionMessage, trialNeed, validTrials } from '../utils/trialTable';
@@ -733,7 +733,7 @@ export function LabHUD() {
                 {plugin.result.label}
                 {plugin.result.unit ? ` (${plugin.result.unit})` : ''}
               </label>
-              <input id="student-value" data-guide="result" className="input min-h-[46px] font-mono text-base" inputMode="decimal" value={studentValue} onChange={(e) => st().setStudentValue(e.target.value)} placeholder="Nhập số em tính được" disabled={submitted} />
+              <input id="student-value" data-guide="result" className="input min-h-[46px] font-mono text-base" inputMode={numberInputMode(plugin.solverId, 'result')} value={studentValue} onChange={(e) => st().setStudentValue(e.target.value)} placeholder="Nhập số em tính được" disabled={submitted} />
               {submitted ? (
                 <p className="mt-1 text-sm text-slate-400"><Lightbulb size={13} className="mr-1 inline align-[-2px] text-amber-400" aria-hidden="true" />Cách tính: {plugin.result.hint}</p>
               ) : (

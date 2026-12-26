@@ -48,6 +48,16 @@ export function fmtVi(x: number, digits = 3): string {
   return x.toLocaleString('vi-VN', { maximumFractionDigits: digits });
 }
 
+/** Bộ giải có đáp số có thể âm (ΔrH tỏa nhiệt; bài tự tạo do giáo viên đặt công thức) */
+const SIGNED_RESULT = ['enthalpy-multi', 'enthalpy-zn-cuso4', 'custom-formula'];
+/** Bộ giải có cột số đo có thể âm (ΔT, ΔV, chiều chuyển động, số oxi hóa) — dùng cho ô "Thêm hàng" */
+const SIGNED_ROW = [...SIGNED_RESULT, 'membrane-transport', 'redox-balance', 'momentum-collision'];
+
+/** Loại bàn phím ảo cho ô nhập số: bàn phím "decimal" trên iPhone không có dấu trừ → nơi cần số âm dùng "text" */
+export function numberInputMode(solverId: string, field: 'result' | 'row'): 'decimal' | 'text' {
+  return (field === 'result' ? SIGNED_RESULT : SIGNED_ROW).includes(solverId) ? 'text' : 'decimal';
+}
+
 /**
  * Đọc số người dùng nhập (chấp nhận dấu phẩy hoặc chấm thập phân).
  *  - Có cả "." và "," → dấu xuất hiện SAU CÙNG là dấu thập phân, dấu còn lại là phân cách hàng nghìn:
@@ -57,7 +67,8 @@ export function fmtVi(x: number, digits = 3): string {
  * Chuỗi không phải số → NaN.
  */
 export function parseViNumber(s: string): number {
-  let t = s.trim().replace(/\s/g, '');
+  // Dấu trừ kiểu in ấn "−" / "–" (chép từ đề, bàn phím điện thoại) là dấu âm
+  let t = s.trim().replace(/\s/g, '').replace(/^[−–]/, '-');
   if (!t) return Number.NaN;
   const lastDot = t.lastIndexOf('.');
   const lastComma = t.lastIndexOf(',');

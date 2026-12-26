@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { Flag, PencilLine, Plus, Trash2 } from 'lucide-react';
 import type { LabPluginDef, TrialRecord } from '../types/lab';
 import { buildColumns, cellText, columnTitle, derivedValues, exampleTrial, matchShowIf, screenColumns, trialIssue } from '../utils/trialTable';
-import { parseViNumber } from '../services/appServices';
+import { parseViNumber, numberInputMode } from '../services/appServices';
 import { useLabStore } from '../store/useLabStore';
 
 interface Props {
@@ -156,7 +156,7 @@ export function ManualRowForm() {
           {m.label}
           {m.unit ? ` (${m.unit})` : ''}
           {m.valueLabels && <span className="text-xs text-slate-400"> — mã: {Object.entries(m.valueLabels).map(([k, v]) => `${k} = ${v}`).join('; ')}</span>}
-          <input className="input mt-0.5 font-mono" inputMode="decimal" value={text[m.key] ?? ''} onChange={(e) => setText({ ...text, [m.key]: e.target.value })} />
+          <input className="input mt-0.5 font-mono" inputMode={numberInputMode(plugin.solverId, 'row')} value={text[m.key] ?? ''} onChange={(e) => setText({ ...text, [m.key]: e.target.value })} />
         </label>
       ))}
       <div className="flex gap-1.5">

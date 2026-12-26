@@ -33,8 +33,12 @@ export function normalizeVi(s: string): string {
     .toLowerCase();
 }
 
-/** Dạng so khớp từ khóa: như normalizeVi, và dấu phẩy thập phân thành dấu chấm ("9,8" ≡ "9.8") */
-const keywordForm = (s: string): string => normalizeVi(s).replace(/(\d),(?=\d)/g, '$1.');
+/** Dạng so khớp từ khóa: như normalizeVi; "9,8" ≡ "9.8"; hai cách viết "tỉ"/"tỷ" và "oxi hóa"/"oxy hóa" là một */
+const keywordForm = (s: string): string =>
+  normalizeVi(s)
+    .replace(/(\d),(?=\d)/g, '$1.')
+    .replace(/\bty\b/g, 'ti')
+    .replace(/\boxy hoa\b/g, 'oxi hoa');
 
 const pct = (x: number): string => x.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const fmt = (x: number): string => (Number.isFinite(x) ? x.toLocaleString('vi-VN', { maximumSignificantDigits: 4 }) : '—');

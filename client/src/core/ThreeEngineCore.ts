@@ -108,6 +108,9 @@ export class ThreeEngineCore {
   private disposed = false;
   private camTween: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null = null;
 
+  /** Hoạt cảnh camera tạm dừng trong lúc học sinh đang chạm; vị trí camera lúc bắt đầu chạm */
+  private heldTween: { tween: NonNullable<ThreeEngineCore['camTween']>; pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+
   // Trạng thái kéo thả
   private drag: { obj: THREE.Object3D; plane: THREE.Plane; origin: THREE.Vector3; offset: THREE.Vector3 } | null = null;
   private down: { x: number; y: number; t: number; hit: THREE.Object3D | null } | null = null;
@@ -166,6 +169,8 @@ export class ThreeEngineCore {
     this.controls.minDistance = 0.6;
     this.controls.maxDistance = 7;
     this.controls.maxPolarAngle = Math.PI * 0.49;
+    this.controls.addEventListener('start', this.onControlStart);
+    this.controls.addEventListener('end', this.onControlEnd);
     this.controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
     const el = this.renderer.domElement;
@@ -188,6 +193,21 @@ export class ThreeEngineCore {
     this.orientationRaf = requestAnimationFrame(() => this.resize());
     if (this.orientationTimer) clearTimeout(this.orientationTimer);
     this.orientationTimer = setTimeout(() => this.resize(), 180);
+  };
+
+  /** Học sinh chạm / lăn chuột khi camera đang tự lướt → nhường ngay, không kéo camera lại */
+  private onControlStart = (): void => {
+    if (!this.camTween) return;
+    this.heldTween = { tween: this.camTween, pos: this.camera.position.clone(), target: this.controls.target.clone() };
+    this.camTween = null;
+  };
+
+  /** Thả tay: đã xoay / phóng thì giữ góc của học sinh; chỉ chạm (chọn dụng cụ) thì lướt tiếp */
+  private onControlEnd = (): void => {
+    const h = this.heldTween;
+    this.heldTween = null;
+    if (!h || this.camTween) return;
+    if (this.camera.position.distanceTo(h.pos) < 1e-3 && this.controls.target.distanceTo(h.target) < 1e-3) this.camTween = h.tween;
   };
 
   /* --------------------------- Quản lý cảnh --------------------------- */
@@ -966,6 +986,8 @@ export class ThreeEngineCore {
     cancelAnimationFrame(this.orientationRaf);
     if (this.orientationTimer) clearTimeout(this.orientationTimer);
     this.resizeObs.disconnect();
+    this.controls.removeEventListener('start', this.onControlStart);
+    this.controls.removeEventListener('end', this.onControlEnd);
     this.controls.dispose();
     if (this.main) this.disposeView(this.main);
     if (this.compare) this.disposeView(this.compare);

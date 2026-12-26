@@ -82,6 +82,8 @@ def to_out(r: Submission) -> SubmissionOut:
         synced=True,
         source=r.source,
         valid_trials=r.valid_trials,
+        # Suy từ cờ (không lưu cột riêng): sao lưu / khôi phục không biến "bỏ qua" thành 0 điểm. Không có cờ → không khẳng định
+        post_answered=False if SKIPPED_POST_QUIZ in (r.flags or []) else None,
         flags=list(r.flags or []),
     )
 

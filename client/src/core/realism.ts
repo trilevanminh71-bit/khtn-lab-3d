@@ -23,6 +23,10 @@ const cheapEnv = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
 /** Hậu kì đã nạp, theo renderer */
 const post = new WeakMap<THREE.WebGLRenderer, PostPipeline>();
 const loading = new WeakSet<THREE.WebGLRenderer>();
+/** Hẹn giờ giải phóng hậu kì sau khi hạ khỏi mức 2, theo renderer */
+const releaseTimers = new WeakMap<THREE.WebGLRenderer, ReturnType<typeof setTimeout>>();
+/** Ở dưới mức 2 lâu chừng này (ms) thì trả bộ nhớ GPU của hậu kì (tránh hủy / dựng lại khi mức nhấp nháy) */
+export const POST_RELEASE_MS = 8000;
 /** Mức hiện tại theo renderer (để quyết định có dùng hậu kì) */
 const levelOf = new WeakMap<THREE.WebGLRenderer, number>();
 
@@ -187,16 +191,35 @@ export function applyRealism(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
     }
   });
   applied.set(scene, lv);
+  if (lv === 2) cancelRelease(renderer);
+  else if (post.has(renderer) && !releaseTimers.has(renderer)) {
+    // Máy vừa hạ mức là máy đang thiếu tài nguyên → không giữ hàng chục MB bộ đệm không dùng tới
+    releaseTimers.set(renderer, setTimeout(() => releasePost(renderer), POST_RELEASE_MS));
+  }
   if (lv === 2 && !post.get(renderer) && !loading.has(renderer)) {
     loading.add(renderer);
     // Nạp lười phần hậu kì (EffectComposer, GTAO, bloom, SMAA) — gói Nhẹ / sảnh không phải tải
     void import('./realismPost')
       .then((mod) => {
-        post.set(renderer, mod.createPostPipeline(renderer));
+        // Trong lúc tải, mức đã hạ hoặc lõi 3D đã hủy → không dựng bộ đệm thừa
+        if (levelOf.get(renderer) === 2) post.set(renderer, mod.createPostPipeline(renderer));
       })
       .catch(() => undefined)
       .finally(() => loading.delete(renderer));
   }
+}
+
+function cancelRelease(renderer: THREE.WebGLRenderer): void {
+  const t = releaseTimers.get(renderer);
+  if (t !== undefined) clearTimeout(t);
+  releaseTimers.delete(renderer);
+}
+
+/** Trả toàn bộ bộ đệm hậu kì cho GPU; lên lại mức 2 thì applyRealism dựng lại */
+function releasePost(renderer: THREE.WebGLRenderer): void {
+  cancelRelease(renderer);
+  post.get(renderer)?.dispose();
+  post.delete(renderer);
 }
 
 /** Mức đã áp cho cảnh (−1 nếu chưa) — để kiểm thử */
@@ -218,7 +241,6 @@ export function renderRealism(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 export function disposeRealism(renderer: THREE.WebGLRenderer): void {
   cheapEnv.get(renderer)?.dispose();
   cheapEnv.delete(renderer);
-  post.get(renderer)?.dispose();
-  post.delete(renderer);
+  releasePost(renderer);
   levelOf.delete(renderer);
 }

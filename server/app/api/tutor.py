@@ -19,11 +19,9 @@ from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_session
+from ..database import get_session, upsert
 from ..models import TutorCache, TutorUsage
 from ..schemas import TutorIn, TutorOut
 from .assignments import require_admin
@@ -195,37 +193,21 @@ def quota_day() -> str:
     return datetime.now(_vn_tz()).strftime("%Y-%m-%d")
 
 
-async def _bump(session: AsyncSession, day: str, who: str, limit: int) -> int:
-    """Tăng bộ đếm (day, who) thêm 1; vượt `limit` → 429. Trả về số đã dùng sau khi tăng."""
-    row = (await session.execute(select(TutorUsage).where(TutorUsage.day == day, TutorUsage.who == who))).scalars().first()
-    if row is None:
-        row = TutorUsage(day=day, who=who, count=0)
-        session.add(row)
-    if row.count >= limit:
-        raise HTTPException(status_code=429, detail="Hôm nay em đã dùng hết lượt hỏi AI. Hẹn em ngày mai nhé!")
-    row.count += 1
-    await session.commit()
-    return row.count
-
-
-async def consume_quota(session: AsyncSession, who: str, limit: int | None = None) -> int:
-    """Tăng bộ đếm hôm nay của `who`; trả về số lượt còn lại. Hết lượt → HTTP 429 (client tự tạm nghỉ).
-    Race-safe: hai request cùng tạo dòng mới sẽ vi phạm UNIQUE(day, who) → rollback rồi thử lại 1 lần."""
-    cap = limit if limit is not None else daily_quota()
-    day = quota_day()
-    try:
-        used = await _bump(session, day, who, cap)
-    except IntegrityError:
-        await session.rollback()
-        used = await _bump(session, day, who, cap)
-    return cap - used
-
-
 async def consume_all_quotas(session: AsyncSession, student: str, ip: str) -> None:
-    """Trừ lượt ở cả 3 tầng, lấy mức nghiêm nhất: toàn máy chủ/ngày, theo IP (5× mức học sinh), theo học sinh."""
-    await consume_quota(session, "global", global_daily_cap())
-    await consume_quota(session, f"ipq:{ip}"[:80], daily_quota() * 5)
-    await consume_quota(session, student, daily_quota())
+    """
+    Trừ một lượt ở cả 3 tầng trong MỘT giao dịch: theo học sinh, theo IP (5× mức học sinh), toàn máy chủ/ngày.
+    Tầng nào hết lượt → hoàn lại cả 3 rồi trả 429, nên câu hỏi bị từ chối không tốn lượt của ai.
+    Mỗi tầng là một câu lệnh "cộng 1 nếu còn dưới hạn mức" nên các request song song không ghi đè nhau;
+    dòng "global" khóa sau cùng để giữ khóa chung ngắn nhất.
+    """
+    day = quota_day()
+    for who, limit in ((student, daily_quota()), (f"ipq:{ip}"[:80], daily_quota() * 5), ("global", global_daily_cap())):
+        stmt = upsert(TutorUsage).values(day=day, who=who, count=1)
+        stmt = stmt.on_conflict_do_update(index_elements=["day", "who"], set_={"count": TutorUsage.count + 1}, where=TutorUsage.count < limit)
+        if (await session.execute(stmt.returning(TutorUsage.id))).first() is None:
+            await session.rollback()
+            raise HTTPException(status_code=429, detail="Hôm nay em đã dùng hết lượt hỏi AI. Hẹn em ngày mai nhé!")
+    await session.commit()
 
 
 def client_ip(request: Request) -> str:

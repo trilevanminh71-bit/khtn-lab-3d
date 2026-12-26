@@ -6,7 +6,7 @@
  *  - Raycaster: chạm để thao tác (userData.tag), kéo thả vật (userData.draggable) vào SnapPoint.
  *  - Làm nổi bật dụng cụ của bước hiện tại (phát sáng nhịp nhàng).
  *  - Split-Screen: vẽ 2 cảnh cạnh nhau bằng scissor test (so sánh 2 thí nghiệm 3D).
- *  - Mức chất lượng 0 | 1 | 2 (Thấp / Trung bình / Cao — core/deviceTier.ts): trần pixelRatio 1 / 1,5 / 2, bóng đổ chỉ ở mức Cao,
+ *  - Mức chất lượng 0 | 1 | 2 (Thấp / Trung bình / Cao — core/deviceTier.ts): trần pixelRatio 1 / 1,5 / 2, bóng đổ từ mức Trung bình (core/realism.ts),
  *    khử răng cưa & phản chiếu môi trường quyết định lúc tạo ngữ cảnh WebGL (từ mức khởi đầu, không tạo lại ngữ cảnh khi đổi mức).
  *  - Auto-Adaptive FPS: đo FPS mỗi giây, tự hạ/tăng mức (không vượt trần opts.quality = mức tự dò theo máy / mức chọn tay);
  *    đã ở mức Thấp mà vẫn giật → hạ khẩn cấp độ phân giải vẽ xuống 0,75.

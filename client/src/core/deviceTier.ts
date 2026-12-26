@@ -5,8 +5,8 @@
  *          số luồng CPU (navigator.hardwareConcurrency), kích thước màn hình (CSS px) và devicePixelRatio.
  * Đầu ra:  QualityTier 'low' | 'medium' | 'high' ↔ mức số 0 | 1 | 2 mà ThreeEngineCore và bộ Auto-FPS dùng:
  *   - low:    pixelRatio ≤ 1, không bóng đổ, không khử răng cưa (máy RAM ≤ 2 GB / ≤ 2 luồng, hoặc máy 4 GB + 4 luồng).
- *   - medium: pixelRatio ≤ 1,5, chưa bật bóng đổ (điện thoại, máy tầm trung).
- *   - high:   pixelRatio ≤ 2, bóng đổ mềm (máy tính ≥ 8 luồng, RAM ≥ 8 GB hoặc không rõ RAM).
+ *   - medium: pixelRatio ≤ 1,5, có bóng đổ mềm (bản đồ 1024² trên di động, 2048² trên máy tính), chưa hậu kì (điện thoại, máy tầm trung).
+ *   - high:   pixelRatio ≤ 2, bóng đổ mềm, chất lỏng truyền sáng và hậu kì (máy tính ≥ 8 luồng, RAM ≥ 8 GB hoặc không rõ RAM).
  * Mức chọn ở đây là TRẦN: Auto-FPS trong ThreeEngineCore vẫn tự hạ khi FPS thấp và tăng lại tới đúng trần này.
  * Người dùng chọn tay Thấp / Trung bình / Cao trong Cài đặt thì dùng đúng mức đó thay cho mức tự dò.
  */

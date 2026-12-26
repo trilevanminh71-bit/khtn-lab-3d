@@ -6,7 +6,7 @@
  */
 import type { LabPluginDef, SolveContext, TrialRecord } from '../types/lab';
 import { parseViNumber } from '../services/appServices';
-import { computeResult, validTrials } from './trialTable';
+import { computeResult, trialNeed, validTrials } from './trialTable';
 
 /** Thời gian làm bài tối thiểu hợp lí (giây) — ngắn hơn thì cảnh báo */
 export const MIN_REASONABLE_SEC = 180;
@@ -51,6 +51,8 @@ export function checkSubmission(input: {
   const warnings: string[] = [];
   if (input.sandbox) blockers.push('Đang ở chế độ Tự do thí nghiệm — bấm "Quay lại bài" trước khi nộp.');
   if (valid.length < plugin.minTrials) blockers.push(`Cần ít nhất ${plugin.minTrials} lần đo hợp lệ (đang có ${valid.length}).`);
+  const { varyMessage } = trialNeed(plugin, trials);
+  if (varyMessage) blockers.push(varyMessage);
   const value = parseViNumber(input.studentValue);
   if (!Number.isFinite(value)) blockers.push(`Chưa nhập ${labelInSentence(plugin.result.label)}.`);
   if (input.conclusion.trim().length < MIN_CONCLUSION_CHARS) blockers.push('Chưa viết kết luận (ít nhất một câu).');

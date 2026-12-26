@@ -169,6 +169,30 @@ export function validTrials(plugin: LabPluginDef, trials: TrialRecord[]): TrialR
 }
 
 /**
+ * Tiến độ của quy tắc validity.varyParam trên các lần đo HỢP LỆ: số giá trị khác nhau đã đo / cần đo.
+ * null = bài không có quy tắc (hoặc quy tắc trỏ tới thông số không tồn tại → bỏ qua để không khóa bài).
+ */
+export function varyProgress(plugin: LabPluginDef, valid: TrialRecord[]): { label: string; distinct: number; min: number } | null {
+  const rule = plugin.validity?.varyParam;
+  const def = rule && plugin.params.find((p) => p.key === rule.key);
+  if (!rule || !def) return null;
+  // Làm tròn để sai số dấu phẩy động (0,1 + 0,2) không bị đếm thành một giá trị mới
+  return { label: def.label, distinct: new Set(valid.map((t) => Number(t.params[rule.key]).toFixed(6))).size, min: rule.minDistinct };
+}
+
+/** Còn phải đo thêm bao nhiêu lần (`more`) và câu nhắc khi chưa đủ giá trị khác nhau (`varyMessage`, null nếu đủ / không có quy tắc) */
+export function trialNeed(plugin: LabPluginDef, trials: TrialRecord[]): { more: number; varyMessage: string | null } {
+  const valid = validTrials(plugin, trials);
+  const vary = varyProgress(plugin, valid);
+  const moreValues = vary ? Math.max(0, vary.min - vary.distinct) : 0;
+  const moreTrials = plugin.minTrials - (plugin.validity ? valid.length : trials.length);
+  return {
+    more: Math.max(0, moreTrials, moreValues),
+    varyMessage: vary && moreValues > 0 ? `Cần đo ở ít nhất ${vary.min} giá trị "${vary.label}" khác nhau (đang có ${vary.distinct}).` : null
+  };
+}
+
+/**
  * Đáp án đúng (`truth`) và giá trị suy ra từ số liệu (`estimate`) của đại lượng kết quả — dùng chung cho HUD, phiếu báo cáo,
  * kiểm tra trước khi nộp và bảng Debug. Cả hai nhận cùng các lần đo hợp lệ và thông số của lần đo HỢP LỆ cuối
  * (không phụ thuộc thanh trượt chỉnh sau khi đo). Công thức bài lỗi → NaN thay vì ném lỗi.

@@ -34,7 +34,7 @@ import { createPortal } from 'react-dom';
 import { parseViNumber } from '../services/appServices';
 import { ChartGrid } from './DataChart';
 import type { TrialRecord } from '../types/lab';
-import { computeResult, rejectionMessage, validTrials } from '../utils/trialTable';
+import { computeResult, rejectionMessage, trialNeed, validTrials } from '../utils/trialTable';
 import { checkSubmission } from '../utils/submitCheck';
 import type { QuizQuestion } from '../types/lab';
 import { ExtensionBadge } from './ExtensionBadge';
@@ -353,7 +353,7 @@ export function LabHUD() {
       window.setTimeout(() => bar.classList.remove('ppe-flash'), 2200);
     }
   }
-  const need = Math.max(0, plugin.minTrials - (plugin.validity ? valid.length : trials.length));
+  const { more: need, varyMessage } = useMemo(() => trialNeed(plugin, trials), [plugin, trials]);
   const pendingIssue = pending ? rejectionMessage(plugin, pending, st().solveContext()) : null;
   const check = useMemo(() => {
     const s = useLabStore.getState();
@@ -585,6 +585,7 @@ export function LabHUD() {
                 {primaryBusy ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <PrimaryIcon size={19} />} {primaryBusy ? 'Đang đo…' : primary.label}
               </button>
               )}
+              {!pending && session && !submitted && currentStep?.action === 'record' && varyMessage && <p className="mt-1.5 text-sm text-warn" role="status">{varyMessage}</p>}
               {pending && session && pendingReady && pendingIssue && (
                 <p className="mt-1.5 rounded border border-amber-500/70 bg-amber-900/40 p-1.5 text-sm text-amber-100" role="alert">
                   <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{pendingIssue}
@@ -698,6 +699,7 @@ export function LabHUD() {
           ) : (
             <>
               <p className={`text-sm font-semibold ${need > 0 ? 'text-warn' : 'text-ok'}`}>{plugin.validity ? `${valid.length}/${plugin.minTrials} lần đo hợp lệ${trials.length > valid.length ? ` (loại ${trials.length - valid.length} lần)` : ''}${need > 0 ? ` – cần thêm ${need} lần.` : ' – đủ.'}` : need > 0 ? `Đã có ${trials.length} lần đo, cần thêm ${need} lần nữa.` : `Đủ rồi: ${trials.length} lần đo.`}</p>
+              {varyMessage && <p className="text-sm text-warn">{varyMessage}</p>}
               <TrialTable plugin={plugin} trials={trials} onDelete={(i) => st().deleteTrial(i)} onFlag={(i) => st().toggleTrialFlag(i)} />
               <ManualRowForm />
               <ChartGrid plugin={plugin} trials={trials} limit={1} />

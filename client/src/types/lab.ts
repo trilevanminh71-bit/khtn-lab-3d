@@ -341,6 +341,11 @@ export interface ValidityRule {
   nonZero?: string[];
   /** Thông số phải giữ nguyên giữa các lần đo hợp lệ (so với lần hợp lệ đầu tiên) */
   fixedParams?: string[];
+  /**
+   * Phải đo ở ít nhất `minDistinct` giá trị khác nhau của thông số `key` (vd. 4 bán kính): quyết định số lần còn thiếu,
+   * chặn nộp bài và điểm "Số lần đo". Không dùng cho thông số nằm trong `fixedParams`. Không khai báo → chỉ đếm số lần đo.
+   */
+  varyParam?: { key: string; minDistinct: number };
   /** Thông báo khi lần đo chưa đạt (khóa nút Ghi vào bảng) */
   notReadyMessage?: string;
   /** Không cho nhập tay hàng số liệu */

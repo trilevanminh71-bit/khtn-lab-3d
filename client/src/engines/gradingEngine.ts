@@ -5,13 +5,14 @@
  *  1. Xử lí số liệu (30đ, hoặc 25đ nếu bài có kĩ năng đọc mặt khum): kết quả HS so với giá trị suy ra từ chính số liệu đo.
  *  2. Độ chính xác thực nghiệm (15đ): kết quả HS so với giá trị thực (ẩn) — trong sai số cho phép.
  *  3. Quy trình (20đ): tỉ lệ bước đã hoàn thành đúng thứ tự.
- *  4. Số lần đo (10đ): đủ số lần đo tối thiểu để tính trung bình.
+ *  4. Số lần đo (10đ): đủ số lần đo tối thiểu để tính trung bình; bài có validity.varyParam còn phải đủ số giá trị khác nhau.
  *  5. An toàn (15đ): trang bị bảo hộ (10đ) + không gây sự cố (5đ). Bỏ qua Bước 2 – PPE Gate (bài cần bảo hộ)
  *     → phần bảo hộ tối đa 5/10đ, dù sau đó có đeo bổ sung.
  *  6. Kết luận (10đ): độ dài tối thiểu + từ khóa khoa học.
  *  7. Đọc mặt khum (5đ, chỉ bài có burette/ống đong).
  */
 import type { GradeCriterion, GradeInput, GradeReport } from '../types/lab';
+import { varyProgress } from '../utils/trialTable';
 
 const PPE_NAMES: Record<string, string> = { goggles: 'kính bảo hộ', gloves: 'găng tay', labelCheck: 'kiểm tra nhãn hóa chất' };
 
@@ -92,7 +93,10 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   });
 
   // 4. Số lần đo
-  const tr = Math.round(Math.min(1, trials.length / Math.max(1, plugin.minTrials)) * 10);
+  const countRatio = Math.min(1, trials.length / Math.max(1, plugin.minTrials));
+  const vary = varyProgress(plugin, trials);
+  const varyRatio = vary ? Math.min(1, vary.distinct / Math.max(1, vary.min)) : 1;
+  const tr = Math.round(Math.min(countRatio, varyRatio) * 10);
   criteria.push({
     id: 'trials',
     label: 'Số lần đo lặp lại',
@@ -101,7 +105,9 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
     explanation:
       tr === 10
         ? `Đã đo ${trials.length} lần (tối thiểu ${plugin.minTrials}) — đủ để tính giá trị trung bình và sai số.`
-        : `Chỉ đo ${trials.length}/${plugin.minTrials} lần → trừ ${10 - tr} điểm. Đo lặp nhiều lần giúp giảm sai số ngẫu nhiên.`
+        : vary && varyRatio < countRatio
+          ? `Mới đo ở ${vary.distinct}/${vary.min} giá trị khác nhau của "${vary.label}" → trừ ${10 - tr} điểm. Cần đổi thông số này giữa các lần đo mới thấy được quy luật.`
+          : `Chỉ đo ${trials.length}/${plugin.minTrials} lần → trừ ${10 - tr} điểm. Đo lặp nhiều lần giúp giảm sai số ngẫu nhiên.`
   });
 
   // 5. An toàn

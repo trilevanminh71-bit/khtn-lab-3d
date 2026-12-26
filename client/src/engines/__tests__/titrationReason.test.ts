@@ -29,6 +29,13 @@ describe('Q4 – lí do lần chuẩn độ chưa đạt', () => {
     expect(reason(0.1, 5, eq + 0.05)).toBeNull();
   });
 
+  it('thiếu acid nhưng chưa nhỏ KMnO₄: không khẳng định đã có kết tủa hay phải làm lại', () => {
+    const msg = reason(0.1, 0, 0);
+    expect(msg).toMatch(/thiếu.*acid/i);
+    expect(msg).toContain('nếu không đủ acid');
+    expect(msg).not.toMatch(/chuẩn độ lại/);
+  });
+
   it('không chứa và không phụ thuộc thông số ẩn: chỉ có ba câu cố định trên mọi cFe, thể tích, seed', () => {
     const all = new Map<string, Set<string>>();
     for (let cFe = 0.08; cFe <= 0.12001; cFe += 0.0013)

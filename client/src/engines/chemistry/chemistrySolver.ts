@@ -163,7 +163,7 @@ function endpointStage(added: number, eq: number): 'before' | 'end' | 'over' {
 }
 /** Câu cố định, chỉ nói điều học sinh thấy qua màu dung dịch: không kèm thể tích hay nồng độ thật */
 const TITRATION_REASONS = {
-  acid: 'Thiếu sulfuric acid: KMnO₄ tạo kết tủa nâu MnO₂ nên không có điểm cuối hồng nhạt. Thêm ít nhất 2 mL H₂SO₄ rồi chuẩn độ lại từ đầu.',
+  acid: 'Thiếu sulfuric acid: nếu không đủ acid, KMnO₄ tạo kết tủa nâu MnO₂ và không có điểm cuối hồng nhạt. Cho ít nhất 2 mL H₂SO₄ vào bình nón rồi chuẩn độ từ đầu.',
   before: 'Chưa tới điểm cuối: dung dịch chưa có màu hồng nhạt bền. Nhỏ thêm KMnO₄ từng giọt rồi đo lại.',
   over: 'Đã quá điểm cuối: dung dịch đậm màu vì dư KMnO₄. Làm lại lần chuẩn độ này từ đầu và nhỏ từng giọt khi gần điểm cuối.'
 } as const;

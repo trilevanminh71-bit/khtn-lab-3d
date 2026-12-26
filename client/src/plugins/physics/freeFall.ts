@@ -41,7 +41,7 @@ export const freeFallPlugin: LabPluginDef = {
     { id: 't-s', title: 'Thời gian rơi theo quãng đường', kind: 'scatter', x: 's', y: 't', xLabel: 's (cm)', yLabel: 't (s)' }
   ],
   minTrials: 5,
-  result: { key: 'g', label: 'Gia tốc rơi tự do ḡ', unit: 'm/s²', tolerancePercent: 1.5, decimals: 2, hint: 'Với mỗi lần đo tính gᵢ = 2s/tᵢ² (s đổi sang mét) rồi lấy trung bình 5 lần.' },
+  result: { key: 'g', label: 'Gia tốc rơi tự do ḡ', unit: 'm/s²', tolerancePercent: 1.5, decimals: 2, hint: 'Với mỗi lần đo tính gᵢ = 2s/tᵢ² (s đổi sang mét) rồi lấy trung bình 5 lần có cổng E sát đáy trụ thép (0 mm).' },
   steps: [
     { id: 's1', title: 'Bật đồng hồ MODE A ↔ B', instruction: 'Chạm vào đồng hồ, chọn MODE A ↔ B, thang 0,001 s.', action: 'click', trigger: 'timer' },
     { id: 's2', title: 'Hút trụ thép vào nam châm N', instruction: 'Chạm vào nam châm điện để giữ trụ thép.', action: 'click', trigger: 'release' },

@@ -146,6 +146,11 @@ export function fallTimeBetweenGates(sM: number, g: number, x0M: number): number
   return Math.sqrt((2 * (x0M + sM)) / g) - Math.sqrt((2 * x0M) / g);
 }
 const gOf = (t: TrialRecord): number => (t.values.t > 0 ? (2 * (t.params.s / 100)) / t.values.t ** 2 : Number.NaN);
+/** Các lần dùng để tính ḡ: chỉ lần có cổng E sát điểm thả (x₀ = 0) nếu có ít nhất một lần như vậy, vì x₀ > 0 làm g lớn hơn thực */
+function fallsForMean(trials: TrialRecord[]): TrialRecord[] {
+  const aligned = trials.filter((t) => !t.params.x0);
+  return aligned.length ? aligned : trials;
+}
 
 export const freeFall2Solver: LabSolver = {
   id: 'free-fall-2gates',
@@ -162,23 +167,28 @@ export const freeFall2Solver: LabSolver = {
     return h(ctx, 'g', 9.79);
   },
   estimateFromTrials(trials) {
-    return trials.length ? mean(trials.map(gOf)) : Number.NaN;
+    return mean(fallsForMean(trials).map(gOf));
   },
   incidents(ctx) {
     return p(ctx, 's', 50) < 15 ? ['gate-too-close'] : [];
   },
   derive(trial, all) {
     const g = gOf(trial);
-    return { gi: g, dg: Math.abs(g - mean(all.map(gOf))) };
+    const used = fallsForMean(all);
+    // Lần không tính vào ḡ thì không có Δgᵢ (hiển thị "—")
+    return { gi: g, dg: used.includes(trial) ? Math.abs(g - mean(used.map(gOf))) : Number.NaN };
   },
   summarize(trials) {
     if (!trials.length) return [];
-    const gs = trials.map(gOf);
+    const used = fallsForMean(trials);
+    const skipped = trials.length - used.length;
+    const gs = used.map(gOf);
     const gBar = mean(gs);
     const dBar = absError(gs);
     const dev = (Math.abs(gBar - 9.8) / 9.8) * 100;
     return [
-      { label: 'Số lần đo', value: `${trials.length}/5`, status: trials.length >= 5 ? 'ok' : 'warn', note: trials.length < 5 ? 'Bài yêu cầu 5 lần đo' : undefined },
+      { label: 'Số lần đo', value: `${used.length}/5`, status: used.length >= 5 ? 'ok' : 'warn', note: used.length < 5 ? 'Bài yêu cầu 5 lần đo' : undefined },
+      ...(skipped ? [{ label: 'Không tính vào ḡ', value: `${skipped} lần đo có cổng E thấp hơn đáy trụ thép`, note: 'Cổng E đặt thấp làm v₀ ≠ 0 nên công thức g = 2s/t² không còn đúng' }] : []),
       { label: 'ḡ', value: `${vi(gBar)} m/s²` },
       { label: 'Sai số tuyệt đối trung bình Δḡ', value: `${vi(dBar)} m/s²`, note: 'Δḡ = (Σ|gᵢ − ḡ|)/n' },
       { label: 'Kết quả', value: `g = ${vi(gBar, 2)} ± ${vi(dBar, 2)} m/s²`, status: 'ok' },

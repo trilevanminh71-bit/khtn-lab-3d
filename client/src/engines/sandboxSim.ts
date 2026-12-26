@@ -20,7 +20,7 @@ import type { PpeItem } from '../types/lab';
 import { equipmentById } from '../data/equipmentCatalog';
 import { hostHeatW, hostStirs, proAction, proAdvance, proAlerts, proControlMessage, proControls, proInit, proReadouts, tubeEnzymeFactor } from './sandboxPro';
 import { inSterileHood, interp, plusAction, plusAdvance, plusAlerts, plusControlMessage, plusControls, plusInit, plusReadouts } from './sandboxPlus';
-import { addToBeaker, addWater, BOTTLE_SPECIES, hasFlammable, initMix, mixLook, pourBetween, reactOverTime, takeFrom, amount, SPECIES_NAME, MIX_SPECIES } from './sandboxMixing';
+import { addToBeaker, addWater, BOTTLE_SPECIES, HCL_KMNO4_NOTE, hclWithKmno4, hasFlammable, initMix, mixLook, pourBetween, reactOverTime, takeFrom, amount, SPECIES_NAME, MIX_SPECIES } from './sandboxMixing';
 
 /** Trạng thái một dụng cụ (giá trị số; công tắc = 0/1) */
 export type SbState = Record<string, number>;
@@ -1156,6 +1156,7 @@ export function sandboxAlerts(world: SandboxWorld, items: string[], ppe: Record<
       case 'coc-thuy-tinh':
         if (hasFlammable(s) && items[world.links[i] ?? -1] === 'den-con' && world.states[world.links[i]]?.on === 1)
           add('danger', 'Cốc có cồn đang đặt trên ngọn lửa — cồn dễ bắt cháy! Tắt đèn ngay, chỉ đun cách thủy.');
+        if (hclWithKmno4(s)) add('warn', HCL_KMNO4_NOTE);
         if (s.vol <= 1 && s.T > 60)
           add('danger', 'Cốc đã cạn mà vẫn đun — thủy tinh quá nóng có thể nứt. Tắt đèn cồn!');
         else if (s.T >= 99.5 && s.vol < 40)

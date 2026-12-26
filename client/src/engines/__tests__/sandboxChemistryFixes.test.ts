@@ -5,8 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { addToBeaker, amount, initMix, mixPh, pourBetween, reactOverTime, type MixSpecies } from '../sandboxMixing';
-import { createWorld, readoutsFor, type SbState } from '../sandboxSim';
+import { createWorld, readoutsFor, sandboxAlerts, type SbState } from '../sandboxSim';
 
+const PPE = { goggles: true, gloves: true, labelCheck: true };
 const water = (vol: number): SbState => ({ ...initMix(), vol, T: 25 });
 /** Rót lần lượt các chất vào cốc có `vol` mL nước, trả trạng thái và lời nhắc của lần rót cuối */
 function mix(vol: number, ...adds: [MixSpecies, number][]): { s: SbState; msg: string } {
@@ -73,5 +74,53 @@ describe('C4 – H⁺ theo dõi riêng với Cl⁻', () => {
     const w = createWorld(items);
     w.states[0] = mix(50, ['hcl', 10], ['agno3', 10]).s;
     expect(readoutsFor(w, items, 0).find((r) => r.label.includes('Nitric acid'))?.value).toBe('1,00 mmol');
+  });
+});
+
+describe('C2 – HCl cấp H⁺ cho KMnO₄', () => {
+  const orders: [MixSpecies, number][][] = [
+    [['hcl', 20], ['kmno4', 10], ['h2o2', 10]],
+    [['hcl', 20], ['h2o2', 10], ['kmno4', 10]]
+  ];
+  it.each(orders)('20 mL HCl + 10 mL KMnO₄ + 10 mL H₂O₂: không có MnO₂, còn 14 mL HCl, pH ≈ 2,00', (...adds) => {
+    const { s, msg } = mix(100, ...adds);
+    expect(s.mno2).toBe(0);
+    expect(amount(s, 'kmno4')).toBe(0);
+    expect(amount(s, 'hcl')).toBeCloseTo(14, 6);
+    expect(mixPh(s)).toBeCloseTo(2, 3);
+    expect(s.o2).toBeCloseTo(0.5 * 24.79, 3);
+    expect(amount(s, 'h2o2')).toBeCloseTo(10 - 0.5 / 0.88, 6);
+    expect(clMmol(s)).toBeCloseTo(2, 6);
+    expect(msg).toContain('Cl₂');
+    expect(msg).toContain('sulfuric acid');
+  });
+  it('HCl thiếu: phần KMnO₄ còn lại mới tạo MnO₂', () => {
+    // 3 mL HCl = 0,3 mmol H⁺ → 0,1 mmol MnO₄⁻ thành Mn²⁺, 0,1 mmol còn lại thành MnO₂
+    const { s } = mix(100, ['hcl', 3], ['kmno4', 10], ['h2o2', 10]);
+    expect(s.mno2).toBeCloseTo(0.1, 6);
+    expect(hMmol(s)).toBeCloseTo(0, 6);
+    expect(s.o2).toBeCloseTo((0.25 + 0.15) * 24.79, 3);
+  });
+  it('acid hóa bằng H₂SO₄ thì không nhắc Cl₂, vẫn tiêu thụ 3 H⁺ cho mỗi MnO₄⁻', () => {
+    const { s, msg } = mix(100, ['h2so4', 10], ['kmno4', 10], ['h2o2', 10]);
+    expect(msg).not.toContain('Cl₂');
+    expect(amount(s, 'h2so4')).toBeCloseTo(9.7, 6);
+  });
+  it('KMnO₄ + ethanol có HCl: không tạo MnO₂, tiêu thụ 0,6 mmol H⁺; không acid thì toàn bộ thành MnO₂', () => {
+    const { s } = mix(100, ['hcl', 20], ['kmno4', 10], ['ethanol', 10]);
+    reactOverTime(s, 36000);
+    expect(s.mno2).toBe(0);
+    expect(hMmol(s)).toBeCloseTo(1.4, 4);
+    const n = mix(100, ['kmno4', 10], ['ethanol', 10]).s;
+    reactOverTime(n, 36000);
+    expect(n.mno2).toBeCloseTo(0.2, 4);
+  });
+  it('cảnh báo trên bàn và khi rót cốc sang cốc', () => {
+    const items = ['coc-thuy-tinh'];
+    const w = createWorld(items);
+    w.states[0] = mix(100, ['hcl', 10], ['kmno4', 10]).s;
+    expect(sandboxAlerts(w, items, PPE).some((a) => a.level === 'warn' && a.text.includes('Cl₂'))).toBe(true);
+    const r = pourBetween(mix(0, ['kmno4', 10]).s, mix(50, ['hcl', 10]).s, 10, 250);
+    expect(r.message).toContain('Cl₂');
   });
 });

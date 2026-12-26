@@ -7,6 +7,8 @@
  * Ý nghĩa hóa học / sinh học (nồng độ như trong phòng thí nghiệm phổ thông):
  *  - KMnO₄ 0,02 M + H₂O₂ 3% (0,88 M) có H₂SO₄: 2MnO₄⁻ + 5H₂O₂ + 6H⁺ → 2Mn²⁺ + 5O₂↑ + 8H₂O → MẤT MÀU TÍM, sủi bọt O₂.
  *  - KMnO₄ + H₂O₂ khi KHÔNG đủ acid: 2MnO₄⁻ + 3H₂O₂ → 2MnO₂↓ + 3O₂↑ + 2OH⁻ + 2H₂O → kết tủa NÂU ĐEN, sủi bọt.
+ *  - H⁺ có thể lấy từ HCl, nhưng KHÔNG nên acid hóa KMnO₄ bằng HCl: Cl⁻ có thể bị oxi hóa thành khí Cl₂ độc và làm sai lượng
+ *    KMnO₄ → dùng H₂SO₄ loãng. Ứng dụng chỉ nhắc, không mô phỏng việc tạo Cl₂.
  *  - KMnO₄ + ethanol: ethanol bị oxi hóa CHẬM (vài phút); môi trường acid → mất màu, trung tính → vẩn nâu MnO₂.
  *  - Hồ tinh bột + iodine → phức XANH TÍM; đun nóng > 70 °C màu nhạt đi, để nguội màu trở lại (thuận nghịch).
  *  - Pha loãng KMnO₄ bằng nước: màu tím nhạt dần (không phải phản ứng).
@@ -78,7 +80,7 @@ export interface MixReaction {
   observe: string;
 }
 export const MIX_REACTIONS: MixReaction[] = [
-  { bit: 1, title: 'KMnO₄ oxi hóa H₂O₂ trong môi trường acid', equation: '2KMnO₄ + 5H₂O₂ + 3H₂SO₄ → K₂SO₄ + 2MnSO₄ + 5O₂↑ + 8H₂O', observe: 'Màu tím mất dần, sủi bọt khí O₂.' },
+  { bit: 1, title: 'KMnO₄ oxi hóa H₂O₂ trong môi trường acid', equation: '2MnO₄⁻ + 5H₂O₂ + 6H⁺ → 2Mn²⁺ + 5O₂↑ + 8H₂O', observe: 'Màu tím mất dần, sủi bọt khí O₂.' },
   { bit: 2, title: 'KMnO₄ + H₂O₂ khi thiếu acid', equation: '2KMnO₄ + 3H₂O₂ → 2MnO₂↓ + 2KOH + 3O₂↑ + 2H₂O', observe: 'Kết tủa nâu đen MnO₂, sủi bọt khí.' },
   { bit: 4, title: 'KMnO₄ oxi hóa ethanol (chậm)', equation: 'CH₃CH₂OH + [O] → CH₃CHO + H₂O (KMnO₄ bị khử)', observe: 'Màu tím nhạt dần sau vài phút; không có acid thì có vẩn nâu MnO₂.' },
   { bit: 8, title: 'Tinh bột gặp iodine', equation: 'Tinh bột + I₂ → phức chất xanh tím', observe: 'Dung dịch chuyển xanh tím; đun nóng màu nhạt, để nguội màu trở lại.' },
@@ -95,6 +97,8 @@ export const MIX_REACTIONS: MixReaction[] = [
 const KMNO4_M = 0.02;
 const H2O2_M = 0.88;
 const ACID_M = 1;
+/** Cồn 96° ≈ 16,4 mol/L ethanol */
+const ETHANOL_M = 16.4;
 /** Nồng độ NaOH, HCl, NaCl, AgNO₃ (mol/L) */
 const DILUTE_M = 0.1;
 /** mL khí O₂ (25 °C, 24,79 L/mol) ứng với 1 mol */
@@ -145,13 +149,13 @@ export function reactNow(s: SbState): number {
   const kMol = amount(s, 'kmno4') * KMNO4_M * 1e-3;
   const pMol = amount(s, 'h2o2') * H2O2_M * 1e-3;
   if (kMol > 1e-9 && pMol > 1e-9) {
-    const hMol = amount(s, 'h2so4') * ACID_M * 2 * 1e-3;
+    const hMol = acidMol(s);
     // Môi trường acid: cần 3 mol H⁺ cho 1 mol MnO₄⁻
     const acidK = Math.min(kMol, pMol / 2.5, hMol / 3);
     if (acidK > 1e-9) {
       setAmt(s, 'kmno4', amount(s, 'kmno4') - (acidK / KMNO4_M) * 1e3);
       setAmt(s, 'h2o2', amount(s, 'h2o2') - ((acidK * 2.5) / H2O2_M) * 1e3);
-      setAmt(s, 'h2so4', amount(s, 'h2so4') - ((acidK * 1.5) / ACID_M) * 1e3);
+      consumeAcid(s, acidK * 3);
       s.o2 += acidK * 2.5 * ML_PER_MOL;
       s.fizz = Math.max(s.fizz, 8);
       fired |= 1;
@@ -247,9 +251,15 @@ export function reactOverTime(s: SbState, dt: number): void {
   if (k > 1e-4 && amount(s, 'ethanol') > 0.05) {
     // t½ ≈ 60 s ở 25 °C, nhanh gấp đôi mỗi 10 °C; khuấy đều nhanh hơn ~3 lần
     const rate = (Math.LN2 / 60) * Math.pow(2, (s.T - 25) / 10) * (stirring ? 3 : 1);
-    const d = k * (1 - Math.exp(-rate * dt));
-    setAmt(s, 'kmno4', k - d);
-    if (amount(s, 'h2so4') < 1e-3) s.mno2 += d * KMNO4_M; // mmol
+    // Có acid: 2MnO₄⁻ + 5C₂H₅OH + 6H⁺ → 2Mn²⁺ + 5CH₃CHO + 8H₂O; hết acid: 2MnO₄⁻ + 3C₂H₅OH → 2MnO₂↓ + 3CH₃CHO + …
+    const want = k * (1 - Math.exp(-rate * dt)) * KMNO4_M * 1e-3; // mol MnO₄⁻
+    const ethMol = amount(s, 'ethanol') * ETHANOL_M * 1e-3;
+    const toMn = Math.min(want, acidMol(s) / 3, ethMol / 2.5);
+    const toMnO2 = Math.min(want - toMn, (ethMol - 2.5 * toMn) / 1.5);
+    consumeAcid(s, 3 * toMn);
+    setAmt(s, 'kmno4', k - ((toMn + toMnO2) / KMNO4_M) * 1e3);
+    setAmt(s, 'ethanol', amount(s, 'ethanol') - ((2.5 * toMn + 1.5 * toMnO2) / ETHANOL_M) * 1e3);
+    s.mno2 += toMnO2 * 1e3; // mmol
     s.rx = (s.rx ?? 0) | 4;
   }
   const th = amount(s, 'thio');
@@ -266,6 +276,12 @@ export function reactOverTime(s: SbState, dt: number): void {
     s.rx = (s.rx ?? 0) | 2048;
   }
 }
+
+/** Lời nhắc khi dùng HCl làm môi trường acid cho KMnO₄ */
+export const HCL_KMNO4_NOTE =
+  'Không nên dùng hydrochloric acid để acid hóa KMnO₄: ion Cl⁻ có thể bị oxi hóa thành khí Cl₂ độc — hãy dùng sulfuric acid loãng.';
+/** KMnO₄ và HCl đang cùng có mặt trong cốc */
+export const hclWithKmno4 = (s: SbState): boolean => amount(s, 'kmno4') > 0.01 && amount(s, 'hcl') > 0.01;
 
 export interface MixResult {
   state: SbState;
@@ -287,6 +303,7 @@ export function addToBeaker(beaker: SbState, sp: MixSpecies, ml: number, capacit
     s.rx = (s.rx ?? 0) | 32;
     s.T += 0.4 * (ml / s.vol) * 10;
   }
+  const hclNote = hclWithKmno4(s); // xét trước khi phản ứng dùng hết KMnO₄ hoặc HCl
   const fired = reactNow(s);
   const parts: string[] = [`Đã rót ${ml} mL ${SPECIES_NAME[sp]} vào cốc.`];
   if (sp === 'h2so4' && acidRich && waterMl(s) < ml) parts.push('Nên rót acid vào nước đã có sẵn trong cốc.');
@@ -300,6 +317,7 @@ export function addToBeaker(beaker: SbState, sp: MixSpecies, ml: number, capacit
   if (fired & 1024) parts.push('Xuất hiện kết tủa TRẮNG BaSO₄: có ion sulfate trong cốc.');
   if (['thio', 'hcl', 'h2so4'].includes(sp) && amount(s, 'thio') > 0.05 && mixPh(s) < 7)
     parts.push('Thiosulfate gặp acid: dung dịch sẽ đục vàng dần do lưu huỳnh — bật chạy thời gian và bấm giờ.');
+  if (hclNote) parts.push(HCL_KMNO4_NOTE);
   if (sp === 'ethanol' && before > 0) parts.push('KMnO₄ sẽ oxi hóa cồn chậm — quan sát màu trong vài phút (bật chạy thời gian).');
   return { state: s, ok: true, message: parts.join(' ') };
 }
@@ -358,6 +376,7 @@ export function pourBetween(
   t.vol = total;
   for (const sp of MIX_SPECIES) setAmt(t, sp, amount(t, sp) + amount(part, sp));
   for (const k of [...PRECIPITATES, ...IONS]) t[k] = (t[k] ?? 0) + (part[k] ?? 0);
+  const hclNote = hclWithKmno4(t);
   const fired = reactNow(t);
   let overflow = 0;
   if (t.vol > capacity) {
@@ -376,6 +395,7 @@ export function pourBetween(
   if (fired & 256) parts.push('Có kết tủa trắng AgCl.');
   if (fired & 512) parts.push('Có kết tủa xanh lam Cu(OH)₂.');
   if (fired & 1024) parts.push('Có kết tủa trắng BaSO₄.');
+  if (hclNote) parts.push(HCL_KMNO4_NOTE);
   return { a: left, b: t, ok: true, message: parts.join(' '), overflow, residue };
 }
 

@@ -4,8 +4,9 @@
  * iodine 0,1% ≈ 0,004 M; khí ở 25 °C, 1 bar: 24,79 L/mol.
  */
 import { describe, expect, it } from 'vitest';
-import { addToBeaker, amount, initMix, MIX_REACTIONS, mixLook, mixPh, pourBetween, reactOverTime, type MixSpecies } from '../sandboxMixing';
+import { addToBeaker, amount, initMix, MIX_REACTIONS, MIX_SPECIES, mixLook, mixPh, pourBetween, reactOverTime, type MixSpecies } from '../sandboxMixing';
 import { advanceWorld, createWorld, doAction, flaskExcessMl, flaskReducerMl, placeItem, readoutsFor, sandboxAlerts, setControl, type SandboxWorld, type SbState } from '../sandboxSim';
+import { mulberry32 } from '../../utils/randomizer';
 import { decodeScenario, scenarioCodeFrom } from '../../utils/sandboxScenario';
 
 const PPE = { goggles: true, gloves: true, labelCheck: true };
@@ -229,5 +230,38 @@ describe('C5 – bình nón: H₂O₂ được bảo toàn', () => {
     const f = drops(flask(0, 0), 20).states[1];
     expect(f.brown).toBe(0);
     expect(flaskExcessMl(f)).toBeCloseTo(1, 6);
+  });
+});
+
+describe('Bảo toàn lượng chất khi trộn ngẫu nhiên', () => {
+  it('Cl⁻, Ba²⁺, Ag⁺, SO₄²⁻ không tự sinh ra hay mất đi; không có lượng âm', () => {
+    const rng = mulberry32(6);
+    for (let run = 0; run < 200; run++) {
+      let a = water(50);
+      let b = water(20);
+      const add = { cl: 0, ba: 0, ag: 0, so4: 0 };
+      for (let k = 0; k < 12; k++) {
+        const sp = MIX_SPECIES[Math.floor(rng() * MIX_SPECIES.length)];
+        const ml = 1 + Math.floor(rng() * 20);
+        if (rng() < 0.5) a = addToBeaker(a, sp, ml, 1e6).state;
+        else b = addToBeaker(b, sp, ml, 1e6).state;
+        if (sp === 'hcl' || sp === 'nacl') add.cl += ml * 0.1;
+        if (sp === 'bacl2') {
+          add.cl += ml * 0.2;
+          add.ba += ml * 0.1;
+        }
+        if (sp === 'agno3') add.ag += ml * 0.1;
+        if (sp === 'h2so4') add.so4 += ml;
+        if (sp === 'cuso4') add.so4 += ml * 0.1;
+        if (rng() < 0.3) ({ a, b } = pourBetween(a, b, 30, 1e6));
+        reactOverTime(b, 20);
+      }
+      const sum = (f: (s: SbState) => number): number => f(a) + f(b);
+      expect(sum(clMmol)).toBeCloseTo(add.cl, 4);
+      expect(sum(baMmol)).toBeCloseTo(add.ba, 4);
+      expect(sum((s) => amount(s, 'agno3') * 0.1 + s.agcl)).toBeCloseTo(add.ag, 4);
+      expect(sum((s) => s.so4 + s.baso4)).toBeCloseTo(add.so4, 4);
+      for (const v of [...Object.values(a), ...Object.values(b)]) expect(v).toBeGreaterThanOrEqual(-1e-9);
+    }
   });
 });

@@ -11,7 +11,7 @@
  *  - Tự lưu nháp mỗi 5 giây vào IndexedDB; thẻ "Tiếp tục bài đang làm dở"; biểu đồ và phiếu thí nghiệm.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, BookOpen, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronDown, ChevronUp, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, SlidersHorizontal, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
+import { Bot, BookOpen, Boxes, Calculator, Camera, Check, CheckCircle2, ChevronsUpDown, ChevronDown, ChevronUp, Circle, ClipboardCheck, Eye, FileText, ListChecks, Loader2, PanelRightClose, PanelRightOpen, Lightbulb, Play, Printer, Repeat, RotateCcw, Ruler, ShieldAlert, SlidersHorizontal, TableProperties, Timer, TriangleAlert, UserRound, X } from 'lucide-react';
 import { PPE_LABEL } from './SafetyPpeBar';
 import { currentAccountId, useLabStore } from '../store/useLabStore';
 import { APP_CONFIG, SUBJECT_COLORS } from '../config/appConfig';
@@ -466,7 +466,7 @@ export function LabHUD() {
   }
 
   return (
-    <aside ref={asideRef} className={`panel no-print m-1 flex min-h-0 flex-col ${phone && expanded ? 'overflow-y-auto' : ''} landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] portrait:max-h-[54vh] portrait:max-h-[54dvh]`} data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
+    <aside ref={asideRef} className={`panel no-print m-1 flex min-h-0 flex-col ${phone && expanded ? 'overflow-y-auto' : ''} landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] ${phone && expanded ? 'portrait:max-h-[70dvh]' : 'portrait:max-h-[54vh] portrait:max-h-[54dvh]'}`} data-expanded={phone && expanded} data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
       {sandboxOn ? (
         <SandboxPanel />
       ) : !lessonPicked ? (
@@ -480,9 +480,11 @@ export function LabHUD() {
       ) : (
       <>
       <div className={`flex gap-1.5 px-2 pt-2 ${phone && expanded ? 'sticky top-0 z-10 bg-slate-900 pb-1.5' : ''}`}>
-          <button className="btn min-h-[44px] min-w-0 flex-1 justify-between text-left" onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${plugin.shortTitle}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
-            <span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-semibold">{plugin.shortTitle}</span><ExtensionBadge plugin={plugin} /></span>
-            <span className="shrink-0 text-xs text-lab-400">Đổi bài</span>
+          <button className="btn min-h-[44px] min-w-0 flex-1 justify-between text-left max-sm:px-2" onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${plugin.shortTitle}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
+            {/* Điện thoại: tên bài được 2 dòng, nhãn "Mở rộng" xuống dòng dưới, chữ "Đổi bài" thay bằng biểu tượng */}
+            <span className="flex min-w-0 items-center gap-1.5 max-sm:flex-col max-sm:items-start max-sm:gap-0"><span className="font-semibold max-sm:line-clamp-2 max-sm:leading-tight sm:truncate">{plugin.shortTitle}</span><ExtensionBadge plugin={plugin} /></span>
+            <span className="hidden shrink-0 text-xs text-lab-400 sm:inline">Đổi bài</span>
+            <ChevronsUpDown size={15} className="shrink-0 text-lab-400 sm:hidden" aria-hidden="true" />
           </button>
           {hasNotes && !peek && (
             <button className="btn min-h-[44px] min-w-[44px] shrink-0 px-2.5 sm:hidden" onClick={() => setNotesOpen(true)} aria-label="Chú thích dụng cụ" title="Chú thích dụng cụ" aria-haspopup="dialog" data-testid="equipment-notes-button-icon">
@@ -518,7 +520,7 @@ export function LabHUD() {
             ] as const
           ).map(([k, label, Icon]) => (
             <button key={k} role="tab" aria-selected={tab === k} data-guide={tab === k ? undefined : `tab-${k}`} className={`btn min-h-[40px] px-1 text-xs ${tab === k ? 'border-lab-400 bg-slate-700' : 'border-transparent'}`} onClick={() => setTab(k)}>
-              <Icon size={14} /> {label}
+              <Icon size={14} className="max-sm:hidden" /> {label}
             </button>
           ))}
         </div>

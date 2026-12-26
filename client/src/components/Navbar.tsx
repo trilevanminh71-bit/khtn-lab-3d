@@ -73,7 +73,7 @@ export function Navbar() {
 
   return (
     <header className="no-print flex items-center gap-1.5 border-b border-slate-800 bg-slate-950 px-2 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:gap-2 sm:px-3" data-tour="navbar">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white md:h-9 md:w-9" aria-hidden="true"><FlaskConical size={19} /></span>
+      <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white sm:flex md:h-9 md:w-9" aria-hidden="true"><FlaskConical size={19} /></span>
       <span className="hidden text-sm font-bold md:block">{APP_CONFIG.appName}</span>
       {/* Một nút chuyển qua lại: đang làm bài tập → sang Thí nghiệm tự do; đang ở Thí nghiệm tự do → về Làm bài tập (chọn bài đã có nút "Đổi bài" riêng) */}
       {sandboxOn ? (
@@ -96,12 +96,12 @@ export function Navbar() {
       )}
       {sandboxOn ? (
         <>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold md:hidden">Thí nghiệm tự do</span>
+          <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-tight md:hidden">Thí nghiệm tự do</span>
           <div className="hidden flex-1 md:block" aria-hidden="true" />
         </>
       ) : (
         <>
-          <span className="min-w-0 flex-1 truncate text-xs font-semibold md:hidden">{lessonPicked ? plugin.shortTitle : SUBJECT_LABELS[subject]}</span>
+          <span className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-tight md:hidden">{lessonPicked ? plugin.shortTitle : SUBJECT_LABELS[subject]}</span>
           {/* Điện thoại đang mở bài: chỉ giữ nút môn hiện tại để tên bài đủ chỗ (danh sách bài có tab đổi môn) */}
           <nav className="flex shrink-0 items-center justify-center gap-1 md:min-w-0 md:flex-1" aria-label="Chọn môn học" data-tour="subjects">
             {(Object.keys(SUBJECT_LABELS) as SubjectId[]).map((s) => {
@@ -147,7 +147,7 @@ export function Navbar() {
                       {isTeacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold">{profileBadge(profile)}</p>
+                      <p className="line-clamp-2 break-words text-sm font-bold">{profileBadge(profile)}</p>
                       <p className="truncate text-xs text-slate-400">
                         {isTeacher ? 'Giáo viên' : `Lớp ${profile.classCode} • Mã HS ${profile.studentCode}`}
                       </p>

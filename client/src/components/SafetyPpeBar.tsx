@@ -41,7 +41,7 @@ export function SafetyPpeBar() {
         const on = ppe[key];
         const need = required.includes(key);
         return (
-          <div key={key} className="flex min-w-0 flex-1 items-center gap-0.5 sm:flex-none sm:shrink-0 sm:gap-1">
+          <div key={key} className="flex min-w-0 flex-1 items-center gap-0.5 max-sm:max-w-[9rem] sm:flex-none sm:shrink-0 sm:gap-1">
             <button
               className={`btn min-h-[44px] min-w-0 flex-1 px-1 py-1 text-xs max-sm:flex-col max-sm:gap-0 sm:flex-none sm:px-2 md:min-h-[40px] ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
               data-guide={on ? undefined : 'ppe'}

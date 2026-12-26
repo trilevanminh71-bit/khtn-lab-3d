@@ -3,7 +3,7 @@
  * Luôn hiện: Tạm dừng/Tiếp tục, Xem lại, Đặt lại, Về góc nhìn ban đầu. Mục "Thêm": Từng bước và góc nhìn chuẩn (toàn cảnh, chính diện, từ trên, bên cạnh, theo bước).
  * Nút "Kính VR": hiện trên thanh khi trình duyệt có kính WebXR (immersive-vr); máy không hỗ trợ → chỉ hiện (khóa, kèm ghi chú) trong mục "⋯".
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Focus, Glasses, Lock, LockOpen, MoreHorizontal, Pause, Play, Rewind, RotateCcw, StepForward } from 'lucide-react';
 import { useLabStore, type CameraViewKind } from '../store/useLabStore';
 import { XR_UNSUPPORTED_NOTE, requestEnterVR, useXrStore } from '../core/xr/xrSupport';
@@ -33,6 +33,13 @@ export function SimControls() {
   const plugin = useLabStore((s) => s.plugin);
   const completed = useLabStore((s) => s.completedSteps);
   const [more, setMore] = useState(false);
+  // Chỗ còn trống phía trên thanh điều khiển: bảng "Thêm" cao hơn thì cuộn bên trong, không trôi ra ngoài màn hình
+  const barRef = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  const toggleMore = (): void => {
+    setRoom(Math.max(160, (barRef.current?.getBoundingClientRect().top ?? 0) - 14));
+    setMore(!more);
+  };
   const graphics = useLabStore((s) => (s.settings.graphicsQuality === 'medium' ? 'auto' : s.settings.graphicsQuality ?? 'auto'));
   const showTrail = useLabStore((s) => s.settings.showTrail !== false);
   const showNotes = useLabStore((s) => s.settings.showEquipNoteOnTouch !== false);
@@ -60,7 +67,7 @@ export function SimControls() {
   return (
     <div className="no-print absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-10 flex max-w-[calc(100%-4.75rem)] flex-col items-start gap-1.5" data-tour="sim">
       {more && (
-        <div className="panel space-y-1.5 p-2">
+        <div className="panel space-y-1.5 overflow-y-auto p-2" style={{ maxHeight: room }}>
           <label className="flex min-h-[36px] cursor-pointer items-center gap-2 px-1 text-xs text-slate-200">
             <input type="checkbox" className="h-4 w-4" checked={showTrail} onChange={(e) => st().updateSettings({ showTrail: e.target.checked })} />
             Hiện vệt chuyển động
@@ -118,7 +125,7 @@ export function SimControls() {
           </label>
         </div>
       )}
-      <div className="panel flex max-w-full flex-wrap items-center gap-0.5 p-1 sm:gap-1" role="toolbar" aria-label="Điều khiển mô phỏng">
+      <div ref={barRef} className="panel flex max-w-full flex-wrap items-center gap-0.5 p-1 sm:gap-1" role="toolbar" aria-label="Điều khiển mô phỏng">
         {paused ? (
           <button className={`${BTN} border-lab-400`} onClick={run} aria-label="Tiếp tục" title="Cho hoạt cảnh chạy tiếp">
             <Play size={14} /> <span className={LABEL}>Tiếp tục</span>
@@ -162,7 +169,7 @@ export function SimControls() {
             <Glasses size={15} /> Kính VR
           </button>
         )}
-        <button className={`${BTN} ${more ? 'border-lab-400' : ''}`} title={`Từng bước, chọn góc nhìn (đang xem: ${viewText})`} onClick={() => setMore(!more)} aria-expanded={more} aria-label="Thêm điều khiển">
+        <button className={`${BTN} ${more ? 'border-lab-400' : ''}`} title={`Từng bước, chọn góc nhìn (đang xem: ${viewText})`} onClick={toggleMore} aria-expanded={more} aria-label="Thêm điều khiển">
           <MoreHorizontal size={16} />
         </button>
       </div>

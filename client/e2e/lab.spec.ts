@@ -242,3 +242,31 @@ test.describe('Điện thoại 375 px — không nút nào bị cắt', () => {
     expect(await clippedIn(page, '[role="toolbar"][aria-label="Điều khiển mô phỏng"]')).toEqual([]);
   });
 });
+
+for (const width of [375, 390]) {
+  test.describe(`Điện thoại ${width} px — bố cục gọn`, () => {
+    test.use({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true });
+    test('tên bài đọc được, bảng "Thêm" và máy tính nằm trong màn hình, bảng mở rộng đủ cao', async ({ page }) => {
+      await asStudent(page);
+      await page.goto('/');
+      await enterExercise(page, { subject: 'Hóa học', title: 'Chuẩn độ Fe²⁺ bằng KMnO₄' });
+      // Nút đổi bài ở bảng mở đầy đủ: tên bài không bị nhãn "Mở rộng" và các nút bên cạnh ép mất
+      await page.getByRole('button', { name: 'Mở đầy đủ bảng bài học' }).click();
+      const title = page.getByRole('button', { name: /^Đổi bài/ }).locator('span span').first();
+      expect((await title.boundingBox())!.width).toBeGreaterThan(90);
+      // Bảng mở đầy đủ chiếm ít nhất 45 % chiều cao màn hình
+      expect((await page.getByRole('complementary', { name: 'Bảng điều khiển thí nghiệm' }).boundingBox())!.height).toBeGreaterThan(300);
+      await page.getByRole('button', { name: 'Thêm điều khiển' }).click();
+      const more = page.locator('[data-tour="sim"] > .panel').first();
+      expect((await more.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+      await page.getByRole('button', { name: 'Thêm điều khiển' }).click();
+      await page.getByRole('button', { name: 'Công cụ', exact: true }).click();
+      await page.getByRole('button', { name: 'Máy tính' }).click();
+      const calc = page.getByLabel('Biểu thức').locator('xpath=ancestor::div[contains(@class,"card")][1]');
+      const box = (await calc.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(667);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    });
+  });
+}

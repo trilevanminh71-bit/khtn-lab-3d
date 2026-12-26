@@ -98,7 +98,7 @@ export function FloatingLabTools() {
   }
 
   return (
-    <div className="no-print absolute bottom-3 right-3 z-20 w-[min(92vw,320px)] card p-2">
+    <div className="no-print absolute bottom-3 right-3 z-20 w-[min(92vw,320px)] card p-2 max-sm:fixed max-sm:inset-x-2 max-sm:bottom-2 max-sm:z-40 max-sm:max-h-[90dvh] max-sm:w-auto max-sm:overflow-y-auto">
       <div className="mb-2 flex items-center gap-1">
         <button className={`btn flex-1 text-xs ${tab === 'calc' ? 'bg-slate-700' : ''}`} onClick={() => setTab('calc')}>
           <Calculator size={14} /> Máy tính

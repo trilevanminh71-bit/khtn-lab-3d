@@ -11,7 +11,7 @@ import { gaussian, roundTo } from '../../utils/randomizer';
 import { mean } from '../statistics';
 import { sameConfig } from '../physics/practicalSolver';
 import { SPECIFIC_HEAT } from './chemistrySolver';
-import { coefficientSum, equationText, formatSigned, REDOX_REACTIONS } from './redox';
+import { coefficientSum, equationText, formatSigned, halfReactionText, REDOX_REACTIONS } from './redox';
 
 const p = (ctx: SolveContext, k: string, d = 0): number => ctx.params[k] ?? d;
 const h = (ctx: SolveContext, k: string, d = 0): number => ctx.hidden[k] ?? d;
@@ -127,7 +127,7 @@ export const redoxSolver: LabSolver = {
     const blocks: InsightBlock[] = [{ title: equationText(r, stage >= 4), tone: stage >= 4 ? 'ok' : 'info', lines: [r.note] }];
     if (stage >= 1) blocks.push({ title: 'Bước 1 – Số oxi hóa thay đổi', tone: 'info', lines: [`${a.element}: ${formatSigned(a.from)} → ${formatSigned(a.to)} (tăng)`, `${b.element}: ${formatSigned(b.from)} → ${formatSigned(b.to)} (giảm)`] });
     if (stage >= 2) blocks.push({ title: 'Bước 2 – Chất khử, chất oxi hóa', tone: 'info', lines: [`Chất khử: ${a.species} (chứa ${a.element} nhường e, số oxi hóa tăng) → quá trình oxi hóa.`, `Chất oxi hóa: ${b.species} (chứa ${b.element} nhận e, số oxi hóa giảm) → quá trình khử.`] });
-    if (stage >= 3) blocks.push({ title: 'Bước 3 – Thăng bằng electron', tone: 'info', lines: [`${x} × | ${a.element} (${formatSigned(a.from)}) → ${a.element} (${formatSigned(a.to)}) + ${a.to - a.from}e`, `${y} × | ${b.element} (${formatSigned(b.from)}) + ${b.from - b.to}e → ${b.element} (${formatSigned(b.to)})`, `Tổng electron nhường = nhận = ${x * (a.to - a.from)}.`] });
+    if (stage >= 3) blocks.push({ title: 'Bước 3 – Thăng bằng electron', tone: 'info', lines: [halfReactionText(a, x), halfReactionText(b, y), `Tổng electron nhường = nhận = ${x * (a.to - a.from)}.`] });
     if (stage >= 4) blocks.push({ title: 'Bước 4 – Đặt hệ số và kiểm tra', tone: 'ok', lines: [equationText(r, true), 'Đếm lại số nguyên tử từng nguyên tố ở hai vế, sau đó cộng các hệ số.'] });
     return blocks;
   }

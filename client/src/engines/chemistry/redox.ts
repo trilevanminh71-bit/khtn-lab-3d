@@ -170,14 +170,23 @@ function statesOf(counts: Record<string, number>, charge: number): OxidationResu
   return { states, steps };
 }
 
+export interface HalfReaction {
+  species: string;
+  element: string;
+  from: number;
+  to: number;
+  /** Dạng đơn chất hai nguyên tử ở đầu hoặc cuối quá trình (Cl₂, O₂) → viết quá trình cho cả phân tử */
+  diatomic?: 'from' | 'to';
+}
+
 export interface RedoxReaction {
   name: string;
   /** Vế trái / vế phải: [hệ số, công thức] */
   left: Array<[number, string]>;
   right: Array<[number, string]>;
-  reducer: { species: string; element: string; from: number; to: number };
-  oxidizer: { species: string; element: string; from: number; to: number };
-  /** Hệ số nhân của quá trình oxi hóa và quá trình khử */
+  reducer: HalfReaction;
+  oxidizer: HalfReaction;
+  /** Số nguyên tử thay đổi số oxi hóa trong phương trình đã cân bằng: [của chất khử, của chất oxi hóa] */
   multipliers: [number, number];
   note: string;
 }
@@ -186,14 +195,21 @@ export const REDOX_REACTIONS: RedoxReaction[] = [
   { name: 'Zn + CuSO₄', left: [[1, 'Zn'], [1, 'CuSO4']], right: [[1, 'ZnSO4'], [1, 'Cu']], reducer: { species: 'Zn', element: 'Zn', from: 0, to: 2 }, oxidizer: { species: 'CuSO₄', element: 'Cu', from: 2, to: 0 }, multipliers: [1, 1], note: 'Kẽm đẩy đồng ra khỏi dung dịch copper(II) sulfate.' },
   { name: 'Fe₂O₃ + CO', left: [[1, 'Fe2O3'], [3, 'CO']], right: [[2, 'Fe'], [3, 'CO2']], reducer: { species: 'CO', element: 'C', from: 2, to: 4 }, oxidizer: { species: 'Fe₂O₃', element: 'Fe', from: 3, to: 0 }, multipliers: [3, 2], note: 'Phản ứng luyện gang trong lò cao.' },
   { name: 'Cu + HNO₃ đặc', left: [[1, 'Cu'], [4, 'HNO3']], right: [[1, 'Cu(NO3)2'], [2, 'NO2'], [2, 'H2O']], reducer: { species: 'Cu', element: 'Cu', from: 0, to: 2 }, oxidizer: { species: 'HNO₃', element: 'N', from: 5, to: 4 }, multipliers: [1, 2], note: 'Khí NO₂ nâu đỏ, độc. Một phần HNO₃ làm môi trường tạo muối.' },
-  { name: 'MnO₂ + HCl đặc', left: [[1, 'MnO2'], [4, 'HCl']], right: [[1, 'MnCl2'], [1, 'Cl2'], [2, 'H2O']], reducer: { species: 'HCl', element: 'Cl', from: -1, to: 0 }, oxidizer: { species: 'MnO₂', element: 'Mn', from: 4, to: 2 }, multipliers: [2, 1], note: 'Điều chế chlorine trong phòng thí nghiệm.' },
-  { name: 'KMnO₄ + HCl đặc', left: [[2, 'KMnO4'], [16, 'HCl']], right: [[2, 'KCl'], [2, 'MnCl2'], [5, 'Cl2'], [8, 'H2O']], reducer: { species: 'HCl', element: 'Cl', from: -1, to: 0 }, oxidizer: { species: 'KMnO₄', element: 'Mn', from: 7, to: 2 }, multipliers: [5, 1], note: 'Potassium permanganate oxi hóa HCl ngay ở nhiệt độ thường.' },
-  { name: 'NH₃ + O₂ (xúc tác Pt)', left: [[4, 'NH3'], [5, 'O2']], right: [[4, 'NO'], [6, 'H2O']], reducer: { species: 'NH₃', element: 'N', from: -3, to: 2 }, oxidizer: { species: 'O₂', element: 'O', from: 0, to: -2 }, multipliers: [2, 5], note: 'Giai đoạn đầu của sản xuất nitric acid.' }
+  { name: 'MnO₂ + HCl đặc', left: [[1, 'MnO2'], [4, 'HCl']], right: [[1, 'MnCl2'], [1, 'Cl2'], [2, 'H2O']], reducer: { species: 'HCl', element: 'Cl', from: -1, to: 0, diatomic: 'to' }, oxidizer: { species: 'MnO₂', element: 'Mn', from: 4, to: 2 }, multipliers: [2, 1], note: 'Điều chế chlorine trong phòng thí nghiệm.' },
+  { name: 'KMnO₄ + HCl đặc', left: [[2, 'KMnO4'], [16, 'HCl']], right: [[2, 'KCl'], [2, 'MnCl2'], [5, 'Cl2'], [8, 'H2O']], reducer: { species: 'HCl', element: 'Cl', from: -1, to: 0, diatomic: 'to' }, oxidizer: { species: 'KMnO₄', element: 'Mn', from: 7, to: 2 }, multipliers: [10, 2], note: 'Potassium permanganate oxi hóa HCl ngay ở nhiệt độ thường.' },
+  { name: 'NH₃ + O₂ (xúc tác Pt)', left: [[4, 'NH3'], [5, 'O2']], right: [[4, 'NO'], [6, 'H2O']], reducer: { species: 'NH₃', element: 'N', from: -3, to: 2 }, oxidizer: { species: 'O₂', element: 'O', from: 0, to: -2, diatomic: 'from' }, multipliers: [4, 10], note: 'Giai đoạn đầu của sản xuất nitric acid.' }
 ];
 
 export function equationText(r: RedoxReaction, balanced: boolean): string {
   const side = (s: Array<[number, string]>): string => s.map(([k, f]) => `${balanced && k > 1 ? k : ''}${SUB(f)}`).join(' + ');
   return `${side(r.left)} → ${side(r.right)}`;
+}
+/** Một dòng thăng bằng electron, vd. "5 × | 2Cl (−1) → Cl₂ (0) + 2e"; `atoms` = số nguyên tử trao đổi electron */
+export function halfReactionText(half: HalfReaction, atoms: number): string {
+  const n = half.diatomic ? 2 : 1;
+  const side = (at: 'from' | 'to'): string => `${half.diatomic === at ? `${half.element}₂` : `${n > 1 ? n : ''}${half.element}`} (${signed(half[at])})`;
+  const e = n * Math.abs(half.to - half.from);
+  return half.to > half.from ? `${atoms / n} × | ${side('from')} → ${side('to')} + ${e}e` : `${atoms / n} × | ${side('from')} + ${e}e → ${side('to')}`;
 }
 export function coefficientSum(r: RedoxReaction): number {
   return [...r.left, ...r.right].reduce((a, [k]) => a + k, 0);

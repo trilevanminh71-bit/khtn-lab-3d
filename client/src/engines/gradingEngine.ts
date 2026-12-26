@@ -33,6 +33,9 @@ export function normalizeVi(s: string): string {
     .toLowerCase();
 }
 
+/** Dạng so khớp từ khóa: như normalizeVi, và dấu phẩy thập phân thành dấu chấm ("9,8" ≡ "9.8") */
+const keywordForm = (s: string): string => normalizeVi(s).replace(/(\d),(?=\d)/g, '$1.');
+
 const pct = (x: number): string => x.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const fmt = (x: number): string => (Number.isFinite(x) ? x.toLocaleString('vi-VN', { maximumSignificantDigits: 4 }) : '—');
 
@@ -130,9 +133,9 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   });
 
   // 6. Kết luận
-  const conc = normalizeVi(input.conclusion.trim());
+  const conc = keywordForm(input.conclusion.trim());
   const kws = plugin.conclusionKeywords;
-  const hits = kws.filter((k) => conc.includes(normalizeVi(k)));
+  const hits = kws.filter((k) => conc.includes(keywordForm(k)));
   const lenScore = conc.length >= 40 ? 4 : conc.length >= 15 ? 2 : 0;
   const kwScore = kws.length ? Math.round((hits.length / kws.length) * 6) : conc.length >= 40 ? 6 : 0;
   const missKw = kws.filter((k) => !hits.includes(k));

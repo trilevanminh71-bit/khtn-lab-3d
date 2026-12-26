@@ -12,7 +12,7 @@ export const cellObservationPlugin: LabPluginDef = {
   title: 'Quan sát tế bào nhân sơ và tế bào nhân thực dưới kính hiển vi',
   shortTitle: 'Bài 9 – Quan sát tế bào',
   sgkRef: 'Sinh học 10 – Bài 9: Thực hành: Quan sát tế bào',
-  chapter: 'Phần hai. Chương 2: Cấu trúc tế bào',
+  chapter: 'Phần một. Chương 2: Cấu trúc tế bào',
   grade: 10,
   durationMin: 30,
   objectives: [

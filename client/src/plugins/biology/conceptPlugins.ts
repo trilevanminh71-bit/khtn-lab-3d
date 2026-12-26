@@ -190,7 +190,7 @@ export const enzymeConditionsPlugin: LabPluginDef = {
   title: 'Thực hành enzyme: ảnh hưởng của điều kiện xử lí đến protease và amylase',
   shortTitle: 'Bài 15 – Protease & amylase',
   sgkRef: 'Sinh học 10 – Bài 15: Thực hành thí nghiệm phân tích ảnh hưởng của một số yếu tố đến hoạt tính của enzyme',
-  chapter: 'Chương 4: Chuyển hóa năng lượng và enzyme',
+  chapter: 'Chương 4: Chuyển hóa năng lượng trong tế bào',
   grade: 10,
   durationMin: 35,
   objectives: [

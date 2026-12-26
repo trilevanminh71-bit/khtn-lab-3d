@@ -1,6 +1,6 @@
 /**
  * Plugin Sinh học 10 — Ảnh hưởng của nhiệt độ và pH đến hoạt tính enzyme amylase
- * (SGK KNTT Sinh học 10, Chương 4: Chuyển hóa năng lượng và enzyme — thực hành thí nghiệm enzyme).
+ * (SGK KNTT Sinh học 10, Chương 4: Chuyển hóa năng lượng trong tế bào — thực hành thí nghiệm enzyme).
  * Thử tinh bột bằng thuốc thử iodine: còn tinh bột → xanh tím; hết tinh bột → vàng nâu.
  * Bộ giải: enzyme-amylase. Thông số ẩn: tOpt (°C), pHOpt, t0 (phút).
  */
@@ -13,7 +13,7 @@ export const enzymeAmylasePlugin: LabPluginDef = {
   title: 'Thí nghiệm hoạt tính enzyme (amylase): ảnh hưởng của nhiệt độ và pH',
   shortTitle: 'Bài 15 – Thí nghiệm hoạt tính enzyme (amylase)',
   sgkRef: 'Sinh học 10 – Bài 15: Thực hành thí nghiệm phân tích ảnh hưởng của một số yếu tố đến hoạt tính của enzyme',
-  chapter: 'Chương 4: Chuyển hóa năng lượng và enzyme',
+  chapter: 'Chương 4: Chuyển hóa năng lượng trong tế bào',
   grade: 10,
   durationMin: 30,
   objectives: [

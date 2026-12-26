@@ -500,6 +500,38 @@ export function buildForceScene(): SceneHandle {
 }
 
 /* ========================= BÀI 30 ========================= */
+/** Khoảng cách tâm hai xe lúc chạm nhau (chiều dài xe + cản) */
+const CART_GAP = 0.27;
+/** Tâm xe 1 lúc xuất phát (trước cổng 1) và tâm xe 2 lúc va chạm (giữa cổng 1 ở −0,75 và cổng 2 ở 0,85) */
+const CART1_START = -1.5;
+const CART2_HIT = 0.4;
+/** Tâm xe xa nhất về mỗi đầu băng: xe dừng ở cản */
+const TRACK_LEFT = -1.55;
+const TRACK_RIGHT = 1.55;
+
+/**
+ * Vị trí tâm hai xe theo tiến trình q ∈ [0; 1] của hoạt cảnh va chạm.
+ * Đầu vào: tốc độ trước (v1, v2) và sau va chạm (u1, u2), m/s. Điểm va chạm cố định trên băng; vị trí xuất phát của xe 2
+ * suy ngược từ đó nên mọi cặp v1 > v2 đều va chạm trong khung hình. Trước và sau va chạm dùng cùng một tỉ lệ thời gian
+ * để so sánh được tốc độ hai xe bằng mắt. Phần sau kéo dài tới khi xe đi qua cổng cần đo, tối đa 2,5 lần phần trước.
+ */
+function collisionPositions(q: number, v1: number, v2: number, u1: number, u2: number): [number, number] {
+  const hit1 = CART2_HIT - CART_GAP;
+  const speed1 = Math.max(0.05, v1);
+  const tHit = (hit1 - CART1_START) / speed1;
+  // Không có va chạm (v2 ≥ v1): chỉ hiện vị trí chờ, hai xe không chồng lên nhau
+  const speed2 = Math.min(v2, speed1);
+  // Đi thêm 0,7 (xe 2) / 0,97 (xe 1 cùng chiều) / 1,03 (xe 1 bật ngược) là tấm cản đã qua hẳn cổng
+  const clear2 = u2 > 0.01 ? 0.7 / u2 : 0;
+  const clear1 = Math.abs(u1) > 0.01 ? (u1 > 0 ? 0.97 : 1.03) / Math.abs(u1) : 0;
+  const tAfter = Math.min(2.5 * tHit, Math.max(clear1, clear2));
+  // t = 0 đúng lúc va chạm
+  const t = q * (tHit + tAfter) - tHit;
+  const x1 = hit1 + (t < 0 ? speed1 : u1) * t;
+  const x2 = CART2_HIT + (t < 0 ? speed2 : u2) * t;
+  return [Math.max(TRACK_LEFT, Math.min(TRACK_RIGHT - CART_GAP, x1)), Math.min(TRACK_RIGHT, x2)];
+}
+
 export function buildAirtrackScene(): SceneHandle {
   const root = new THREE.Group();
   root.add(makeBench(4.4, 1.8));
@@ -550,29 +582,11 @@ export function buildAirtrackScene(): SceneHandle {
   const anim = new Anim();
   let lastNonce = -1;
   let cur: SceneVisualState = {};
-  const home1 = -1.35;
-  const home2 = 0.1;
-  const gap = 0.27;
-  /** Vị trí hai xe theo tiến trình q: chuyển động đều → va chạm ở q = 0,5 → chuyển động đều */
+  /** Vị trí hai xe theo tiến trình q ∈ [0; 1] */
   const place = (q: number): void => {
-    const v1 = vis.num(cur, 'v1', 0.5);
-    const v2 = vis.num(cur, 'v2');
-    const u1 = vis.num(cur, 'u1');
-    const u2 = vis.num(cur, 'u2');
-    const rel = Math.max(0.05, v1 - v2);
-    const tHit = (home2 - home1 - gap) / rel;
-    const x2Hit = home2 + v2 * tHit;
-    if (q <= 0.5) {
-      const t = (q / 0.5) * tHit;
-      c1.g.position.x = home1 + v1 * t;
-      c2.g.position.x = home2 + v2 * t;
-    } else {
-      const t = ((q - 0.5) / 0.5) * Math.min(tHit, 1.5 / Math.max(0.1, Math.abs(u2), Math.abs(u1)));
-      c1.g.position.x = x2Hit - gap + u1 * t;
-      c2.g.position.x = x2Hit + u2 * t;
-    }
-    c1.g.position.x = Math.max(-1.6, Math.min(1.5, c1.g.position.x));
-    c2.g.position.x = Math.max(-1.3, Math.min(1.72, c2.g.position.x));
+    const [x1, x2] = collisionPositions(q, vis.num(cur, 'v1', 0.5), vis.num(cur, 'v2'), vis.num(cur, 'u1'), vis.num(cur, 'u2'));
+    c1.g.position.x = x1;
+    c2.g.position.x = x2;
   };
   const near = (g: THREE.Group): boolean => Math.abs(c1.g.position.x - g.position.x) < 0.06 || Math.abs(c2.g.position.x - g.position.x) < 0.06;
   return {

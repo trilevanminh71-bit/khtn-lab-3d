@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { framingFactor, itemsHome, pulledBackPosition, type ItemSpan } from '../aspectFraming';
+import { HomeFraming } from '../homeFraming';
 
 const POS = new THREE.Vector3(0, 1.75, 3.1);
 const TARGET = new THREE.Vector3(0, 0.2, -0.05);
@@ -44,5 +45,28 @@ describe('Q12 — khung hình Thí nghiệm tự do trên điện thoại', () =
     expect(wide.target).toEqual(TARGET);
     expect(wide.position).toEqual(pulledBackPosition(POS, TARGET, framingFactor(1.6, 45)));
     expect(itemsHome(POS, TARGET, PHONE.aspect, PHONE.fov, []).target).toEqual(TARGET);
+  });
+
+  it('điểm nhìn thiết kế lệch tâm (x ≠ 0) → vẫn hướng đúng giữa các dụng cụ', () => {
+    const home = itemsHome(POS.clone().setX(0.8), TARGET.clone().setX(0.8), PHONE.aspect, PHONE.fov, [beaker]);
+    expect(home.target.x).toBeCloseTo(-1.5, 6);
+  });
+});
+
+describe('Vị trí "nhà" sau khi kéo dụng cụ sang chỗ khác', () => {
+  it('về góc nhìn chuẩn hoặc xoay máy → ngắm chỗ mới của dụng cụ, không phải chỗ cũ', () => {
+    const item = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4));
+    item.position.set(-1.5, 0.2, 0.35);
+    const h = { interactive: [item], cameraPosition: POS.clone(), cameraTarget: TARGET.clone() };
+    const homes = new HomeFraming();
+    homes.fit(h, PHONE.aspect, PHONE.fov, { aroundItems: true });
+    expect(h.cameraTarget.x).toBeCloseTo(-1.5, 5);
+    item.position.x = 1.2;
+    homes.fit(h, PHONE.aspect, PHONE.fov);
+    expect(h.cameraTarget.x).toBeCloseTo(1.2, 5);
+    // Tính lại nhiều lần không cộng dồn
+    const d = h.cameraPosition.distanceTo(h.cameraTarget);
+    homes.fit(h, PHONE.aspect, PHONE.fov);
+    expect(h.cameraPosition.distanceTo(h.cameraTarget)).toBeCloseTo(d, 6);
   });
 });

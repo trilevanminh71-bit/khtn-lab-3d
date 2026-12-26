@@ -7,7 +7,8 @@
  *   - low:    pixelRatio ≤ 1, không bóng đổ, không khử răng cưa (máy RAM ≤ 2 GB / ≤ 2 luồng, hoặc máy 4 GB + 4 luồng).
  *   - medium: pixelRatio ≤ 1,5, có bóng đổ mềm (bản đồ 1024² trên di động, 2048² trên máy tính), chưa hậu kì (điện thoại, máy tầm trung).
  *   - high:   pixelRatio ≤ 2, bóng đổ mềm, chất lỏng truyền sáng và hậu kì (máy tính ≥ 8 luồng, RAM ≥ 8 GB hoặc không rõ RAM).
- * Mức chọn ở đây là TRẦN: Auto-FPS trong ThreeEngineCore vẫn tự hạ khi FPS thấp và tăng lại tới đúng trần này.
+ * Mức dò được là TRẦN (qualityCeiling). Tự động bắt đầu tối đa ở Trung bình (resolveQualityLevel), Auto-FPS tăng dần tới trần khi
+ * máy chạy mượt và hạ khi FPS thấp; đã phải hạ từ mức Cao một lần thì cả phiên không tự lên Cao nữa (core/autoQuality.ts).
  * Người dùng chọn tay Thấp / Trung bình / Cao trong Cài đặt thì dùng đúng mức đó thay cho mức tự dò.
  */
 
@@ -69,12 +70,22 @@ export function detectQualityTier(p: DeviceProbe): QualityTier {
 }
 
 /**
- * Mức số (0 | 1 | 2) cần dùng cho lựa chọn trong Cài đặt.
+ * Trần chất lượng (0 | 1 | 2) cho lựa chọn trong Cài đặt: Auto-FPS không tăng quá mức này.
  * setting thiếu (cài đặt cũ) → "Đồ họa máy yếu" bật thì Thấp, ngược lại Tự động.
  */
-export function resolveQualityLevel(setting: QualitySetting | undefined, lowEndGraphics: boolean, probe: DeviceProbe = readDeviceProbe()): number {
+export function qualityCeiling(setting: QualitySetting | undefined, lowEndGraphics: boolean, probe: DeviceProbe = readDeviceProbe()): number {
   const s: QualitySetting = setting ?? (lowEndGraphics ? 'low' : 'auto');
   return TIER_LEVEL[s === 'auto' ? detectQualityTier(probe) : s];
+}
+
+/**
+ * Mức BẮT ĐẦU (0 | 1 | 2) cho lựa chọn trong Cài đặt. Tự động → không quá Trung bình: RAM và CPU không cho biết card đồ họa
+ * mạnh hay yếu, nên chỉ lên Cao sau khi đo thấy chạy mượt ổn định (core/autoQuality.ts). Chọn tay → đúng mức đã chọn.
+ */
+export function resolveQualityLevel(setting: QualitySetting | undefined, lowEndGraphics: boolean, probe: DeviceProbe = readDeviceProbe()): number {
+  const ceiling = qualityCeiling(setting, lowEndGraphics, probe);
+  const auto = (setting ?? (lowEndGraphics ? 'low' : 'auto')) === 'auto';
+  return auto ? Math.min(TIER_LEVEL.medium, ceiling) : ceiling;
 }
 
 /** Nhận diện thiết bị màn hình nhỏ hoặc cảm ứng để giới hạn tải GPU di động */

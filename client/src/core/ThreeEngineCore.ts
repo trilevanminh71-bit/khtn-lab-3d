@@ -631,6 +631,8 @@ export class ThreeEngineCore {
 
   private onContextLost = (e: Event): void => {
     e.preventDefault();
+    // Mất ngữ cảnh khi đang ở mức Cao (hết bộ nhớ GPU…) cũng tính là một lần phải hạ từ mức Cao
+    if (this.quality === 2) this.auto.retireHigh();
     this.renderer.setAnimationLoop(null);
     this.cb.onContextLost();
   };

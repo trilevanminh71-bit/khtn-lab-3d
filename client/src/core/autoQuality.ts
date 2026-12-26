@@ -6,6 +6,7 @@
  * Quy tắc:
  *  - Mỗi mẫu là 1 giây khung hình; 2 mẫu liền dưới minFps → hạ 1 mức; 8 mẫu liền trên 55 FPS → tăng 1 mức (không quá trần).
  *  - Đã ở mức Thấp mà 3 mẫu liền vẫn chậm → chế độ khẩn cấp (vẽ ở độ phân giải thấp hơn).
+ *  - Đã phải hạ từ mức Cao một lần → cả phiên (tới khi tải lại trang) không tự lên Cao nữa, tránh nhảy qua lại giữa hai mức.
  *  - settle(): vừa đổi bài / đổi mức → bỏ qua SETTLE_S giây đầu. Lúc đó trình duyệt còn biên dịch shader và nạp kết cấu,
  *    FPS tụt không phản ánh sức máy.
  */
@@ -28,12 +29,30 @@ export interface QualityState {
   emergency: boolean;
 }
 
+/** Trạng thái giữ suốt phiên, chung cho mọi lần dựng lại lõi 3D */
+export interface QualitySession {
+  highRetired: boolean;
+}
+const pageSession: QualitySession = { highRetired: false };
+
 export class AutoQuality {
   private frames = 0;
   private time = 0;
   private low = 0;
   private high = 0;
   private settleLeft = SETTLE_S;
+
+  constructor(private readonly session: QualitySession = pageSession) {}
+
+  /** Mức Cao đã tỏ ra quá sức máy → không tự lên Cao nữa trong phiên này */
+  retireHigh(): void {
+    this.session.highRetired = true;
+  }
+
+  /** Còn được phép tăng thêm mức không */
+  canPromote(s: QualityState): boolean {
+    return s.level < (this.session.highRetired ? Math.min(1, s.ceiling) : s.ceiling);
+  }
 
   /** Cảnh hoặc mức vừa đổi: bỏ mẫu đang đo dở và chờ hình ổn định rồi mới đo lại từ đầu */
   settle(): void {
@@ -59,14 +78,17 @@ export class AutoQuality {
     if (fps < s.minFps) {
       this.low++;
       this.high = 0;
-      if (this.low >= LOW_SAMPLES && s.level > 0) return this.act('down');
+      if (this.low >= LOW_SAMPLES && s.level > 0) {
+        if (s.level === 2) this.retireHigh();
+        return this.act('down');
+      }
       if (this.low >= EMERGENCY_SAMPLES && s.level === 0 && !s.emergency) return this.act('emergency');
     } else if (fps > HIGH_FPS) {
       this.high++;
       this.low = 0;
       // Máy rảnh trở lại → bỏ chế độ khẩn cấp trước, vẫn ở mức Thấp
       if (this.high >= HIGH_SAMPLES && s.emergency) return this.act('recover');
-      if (this.high >= HIGH_SAMPLES && s.level < s.ceiling) return this.act('up');
+      if (this.high >= HIGH_SAMPLES && this.canPromote(s)) return this.act('up');
     }
     return null;
   }

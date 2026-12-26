@@ -27,7 +27,7 @@ import { generateHiddenParams, mulberry32, sessionSeed } from '../utils/randomiz
 import { APP_CONFIG } from '../config/appConfig';
 import { logAction } from '../utils/bugSnapshot';
 import { useIsLight } from '../utils/theme';
-import { resolveQualityLevel } from './deviceTier';
+import { qualityCeiling } from './deviceTier';
 import type { LabPluginDef } from '../types/lab';
 import type { Vector3 } from 'three';
 import { detectXRSupport, registerVrEntry } from './xr/xrSupport';
@@ -180,7 +180,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
           onContextLost();
         }
       },
-      { quality: resolveQualityLevel(st.settings.graphicsQuality, st.settings.lowEndGraphics), startQuality: st.qualityLevel, autoAdaptive: st.settings.autoAdaptiveFps, minFps: APP_CONFIG.minFps, highContrast: st.settings.highContrast, light: document.documentElement.classList.contains('theme-light'), showTrail: st.settings.showTrail }
+      { quality: qualityCeiling(st.settings.graphicsQuality, st.settings.lowEndGraphics), startQuality: st.qualityLevel, autoAdaptive: st.settings.autoAdaptiveFps, minFps: APP_CONFIG.minFps, highContrast: st.settings.highContrast, light: document.documentElement.classList.contains('theme-light'), showTrail: st.settings.showTrail }
     );
     engineRef.current = engine;
     // Chế độ phát triển: cho phép kiểm tra engine từ DevTools
@@ -334,7 +334,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
 
   // Đổi "Chất lượng 3D" trong Cài đặt → đổi trần để Auto-FPS không tăng quá mức người dùng chọn (hoặc mức tự dò)
   useEffect(() => {
-    engineRef.current?.setOptions({ quality: resolveQualityLevel(settings.graphicsQuality, settings.lowEndGraphics) });
+    engineRef.current?.setOptions({ quality: qualityCeiling(settings.graphicsQuality, settings.lowEndGraphics) });
   }, [settings.graphicsQuality, settings.lowEndGraphics]);
 
   useEffect(() => {

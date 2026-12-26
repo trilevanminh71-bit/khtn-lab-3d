@@ -6,7 +6,7 @@
  *    không làm gì khi chưa có bài để lưu.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { detectQualityTier, pixelRatioFor, resolveQualityLevel, type DeviceProbe } from '../../core/deviceTier';
+import { detectQualityTier, pixelRatioFor, qualityCeiling, resolveQualityLevel, type DeviceProbe } from '../../core/deviceTier';
 
 const saveDraftMock = vi.hoisted(() => vi.fn<(d: unknown) => Promise<void>>());
 vi.mock('../../offline/db', async (importOriginal) => {
@@ -49,11 +49,14 @@ describe('Chất lượng 3D tự dò theo máy', () => {
 
   it('chọn tay ghi đè mức tự dò; cài đặt cũ "Đồ họa máy yếu" = Thấp', () => {
     const strong = probe({ deviceMemory: 8, cores: 16 });
-    expect(resolveQualityLevel('auto', false, strong)).toBe(2);
+    // Tự động: bắt đầu ở Trung bình, trần vẫn là Cao (F3)
+    expect(resolveQualityLevel('auto', false, strong)).toBe(1);
+    expect(qualityCeiling('auto', false, strong)).toBe(2);
+    expect(resolveQualityLevel('high', false, strong)).toBe(2);
     expect(resolveQualityLevel('low', false, strong)).toBe(0);
     expect(resolveQualityLevel('medium', false, strong)).toBe(1);
     expect(resolveQualityLevel(undefined, true, strong)).toBe(0);
-    expect(resolveQualityLevel(undefined, false, strong)).toBe(2);
+    expect(resolveQualityLevel(undefined, false, strong)).toBe(1);
   });
 
   it('store: chọn mức trong Cài đặt đổi qualityLevel và giữ cờ cũ khớp', () => {

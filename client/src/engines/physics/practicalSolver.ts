@@ -94,6 +94,8 @@ export const mc964Solver: LabSolver = {
     return dist / 100 / t;
   },
   incidents(ctx) {
+    // MODE A / MODE B chỉ dùng một cổng: vị trí cổng kia không ảnh hưởng phép đo
+    if (Math.round(p(ctx, 'mode')) !== 0) return [];
     const gap = p(ctx, 'xF', 70) - p(ctx, 'xE', 20);
     if (gap <= 0) return ['gate-order'];
     return gap < 10 ? ['gate-too-close'] : [];

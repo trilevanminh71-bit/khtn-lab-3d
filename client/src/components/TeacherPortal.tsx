@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Send, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
-import { audit, db, flushSyncQueue, isUnsent, requeueUnsent } from '../offline/db';
+import { audit, db, flushSyncQueue, isUnsent, requeueUnsent, restoreSubmissions } from '../offline/db';
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception } from '../data/misconceptionKB';
 import { mean, normalizedGain } from '../engines/statistics';
@@ -16,7 +16,7 @@ import { apiFetch, currentApiUrl, fmtVi } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
-import { dropQrCopies, gainMeasurable, isFlagged, isSampleRecord } from '../utils/teacherStats';
+import { cleanSubmission, dropQrCopies, gainMeasurable, isFlagged, isSampleRecord } from '../utils/teacherStats';
 import { IntegrityPanel, type RejectedRow } from './IntegrityPanel';
 import { ClassCards } from './ClassCards';
 import { MyPinForm, TeacherAccounts } from './TeacherAccounts';
@@ -75,7 +75,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
 
   const refresh = async (): Promise<void> => {
     try {
-      setRows(dropQrCopies(await db.submissions.orderBy('createdAt').reverse().toArray()));
+      // Dữ liệu từ bản cũ có thể đã chứa bản ghi hỏng → làm sạch trước khi hiển thị
+      const all = await db.submissions.orderBy('createdAt').reverse().toArray();
+      setRows(dropQrCopies(all.map(cleanSubmission).filter((r): r is SubmissionRecord => r !== null)));
     } catch {
       setMsg('Không đọc được IndexedDB (trình duyệt đang chặn bộ nhớ).');
     }
@@ -165,19 +167,24 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
         }
         // Máy chủ cũ (chưa cập nhật / chưa khởi động lại) không trả trường "flagged"
         if (typeof data.flagged !== 'number') checks = false;
-        const list = Array.isArray(data.submissions) ? (data.submissions as SubmissionRecord[]) : [];
-        for (const r of list) {
+        const list: unknown[] = Array.isArray(data.submissions) ? data.submissions : [];
+        for (const raw of list) {
+          const r = cleanSubmission(raw);
           // Bài mẫu do bản cũ từng gửi nhầm lên máy chủ → không tải về như bài thật
-          if (!r || typeof r.uid !== 'string' || isSampleRecord(r)) continue;
-          const flags = Array.isArray(r.flags) ? r.flags.map(String) : undefined;
+          if (!r || isSampleRecord(r)) continue;
+          const flags = r.flags;
           if (flags?.length) flagged++;
           const exists = await db.submissions.where('uid').equals(r.uid).first();
           if (!exists) {
-            await db.submissions.add({ ...r, flags, id: undefined, source: 'lan', synced: true });
+            await db.submissions.add({ ...r, source: 'lan', synced: true });
             added++;
           } else if (flags) {
             // Cập nhật cờ máy chủ cho bài đã có (ví dụ bài nộp từ chính máy này)
-            await db.submissions.where('uid').equals(r.uid).modify({ flags, synced: true });
+            await db.submissions.where('uid').equals(r.uid).modify((x) => {
+              x.flags = flags;
+              x.synced = true;
+              delete x.serverRejected;
+            });
           }
         }
         try {
@@ -255,17 +262,11 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   };
   const restore = async (file: File): Promise<void> => {
     try {
-      const json = JSON.parse(await file.text()) as { format?: string; submissions?: SubmissionRecord[] };
-      if (json.format !== 'khtn-lab-backup' || !Array.isArray(json.submissions)) throw new Error('Sai định dạng file sao lưu.');
-      let n = 0;
-      for (const r of json.submissions) {
-        if (!(await db.submissions.where('uid').equals(r.uid).first())) {
-          await db.submissions.add({ ...r, id: undefined });
-          n++;
-        }
-      }
+      const json = JSON.parse(await file.text()) as { format?: unknown; submissions?: unknown } | null;
+      if (json?.format !== 'khtn-lab-backup' || !Array.isArray(json.submissions)) throw new Error('Sai định dạng file sao lưu.');
+      const r = await restoreSubmissions(json.submissions);
       await refresh();
-      setMsg(`Khôi phục ${n} bài nộp.`);
+      setMsg([`Khôi phục ${r.added} bài nộp`, r.duplicates ? `${r.duplicates} bài đã có sẵn` : '', r.invalid ? `bỏ qua ${r.invalid} bản ghi hỏng` : ''].filter(Boolean).join(' · ') + '.');
     } catch (e) {
       setMsg(`Không khôi phục được: ${e instanceof Error ? e.message : String(e)}`);
     }

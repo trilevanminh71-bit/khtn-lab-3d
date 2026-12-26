@@ -15,7 +15,7 @@
  */
 import Dexie, { type Table } from 'dexie';
 import { accountIdOf, draftKey } from '../utils/accountKey';
-import { isSampleRecord } from '../utils/teacherStats';
+import { cleanSubmission, isSampleRecord } from '../utils/teacherStats';
 import type {
   AuditEntry,
   CustomAssetRecord,
@@ -156,6 +156,20 @@ export async function addSubmission(rec: SubmissionRecord): Promise<boolean> {
   if (exist) return false;
   await db.submissions.add(rec);
   return true;
+}
+
+/** Khôi phục bài nộp từ file sao lưu trong một giao dịch: bản ghi hỏng bị bỏ riêng, lỗi bộ nhớ giữa chừng thì không ghi gì */
+export async function restoreSubmissions(list: unknown[]): Promise<{ added: number; duplicates: number; invalid: number }> {
+  return db.transaction('rw', db.submissions, async () => {
+    const out = { added: 0, duplicates: 0, invalid: 0 };
+    for (const raw of list) {
+      const rec = cleanSubmission(raw);
+      if (!rec) out.invalid++;
+      else if (await addSubmission(rec)) out.added++;
+      else out.duplicates++;
+    }
+    return out;
+  });
 }
 
 /** Bài đã nộp trên máy này theo mã học sinh (lọc tiếp theo lớp ở utils/completedLessons) */

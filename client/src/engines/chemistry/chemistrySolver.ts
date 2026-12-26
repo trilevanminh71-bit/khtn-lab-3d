@@ -154,6 +154,20 @@ export function titrationColor(added: number, eq: number, acidMl: number): strin
   return mixColor('#fbcfe8', '#a21caf', Math.min(1, excess / 1.5));
 }
 
+/** Mức acid tối thiểu (mL) để MnO₄⁻ bị khử tới Mn²⁺ — đã ghi trong bước 3 của bài */
+const MIN_ACID_ML = 2;
+/** Vị trí so với điểm cuối: chỉ nhận trong khoảng hồng nhạt quanh điểm tương đương */
+function endpointStage(added: number, eq: number): 'before' | 'end' | 'over' {
+  if (added < eq - 0.02) return 'before';
+  return added <= eq + 0.1 ? 'end' : 'over';
+}
+/** Câu cố định, chỉ nói điều học sinh thấy qua màu dung dịch: không kèm thể tích hay nồng độ thật */
+const TITRATION_REASONS = {
+  acid: 'Thiếu sulfuric acid: KMnO₄ tạo kết tủa nâu MnO₂ nên không có điểm cuối hồng nhạt. Thêm ít nhất 2 mL H₂SO₄ rồi chuẩn độ lại từ đầu.',
+  before: 'Chưa tới điểm cuối: dung dịch chưa có màu hồng nhạt bền. Nhỏ thêm KMnO₄ từng giọt rồi đo lại.',
+  over: 'Đã quá điểm cuối: dung dịch đậm màu vì dư KMnO₄. Làm lại lần chuẩn độ này từ đầu và nhỏ từng giọt khi gần điểm cuối.'
+} as const;
+
 export const titrationSolver: LabSolver = {
   id: 'kmno4-titration',
   description: '5Fe²⁺ + MnO₄⁻ + 8H⁺ → 5Fe³⁺ + Mn²⁺ + 4H₂O; C(Fe²⁺) = 5·C(KMnO₄)·V(KMnO₄)/V(Fe²⁺).',
@@ -165,9 +179,9 @@ export const titrationSolver: LabSolver = {
     // Đọc vạch burette: ĐCNN 0,05 mL, sai số đọc ngẫu nhiên ±0,02 mL
     const reading = quantizeBurette(added + 0.02 * gaussian(ctx.rng));
     // Thiếu acid (< 2 mL) mà đã chuẩn độ: MnO₄⁻ bị khử thành MnO₂ nâu, không có điểm cuối hồng bền → lần đo KHÔNG hợp lệ (endpoint = 0)
-    const noAcid = p(ctx, 'acid', 5) < 2 && added > 0.5;
+    const noAcid = p(ctx, 'acid', 5) < MIN_ACID_ML && added > 0.5;
     // Quá điểm cuối (tím đậm) cũng không tính: chỉ nhận trong khoảng hồng nhạt quanh điểm tương đương
-    const pink = !noAcid && added >= eq - 0.02 && added <= eq + 0.1 ? 1 : 0;
+    const pink = !noAcid && endpointStage(added, eq) === 'end' ? 1 : 0;
     return {
       values: { Vread: reading, endpoint: pink },
       visual: { addedMl: added, burettePercent: 1 - added / 25, flaskColor: titrationColor(added, eq, p(ctx, 'acid', 5)), readout: `${reading.toFixed(2)} mL`, animMs: 800, drip: true }
@@ -189,6 +203,13 @@ export const titrationSolver: LabSolver = {
     const ends = trials.filter((t) => t.values.endpoint === 1);
     if (!ends.length) return Number.NaN;
     return ironConcentration(mean(ends.map((t) => t.values.Vread)), cMn, vFe);
+  },
+  rejectionReason(trial, ctx) {
+    if ((trial.params.acid ?? 5) < MIN_ACID_ML) return TITRATION_REASONS.acid;
+    const cMn = Number(ctx.plugin.sceneOptions.cKMnO4 ?? 0.02);
+    const vFe = Number(ctx.plugin.sceneOptions.vFe ?? 10);
+    const stage = endpointStage(trial.params.added ?? 0, titrationEquivalenceMl(h(ctx, 'cFe', 0.1), vFe, cMn));
+    return stage === 'end' ? null : TITRATION_REASONS[stage];
   },
   incidents(ctx) {
     const out: string[] = [];

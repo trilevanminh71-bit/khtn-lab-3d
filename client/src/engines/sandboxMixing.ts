@@ -92,7 +92,7 @@ export const MIX_REACTIONS: MixReaction[] = [
   { bit: 256, title: 'Nhận biết ion chloride bằng silver nitrate', equation: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃', observe: 'Kết tủa trắng AgCl; lọc thì kết tủa ở lại trên giấy lọc.' },
   { bit: 512, title: 'Copper(II) sulfate gặp base', equation: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', observe: 'Kết tủa xanh lam Cu(OH)₂ (chỉ xuất hiện khi acid đã bị trung hòa hết).' },
   { bit: 1024, title: 'Nhận biết ion sulfate bằng barium chloride', equation: 'BaCl₂ + H₂SO₄ → BaSO₄↓ + 2HCl  (BaCl₂ + CuSO₄ → BaSO₄↓ + CuCl₂)', observe: 'Kết tủa trắng BaSO₄, không tan trong acid.' },
-  { bit: 2048, title: 'Sodium thiosulfate trong môi trường acid (chậm)', equation: 'Na₂S₂O₃ + 2HCl → 2NaCl + S↓ + SO₂↑ + H₂O', observe: 'Dung dịch đục vàng dần do lưu huỳnh; đậm đặc hơn hoặc nóng hơn thì đục nhanh hơn.' },
+  { bit: 2048, title: 'Sodium thiosulfate trong môi trường acid (chậm)', equation: 'Na₂S₂O₃ + 2HCl → 2NaCl + S↓ + SO₂↑ + H₂O', observe: 'Dung dịch đục vàng dần do sulfur; đậm đặc hơn hoặc nóng hơn thì đục nhanh hơn.' },
   { bit: 4096, title: 'Sodium thiosulfate khử iodine', equation: '2Na₂S₂O₃ + I₂ → Na₂S₄O₆ + 2NaI', observe: 'Màu của iodine (vàng nâu, hoặc xanh tím khi có hồ tinh bột) mất đi khi đủ thiosulfate.' }
 ];
 
@@ -335,7 +335,7 @@ export function addToBeaker(beaker: SbState, sp: MixSpecies, ml: number, capacit
   if (fired & 1024) parts.push('Xuất hiện kết tủa TRẮNG BaSO₄: có ion sulfate trong cốc.');
   if (fired & 4096) parts.push(thioIodineText(s));
   if (['thio', 'hcl', 'h2so4'].includes(sp) && amount(s, 'thio') > 0.05 && mixPh(s) < 7)
-    parts.push('Thiosulfate gặp acid: dung dịch sẽ đục vàng dần do lưu huỳnh — bật chạy thời gian và bấm giờ.');
+    parts.push('Thiosulfate gặp acid: dung dịch sẽ đục vàng dần do sulfur — bật chạy thời gian và bấm giờ.');
   if (hclNote) parts.push(HCL_KMNO4_NOTE);
   if (sp === 'ethanol' && before > 0) parts.push('KMnO₄ sẽ oxi hóa cồn chậm — quan sát màu trong vài phút (bật chạy thời gian).');
   return { state: s, ok: true, message: parts.join(' ') };
@@ -483,7 +483,7 @@ export function mixLook(s: SbState): MixLook {
   }
   if (sP > 0.02) {
     c = mixHex(c, [250, 230, 140], 0.3 + 0.7 * sP);
-    words.push(sP > 0.6 ? 'đục vàng đặc (lưu huỳnh) — không nhìn thấy dấu X' : 'vẩn đục vàng nhạt (lưu huỳnh)');
+    words.push(sP > 0.6 ? 'đục vàng đặc (sulfur) — không nhìn thấy dấu X' : 'vẩn đục vàng nhạt (sulfur)');
   }
   if (turbid > 0.02) {
     c = mixHex(c, [87, 54, 27], 0.3 + 0.7 * turbid);

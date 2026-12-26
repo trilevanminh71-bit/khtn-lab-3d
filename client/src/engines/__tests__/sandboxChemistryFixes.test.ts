@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { addToBeaker, amount, initMix, MIX_REACTIONS, mixLook, mixPh, pourBetween, reactOverTime, type MixSpecies } from '../sandboxMixing';
 import { createWorld, readoutsFor, sandboxAlerts, type SbState } from '../sandboxSim';
+import { decodeScenario, scenarioCodeFrom } from '../../utils/sandboxScenario';
 
 const PPE = { goggles: true, gloves: true, labelCheck: true };
 const water = (vol: number): SbState => ({ ...initMix(), vol, T: 25 });
@@ -143,5 +144,23 @@ describe('C8 – thiosulfate khử iodine', () => {
     const back = mix(50, ['starch', 10], ['iodine', 2], ['thio', 1], ['iodine', 50]);
     expect(mixLook(back.s).text).toContain('xanh tím');
     expect(back.msg).toContain('chuyển xanh tím');
+  });
+});
+
+describe('G12 – danh pháp và kịch bản cũ', () => {
+  it('dùng "sulfur", không dùng "lưu huỳnh"', () => {
+    const s = mix(50, ['thio', 20], ['hcl', 20]);
+    reactOverTime(s.s, 600);
+    const text = [s.msg, mixLook(s.s).text, ...MIX_REACTIONS.map((r) => r.observe)].join(' ');
+    expect(text).not.toContain('lưu huỳnh');
+    expect(mixLook(s.s).text).toContain('sulfur');
+  });
+  it('link #sb= tạo trước đợt sửa vẫn mở được', () => {
+    // Chuỗi cố định, mã hóa theo dạng v1: {"v":1,"n":"Chuan do","i":["buret","binh-non","chai-hcl"],"p":[[-50,0,35],[-48,2,35],[20,0,10]],"l":[-1,0,-1]}
+    const url = 'https://khtn-lab-3d.vercel.app/#sb=eyJ2IjoxLCJuIjoiQ2h1YW4gZG8iLCJpIjpbImJ1cmV0IiwiYmluaC1ub24iLCJjaGFpLWhjbCJdLCJwIjpbWy01MCwwLDM1XSxbLTQ4LDIsMzVdLFsyMCwwLDEwXV0sImwiOlstMSwwLC0xXX0';
+    const sc = decodeScenario(scenarioCodeFrom(url) ?? '');
+    expect(sc?.items).toEqual(['buret', 'binh-non', 'chai-hcl']);
+    expect(sc?.links).toEqual([-1, 0, -1]);
+    expect(createWorld(sc?.items ?? []).states).toHaveLength(3);
   });
 });

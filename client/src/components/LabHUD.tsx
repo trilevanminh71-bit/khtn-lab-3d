@@ -34,7 +34,7 @@ import { createPortal } from 'react-dom';
 import { parseViNumber } from '../services/appServices';
 import { ChartGrid } from './DataChart';
 import type { TrialRecord } from '../types/lab';
-import { computeResult, validTrials, valueIssue } from '../utils/trialTable';
+import { computeResult, rejectionMessage, validTrials } from '../utils/trialTable';
 import { checkSubmission } from '../utils/submitCheck';
 import type { QuizQuestion } from '../types/lab';
 import { ExtensionBadge } from './ExtensionBadge';
@@ -354,7 +354,7 @@ export function LabHUD() {
     }
   }
   const need = Math.max(0, plugin.minTrials - (plugin.validity ? valid.length : trials.length));
-  const pendingIssue = pending ? valueIssue(plugin, pending.values) : null;
+  const pendingIssue = pending ? rejectionMessage(plugin, pending, st().solveContext()) : null;
   const check = useMemo(() => {
     const s = useLabStore.getState();
     return checkSubmission({ plugin, trials, studentValue, conclusion, startedAt: s.startedAt, preAnswers: s.preAnswers, ctx: s.solveContext(), sandbox: s.sandboxOn });
@@ -587,7 +587,7 @@ export function LabHUD() {
               )}
               {pending && session && pendingReady && pendingIssue && (
                 <p className="mt-1.5 rounded border border-amber-500/70 bg-amber-900/40 p-1.5 text-sm text-amber-100" role="alert">
-                  <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{plugin.validity?.notReadyMessage ?? `Lần đo chưa đạt: ${pendingIssue}.`}
+                  <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{pendingIssue}
                 </p>
               )}
               {pending && session && pendingReady && !pendingIssue && !peek && <LiveChart pending={pending} />}

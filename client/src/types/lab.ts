@@ -384,6 +384,12 @@ export interface LabSolver {
   trueResult(ctx: SolveContext, trials?: TrialRecord[]): number;
   /** Ước lượng kết quả từ dữ liệu đo (để so sánh với cách tính của học sinh) */
   estimateFromTrials(trials: TrialRecord[], ctx: SolveContext): number;
+  /**
+   * Lí do cụ thể (câu tiếng Việt cho học sinh) khi lần đo bị quy tắc `validity` từ chối, thay cho thông báo chung của bài.
+   * Chỉ giải thích, không quyết định đạt hay chưa đạt; `ctx.params` = thông số của chính lần đo đó.
+   * Trả null → dùng thông báo chung. Không được để lộ thông số ẩn hay đáp số.
+   */
+  rejectionReason?(trial: TrialRecord, ctx: SolveContext): string | null;
   /** Danh sách id sự cố đang xảy ra với thông số hiện tại */
   incidents(ctx: SolveContext): string[];
   /** Giá trị các cột tự tính của một lần đo (all: toàn bộ các lần đo, dùng cho độ lệch so với trung bình) */

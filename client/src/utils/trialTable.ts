@@ -133,6 +133,19 @@ export function valueIssue(plugin: LabPluginDef, values: Record<string, number>)
   return null;
 }
 
+/** Câu báo cho học sinh khi lần đo chưa ghi được: lí do cụ thể của bộ giải → thông báo chung của bài → câu mặc định; null nếu đạt */
+export function rejectionMessage(plugin: LabPluginDef, trial: TrialRecord, base: SolveContext): string | null {
+  const issue = valueIssue(plugin, trial.values);
+  if (!issue) return null;
+  let reason: string | null = null;
+  try {
+    reason = getSolver(plugin.solverId).rejectionReason?.(trial, { ...base, params: trial.params }) ?? null;
+  } catch {
+    reason = null;
+  }
+  return reason ?? plugin.validity?.notReadyMessage ?? `Lần đo chưa đạt: ${issue}.`;
+}
+
 /** Lí do loại một lần đo khỏi tính toán — null nếu hợp lệ */
 export function trialIssue(plugin: LabPluginDef, t: TrialRecord, trials: TrialRecord[]): string | null {
   if (t.flagged) return 'Đánh dấu đo lỗi';

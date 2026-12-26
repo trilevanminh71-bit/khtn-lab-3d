@@ -8,7 +8,7 @@ import { addRecent, loadRecent, saveRecent } from '../utils/recentStudents';
 import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
 import type { SandboxScenario } from '../utils/sandboxScenario';
 import { addFromBottle, advanceWorld, createWorld, doAction, pourBeaker, freeSpot, placeItem, removeFromWorld, rotateItem, setControl, syncWorld, wipeSpill, type SandboxWorld } from '../engines/sandboxSim';
-import { valueIssue } from '../utils/trialTable';
+import { rejectionMessage } from '../utils/trialTable';
 import { create } from 'zustand';
 import type {
   AppSettings,
@@ -881,8 +881,8 @@ export const useLabStore = create<LabState>((set, get) => ({
     if (get().sandboxOn) return { ok: false, message: 'Đang ở chế độ Tự do thí nghiệm — bấm "Quay lại bài" để đo và ghi số liệu chính thức.' };
     const st = get();
     if (!st.pendingTrial) return { ok: false, message: 'Chưa có lần đo nào để ghi.' };
-    const issue = valueIssue(st.plugin, st.pendingTrial.values);
-    if (issue) return { ok: false, message: st.plugin.validity?.notReadyMessage ?? `Lần đo chưa đạt: ${issue}.` };
+    const rejected = rejectionMessage(st.plugin, st.pendingTrial, st.solveContext());
+    if (rejected) return { ok: false, message: rejected };
     const fixed = st.plugin.validity?.fixedParams ?? [];
     const changed = fixed.some((k) => st.pendingTrial !== null && st.pendingTrial.params[k] !== st.params[k]);
     const trial = { ...st.pendingTrial, index: st.trials.length + 1, ...(changed ? { paramChanged: true } : {}) };

@@ -1,5 +1,5 @@
 """
-ratelimit.py — Giới hạn tần suất nộp bài (POST /api/submissions/sync), không đòi mã lớp.
+ratelimit.py — Giới hạn tần suất nộp bài (POST /api/submissions/sync), không đòi mã lớp. caller_ip dùng chung với hạn mức trợ lý AI.
 
 Đầu vào: địa chỉ người gọi + số bài trong lô. Đầu ra: cho qua, hoặc HTTP 429 kèm Retry-After (client giữ bài, gửi lại sau).
 - Đếm theo SỐ BÀI trong cửa sổ trượt 5 phút.

@@ -4,6 +4,7 @@ api/tutor.py — Trợ lý AI Socratic: POST /api/tutor/analyze
 Luồng: Guardrail (chặn xin đáp án / nội dung không phù hợp) → Cache CSDL → Gemini Flash mới nhất (có dự phòng; tối đa 4 cuộc gọi đồng thời, mỗi lần thử ≤ 10 giây, tổng ≤ 22 giây, kèm lịch sử hội thoại)
 → nếu không có GEMINI_API_KEY hoặc lỗi mạng: trả gợi ý Socratic offline theo môn học.
 Hạn mức (lấy mức NGHIÊM NHẤT): theo học sinh/ngày, theo IP/ngày (5× mức học sinh), toàn máy chủ/ngày (AI_GLOBAL_DAILY). Ngày tính theo giờ Việt Nam.
+IP lấy bằng ratelimit.caller_ip (không tin X-Forwarded-For trên Render); yêu cầu bị từ chối ở mức học sinh/IP không ăn vào trần chung.
 Trường `reason` chỉ là "no_key" hoặc "ai_error" — chi tiết lỗi Gemini chỉ admin xem được ở GET /api/tutor/models.
 Nguyên tắc sư phạm: không đưa đáp án số; đặt câu hỏi dẫn dắt; dùng danh pháp IUPAC theo SGK 2018.
 """
@@ -25,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_session
 from ..models import TutorCache, TutorUsage
+from ..ratelimit import caller_ip
 from ..schemas import TutorIn, TutorOut
 from .assignments import require_admin
 
@@ -222,15 +224,11 @@ async def consume_quota(session: AsyncSession, who: str, limit: int | None = Non
 
 
 async def consume_all_quotas(session: AsyncSession, student: str, ip: str) -> None:
-    """Trừ lượt ở cả 3 tầng, lấy mức nghiêm nhất: toàn máy chủ/ngày, theo IP (5× mức học sinh), theo học sinh."""
-    await consume_quota(session, "global", global_daily_cap())
-    await consume_quota(session, f"ipq:{ip}"[:80], daily_quota() * 5)
+    """Trừ lượt ở cả 3 tầng, lấy mức nghiêm nhất: theo học sinh, theo IP (5× mức học sinh), toàn máy chủ/ngày.
+    Trần chung trừ SAU CÙNG để người đã hết lượt bấm tiếp không làm cạn lượt của cả máy chủ."""
     await consume_quota(session, student, daily_quota())
-
-
-def client_ip(request: Request) -> str:
-    """Địa chỉ IP người gọi (Render chạy với --proxy-headers nên đã là IP thật của client)."""
-    return request.client.host if request.client else "unknown"
+    await consume_quota(session, f"ipq:{ip}"[:80], daily_quota() * 5)
+    await consume_quota(session, "global", global_daily_cap())
 
 
 def requester_id(body: TutorIn, request: Request) -> str:
@@ -240,7 +238,7 @@ def requester_id(body: TutorIn, request: Request) -> str:
     code, cls = sanitize_code(body.student_code), sanitize_code(body.class_code)
     if code and cls:
         return f"hs:{cls}:{code}"[:80]
-    return f"ip:{client_ip(request)}"[:80]
+    return f"ip:{caller_ip(request)}"[:80]
 
 
 MODELS_CACHE_TTL_SEC = 600.0
@@ -282,7 +280,7 @@ async def analyze(body: TutorIn, request: Request, session: AsyncSession = Depen
     refusal = guardrail(body.question)
     if refusal:
         return TutorOut(answer=refusal, source="guardrail")
-    await consume_all_quotas(session, requester_id(body, request), client_ip(request))
+    await consume_all_quotas(session, requester_id(body, request), caller_ip(request))
     history = [(t.role, t.text) for t in body.history]
     key = cache_key(body.plugin_id, body.question, body.context, "|".join(t for _, t in history))
     cached = await session.get(TutorCache, key)

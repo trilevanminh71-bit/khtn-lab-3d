@@ -272,11 +272,14 @@ async def analyze(body: TutorIn, request: Request, session: AsyncSession = Depen
         cached.hits += 1
         await session.commit()
         return TutorOut(answer=cached.answer, source="cache")
+    # Trả kết nối CSDL về bể TRƯỚC khi chờ Gemini (tới 22 giây) — nếu giữ, chục câu hỏi cùng lúc làm nghẽn cả việc nộp bài
+    await session.close()
     answer = await ask_gemini(body.question, body.context, history)
     if answer is None:
         hint = OFFLINE_HINTS.get(body.subject, OFFLINE_HINTS["physics"])
         reason = "ai_error" if gemini_configured() else "no_key"
         return TutorOut(answer=f"{hint}\n\n(Gợi ý offline từ máy chủ lớp)", source="offline", reason=reason)
-    session.add(TutorCache(key=key, answer=answer))
+    # Hai em hỏi cùng một câu cùng lúc → câu trả lời tới trước được giữ
+    await session.execute(upsert(TutorCache).values(key=key, answer=answer).on_conflict_do_nothing(index_elements=["key"]))
     await session.commit()
     return TutorOut(answer=answer, source="ai")

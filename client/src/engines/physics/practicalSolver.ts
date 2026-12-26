@@ -191,7 +191,8 @@ export const freeFall2Solver: LabSolver = {
       ...(skipped ? [{ label: 'Không tính vào ḡ', value: `${skipped} lần đo có cổng E thấp hơn đáy trụ thép`, note: 'Cổng E đặt thấp làm v₀ ≠ 0 nên công thức g = 2s/t² không còn đúng' }] : []),
       { label: 'ḡ', value: `${vi(gBar)} m/s²` },
       { label: 'Sai số tuyệt đối trung bình Δḡ', value: `${vi(dBar)} m/s²`, note: 'Δḡ = (Σ|gᵢ − ḡ|)/n' },
-      { label: 'Kết quả', value: `g = ${vi(gBar, 2)} ± ${vi(dBar, 2)} m/s²`, status: 'ok' },
+      { label: 'Kết quả', // Kết quả ghi 2 chữ số thập phân nên sai số nhỏ nhất ghi được là 0,01, không ghi "± 0"
+      value: `g = ${vi(gBar, 2)} ± ${vi(Math.max(0.01, dBar), 2)} m/s²`, status: 'ok' },
       { label: 'So với 9,8 m/s²', value: `lệch ${vi(dev, 2)}%`, status: dev <= 5 ? 'ok' : 'warn' },
       { label: 'Nguồn sai số', value: 'Đặt cổng E, đọc thước, ĐCNN đồng hồ, lực cản', note: 'Cổng E thấp hơn đáy trụ thép → v₀ ≠ 0 → t ngắn lại → g tính được LỚN hơn thực; nam châm nhả chậm (từ dư) → sai số hệ thống' }
     ];

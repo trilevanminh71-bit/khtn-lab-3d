@@ -24,6 +24,7 @@
  *    `ba` (Ba²⁺ còn lại khi Cl⁻ đã kết tủa). Ví dụ HCl + AgNO₃ → AgCl↓ + HNO₃: dung dịch vẫn có tính acid.
  *  - Na₂S₂O₃ 0,1 M + acid: S₂O₃²⁻ + 2H⁺ → S↓ + SO₂ + H₂O — CHẬM, dung dịch đục vàng dần (bài tốc độ phản ứng):
  *    nồng độ thiosulfate / acid lớn hơn hoặc nhiệt độ cao hơn → đục nhanh hơn (≈ gấp đôi mỗi 10 °C).
+ *  - Na₂S₂O₃ + iodine (0,1% ≈ 0,004 M I₂): 2S₂O₃²⁻ + I₂ → S₄O₆²⁻ + 2I⁻ — NHANH, mất màu vàng nâu / xanh tím; dư iodine thì còn màu.
  *  - Quy tắc an toàn: rót acid vào nước, KHÔNG rót nước vào acid; không đun dung dịch chứa cồn trên lửa trần.
  * Chế độ tự do chỉ để khám phá: không tạo số liệu đo, không ảnh hưởng bài nộp chính thức.
  */
@@ -91,7 +92,8 @@ export const MIX_REACTIONS: MixReaction[] = [
   { bit: 256, title: 'Nhận biết ion chloride bằng silver nitrate', equation: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃', observe: 'Kết tủa trắng AgCl; lọc thì kết tủa ở lại trên giấy lọc.' },
   { bit: 512, title: 'Copper(II) sulfate gặp base', equation: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', observe: 'Kết tủa xanh lam Cu(OH)₂ (chỉ xuất hiện khi acid đã bị trung hòa hết).' },
   { bit: 1024, title: 'Nhận biết ion sulfate bằng barium chloride', equation: 'BaCl₂ + H₂SO₄ → BaSO₄↓ + 2HCl  (BaCl₂ + CuSO₄ → BaSO₄↓ + CuCl₂)', observe: 'Kết tủa trắng BaSO₄, không tan trong acid.' },
-  { bit: 2048, title: 'Sodium thiosulfate trong môi trường acid (chậm)', equation: 'Na₂S₂O₃ + 2HCl → 2NaCl + S↓ + SO₂↑ + H₂O', observe: 'Dung dịch đục vàng dần do lưu huỳnh; đậm đặc hơn hoặc nóng hơn thì đục nhanh hơn.' }
+  { bit: 2048, title: 'Sodium thiosulfate trong môi trường acid (chậm)', equation: 'Na₂S₂O₃ + 2HCl → 2NaCl + S↓ + SO₂↑ + H₂O', observe: 'Dung dịch đục vàng dần do lưu huỳnh; đậm đặc hơn hoặc nóng hơn thì đục nhanh hơn.' },
+  { bit: 4096, title: 'Sodium thiosulfate khử iodine', equation: '2Na₂S₂O₃ + I₂ → Na₂S₄O₆ + 2NaI', observe: 'Màu của iodine (vàng nâu, hoặc xanh tím khi có hồ tinh bột) mất đi khi đủ thiosulfate.' }
 ];
 
 const KMNO4_M = 0.02;
@@ -99,6 +101,8 @@ const H2O2_M = 0.88;
 const ACID_M = 1;
 /** Cồn 96° ≈ 16,4 mol/L ethanol */
 const ETHANOL_M = 16.4;
+/** Dung dịch iodine 0,1% (1 g/L ÷ 254 g/mol ≈ 0,004 mol/L) */
+const IODINE_M = 0.004;
 /** Nồng độ NaOH, HCl, NaCl, AgNO₃ (mol/L) */
 const DILUTE_M = 0.1;
 /** mL khí O₂ (25 °C, 24,79 L/mol) ứng với 1 mol */
@@ -121,6 +125,9 @@ export function initMix(): SbState {
 export function waterMl(s: SbState): number {
   return Math.max(0, s.vol - MIX_SPECIES.reduce((n, sp) => n + amount(s, sp), 0));
 }
+
+/** Còn đủ iodine và tinh bột để thấy màu xanh tím */
+const hasStarchIodine = (s: SbState): boolean => amount(s, 'iodine') > 0.05 && amount(s, 'starch') > 0.5;
 
 /** Tổng số mol H⁺ của acid mạnh còn trong cốc (H₂SO₄ cho 2 H⁺, HCl, HNO₃ sinh ra khi tạo AgCl) */
 function acidMol(s: SbState): number {
@@ -227,7 +234,14 @@ export function reactNow(s: SbState): number {
     s.baso4 = (s.baso4 ?? 0) + b;
     fired |= 1024;
   }
-  if (amount(s, 'iodine') > 0.05 && amount(s, 'starch') > 0.5) fired |= 8;
+  // 2S₂O₃²⁻ + I₂ → S₄O₆²⁻ + 2I⁻ (nhanh hơn nhiều so với thiosulfate + acid)
+  const i2 = Math.min(amount(s, 'iodine') * IODINE_M, (amount(s, 'thio') * DILUTE_M) / 2); // mmol
+  if (i2 > 1e-6) {
+    setAmt(s, 'iodine', amount(s, 'iodine') - i2 / IODINE_M);
+    setAmt(s, 'thio', amount(s, 'thio') - (2 * i2) / DILUTE_M);
+    fired |= 4096;
+  }
+  if (hasStarchIodine(s)) fired |= 8;
   s.rx = (s.rx ?? 0) | fired;
   return fired;
 }
@@ -283,6 +297,10 @@ export const HCL_KMNO4_NOTE =
 /** KMnO₄ và HCl đang cùng có mặt trong cốc */
 export const hclWithKmno4 = (s: SbState): boolean => amount(s, 'kmno4') > 0.01 && amount(s, 'hcl') > 0.01;
 
+/** Lời mô tả khi thiosulfate vừa khử iodine */
+const thioIodineText = (s: SbState): string =>
+  amount(s, 'iodine') > 0.05 ? 'Màu iodine nhạt bớt: thiosulfate mới khử được một phần iodine.' : 'Màu của iodine biến mất: thiosulfate đã khử hết iodine.';
+
 export interface MixResult {
   state: SbState;
   ok: boolean;
@@ -309,12 +327,13 @@ export function addToBeaker(beaker: SbState, sp: MixSpecies, ml: number, capacit
   if (sp === 'h2so4' && acidRich && waterMl(s) < ml) parts.push('Nên rót acid vào nước đã có sẵn trong cốc.');
   if (fired & 1) parts.push('Màu tím biến mất, sủi bọt khí O₂ — KMnO₄ đã oxi hóa H₂O₂ trong môi trường acid.');
   if (fired & 2) parts.push('Xuất hiện kết tủa nâu đen MnO₂ và bọt khí — thiếu acid nên Mn chỉ bị khử tới MnO₂.');
-  if (fired & 8 && (beaker.rx & 8) === 0) parts.push('Dung dịch chuyển xanh tím: tinh bột gặp iodine.');
+  if (fired & 8 && !hasStarchIodine(beaker)) parts.push('Dung dịch chuyển xanh tím: tinh bột gặp iodine.');
   if (fired & 64) parts.push(`Trung hòa acid – base: dung dịch ấm lên nhẹ, pH ≈ ${mixPh(s).toFixed(1).replace('.', ',')}.`);
   if (fired & 128) parts.push('Phenolphthalein chuyển HỒNG: dung dịch có tính base (dư NaOH).');
   if (fired & 256) parts.push('Xuất hiện kết tủa TRẮNG AgCl: có ion chloride trong cốc.');
   if (fired & 512) parts.push('Xuất hiện kết tủa XANH LAM Cu(OH)₂.');
   if (fired & 1024) parts.push('Xuất hiện kết tủa TRẮNG BaSO₄: có ion sulfate trong cốc.');
+  if (fired & 4096) parts.push(thioIodineText(s));
   if (['thio', 'hcl', 'h2so4'].includes(sp) && amount(s, 'thio') > 0.05 && mixPh(s) < 7)
     parts.push('Thiosulfate gặp acid: dung dịch sẽ đục vàng dần do lưu huỳnh — bật chạy thời gian và bấm giờ.');
   if (hclNote) parts.push(HCL_KMNO4_NOTE);
@@ -389,12 +408,13 @@ export function pourBetween(
   if (overflow > 0) parts.push(`Tràn ${Math.round(overflow)} mL ra bàn!`);
   if (fired & 1) parts.push('Màu tím mất, sủi bọt O₂.');
   if (fired & 2) parts.push('Có kết tủa nâu đen MnO₂ và bọt khí.');
-  if (fired & 8 && (b.rx & 8) === 0) parts.push('Xuất hiện màu xanh tím (tinh bột + iodine).');
+  if (fired & 8 && !hasStarchIodine(b)) parts.push('Xuất hiện màu xanh tím (tinh bột + iodine).');
   if (fired & 64) parts.push(`Trung hòa acid – base, pH ≈ ${mixPh(t).toFixed(1).replace('.', ',')}.`);
   if (fired & 128) parts.push('Phenolphthalein hóa hồng.');
   if (fired & 256) parts.push('Có kết tủa trắng AgCl.');
   if (fired & 512) parts.push('Có kết tủa xanh lam Cu(OH)₂.');
   if (fired & 1024) parts.push('Có kết tủa trắng BaSO₄.');
+  if (fired & 4096) parts.push(thioIodineText(t));
   if (hclNote) parts.push(HCL_KMNO4_NOTE);
   return { a: left, b: t, ok: true, message: parts.join(' '), overflow, residue };
 }
@@ -422,7 +442,7 @@ export function mixLook(s: SbState): MixLook {
   const words: string[] = [];
   const purple = Math.min(1, (amount(s, 'kmno4') / vol) * 12);
   const iod = Math.min(1, (amount(s, 'iodine') / vol) * 25);
-  const complex = amount(s, 'iodine') > 0.05 && amount(s, 'starch') > 0.5 ? Math.max(0, Math.min(1, (75 - s.T) / 10)) : 0;
+  const complex = hasStarchIodine(s) ? Math.max(0, Math.min(1, (75 - s.T) / 10)) : 0;
   const turbid = Math.min(1, ((s.mno2 ?? 0) / vol) * 400);
   const white = Math.min(1, ((s.agcl ?? 0) / vol) * 300);
   const blue = Math.min(1, (amount(s, 'cuso4') / vol) * 4);

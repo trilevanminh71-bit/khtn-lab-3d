@@ -4,7 +4,7 @@
  * iodine 0,1% ≈ 0,004 M; khí ở 25 °C, 1 bar: 24,79 L/mol.
  */
 import { describe, expect, it } from 'vitest';
-import { addToBeaker, amount, initMix, mixPh, pourBetween, reactOverTime, type MixSpecies } from '../sandboxMixing';
+import { addToBeaker, amount, initMix, MIX_REACTIONS, mixLook, mixPh, pourBetween, reactOverTime, type MixSpecies } from '../sandboxMixing';
 import { createWorld, readoutsFor, sandboxAlerts, type SbState } from '../sandboxSim';
 
 const PPE = { goggles: true, gloves: true, labelCheck: true };
@@ -122,5 +122,26 @@ describe('C2 – HCl cấp H⁺ cho KMnO₄', () => {
     expect(sandboxAlerts(w, items, PPE).some((a) => a.level === 'warn' && a.text.includes('Cl₂'))).toBe(true);
     const r = pourBetween(mix(0, ['kmno4', 10]).s, mix(50, ['hcl', 10]).s, 10, 250);
     expect(r.message).toContain('Cl₂');
+  });
+});
+
+describe('C8 – thiosulfate khử iodine', () => {
+  it('hồ tinh bột + 2 mL iodine + 20 mL Na₂S₂O₃ → mất màu xanh tím', () => {
+    const { s, msg } = mix(50, ['starch', 10], ['iodine', 2], ['thio', 20]);
+    expect(amount(s, 'iodine')).toBe(0);
+    // 0,008 mmol I₂ cần 0,016 mmol S₂O₃²⁻ = 0,16 mL
+    expect(amount(s, 'thio')).toBeCloseTo(19.84, 6);
+    expect(mixLook(s).text).toBe('trong suốt, không màu');
+    expect(msg).toContain('iodine biến mất');
+    expect(MIX_REACTIONS.filter((r) => s.rx & r.bit).some((r) => r.equation.includes('Na₂S₄O₆'))).toBe(true);
+  });
+  it('thiếu thiosulfate: iodine giảm đúng tỉ lệ 2 : 1 và vẫn xanh tím; thêm iodine dư thì xanh trở lại', () => {
+    const { s } = mix(50, ['starch', 10], ['iodine', 50], ['thio', 1]);
+    expect(amount(s, 'thio')).toBe(0);
+    expect(amount(s, 'iodine')).toBeCloseTo(50 - 0.05 / 0.004, 6);
+    expect(mixLook(s).text).toContain('xanh tím');
+    const back = mix(50, ['starch', 10], ['iodine', 2], ['thio', 1], ['iodine', 50]);
+    expect(mixLook(back.s).text).toContain('xanh tím');
+    expect(back.msg).toContain('chuyển xanh tím');
   });
 });

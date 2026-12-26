@@ -104,6 +104,10 @@ export class AutoQuality {
       // Máy rảnh trở lại → bỏ chế độ khẩn cấp trước, vẫn ở mức Thấp
       if (this.high >= HIGH_SAMPLES && s.emergency) return this.act('recover');
       if (this.high >= HIGH_SAMPLES && this.canPromote(s)) return this.act('up');
+    } else {
+      // FPS vừa phải cắt đứt cả hai chuỗi: chỉ các giây LIỀN nhau mới nói lên sức máy
+      this.low = 0;
+      this.high = 0;
     }
     return null;
   }

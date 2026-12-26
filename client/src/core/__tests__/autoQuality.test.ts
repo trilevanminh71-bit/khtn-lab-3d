@@ -70,3 +70,26 @@ describe('F3 — chỉ lên Cao khi chạy mượt ổn định, hạ một lầ
     expect(run(q, 60, 12, st()).action).toBe('up');
   });
 });
+
+describe('Chỉ tính các mẫu LIỀN nhau', () => {
+  it('hai lần giật lẻ cách nhau bởi FPS vừa phải → không hạ, không khóa mức Cao', () => {
+    const session = { highRetired: false };
+    const q = new AutoQuality(session);
+    const s = st({ level: 2 });
+    run(q, 45, SETTLE_S + 1, s);
+    for (let i = 0; i < 6; i++) {
+      expect(run(q, 25, 1.04, s).action).toBeNull();
+      expect(run(q, 45, 5, s).action).toBeNull();
+    }
+    expect(session.highRetired).toBe(false);
+  });
+
+  it('các giây mượt lẻ xen giữa FPS vừa phải → không tăng mức', () => {
+    const q = fresh();
+    run(q, 45, SETTLE_S + 1, st());
+    for (let i = 0; i < 12; i++) {
+      expect(run(q, 60, 1.02, st()).action).toBeNull();
+      expect(run(q, 45, 3, st()).action).toBeNull();
+    }
+  });
+});

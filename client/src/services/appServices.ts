@@ -57,7 +57,8 @@ export function fmtVi(x: number, digits = 3): string {
  * Chuỗi không phải số → NaN.
  */
 export function parseViNumber(s: string): number {
-  let t = s.trim().replace(/\s/g, '');
+  // Dấu trừ kiểu in ấn "−" / "–" (chép từ đề, bàn phím điện thoại) là dấu âm
+  let t = s.trim().replace(/\s/g, '').replace(/^[−–]/, '-');
   if (!t) return Number.NaN;
   const lastDot = t.lastIndexOf('.');
   const lastComma = t.lastIndexOf(',');

@@ -162,6 +162,9 @@ const FALL_KEYS = ['liquid', 'material', 'shape', 'd', 'x1', 's'] as const;
 const sameFall = (a: Record<string, number>, b: Record<string, number>): boolean => FALL_KEYS.every((k) => a[k] === b[k]);
 const isFall = (t: TrialRecord): boolean => Math.round(t.params.mode ?? 0) === 0;
 
+/** Thông số của lần RƠI cuối trong các lần đo (lần cân lực kế sau cùng không đổi cấu hình); chưa rơi lần nào → thông số đang xét */
+const fallParams = (trials: TrialRecord[] | undefined, fallback: Record<string, number>): Record<string, number> => trials?.filter(isFall).pop()?.params ?? fallback;
+
 /** Tốc độ (m/s) tại độ sâu x (m) — dùng cho nhận xét "đã chuyển động đều chưa" */
 function speedNear(f: FallSetup, depth: number): number {
   const [t1, t2] = crossingTimes(f, [Math.max(0, depth - 0.005), depth + 0.005]);
@@ -220,12 +223,13 @@ export const fluidDragLiftSolver: LabSolver = {
     return { ...fallVisual(ctx), progress: 0, animMs: 0, readout: '0.00' };
   },
   /** Đáp án: tốc độ giới hạn (cm/s) của cấu hình rơi đang xét (có thông số ẩn kEta, kCd) */
-  trueResult(ctx) {
-    return terminalSpeed(fallSetup(ctx.params, ctx.hidden)) * 100;
+  trueResult(ctx, trials) {
+    return terminalSpeed(fallSetup(fallParams(trials, ctx.params), ctx.hidden)) * 100;
   },
   /** Trung bình v = 2s/(t_AB + t_BC) của các lần RƠI cùng cấu hình với lần đo cuối (bỏ qua lần đo lực kế) */
   estimateFromTrials(trials, ctx) {
-    const list = trials.filter((t) => isFall(t) && sameFall(t.params, ctx.params));
+    const cfg = fallParams(trials, ctx.params);
+    const list = trials.filter((t) => isFall(t) && sameFall(t.params, cfg));
     return list.length ? mean(list.map(fallSpeedOf)) : Number.NaN;
   },
   incidents() {

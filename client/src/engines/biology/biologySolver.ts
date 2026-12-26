@@ -177,6 +177,21 @@ export function estimateOptimum(points: Array<{ T: number; t: number }>): number
   return Math.min(c.T, Math.max(a.T, v));
 }
 
+/**
+ * Dãy số liệu dùng để tìm nhiệt độ tối ưu: các lần đo ở pH được khảo sát ở NHIỀU nhiệt độ nhất (bằng nhau → pH đo sau).
+ * Lần đo ở pH khác (khảo sát ảnh hưởng của pH) không được trộn vào, vì thời gian dài hơn do pH sẽ làm lệch đỉnh.
+ */
+function temperatureSeries(trials: TrialRecord[]): TrialRecord[] {
+  let best: TrialRecord[] = [];
+  let bestCount = 0;
+  for (const pH of new Set(trials.map((t) => t.params.pH))) {
+    const series = trials.filter((t) => t.params.pH === pH);
+    const count = new Set(series.map((t) => t.params.T)).size;
+    if (count >= bestCount) [best, bestCount] = [series, count];
+  }
+  return best;
+}
+
 export const amylaseSolver: LabSolver = {
   id: 'enzyme-amylase',
   description: 'A(T,pH) dạng chuông; t = t₀/A; nhiệt độ tối ưu = đỉnh đường cong ln(1/t) theo T.',
@@ -196,7 +211,7 @@ export const amylaseSolver: LabSolver = {
     return h(ctx, 'tOpt', 37);
   },
   estimateFromTrials(trials) {
-    return estimateOptimum(trials.map((tr) => ({ T: tr.params.T, t: tr.values.t })));
+    return estimateOptimum(temperatureSeries(trials).map((tr) => ({ T: tr.params.T, t: tr.values.t })));
   },
   incidents(ctx) {
     return p(ctx, 'T', 37) > 80 ? ['hot-water'] : [];

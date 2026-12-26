@@ -5,7 +5,7 @@ api/submissions.py — Thu bài & phân tích:
 - GET  /api/submissions/{uid}/events     : nhật kí thao tác của một bài nộp (cần ADMIN_TOKEN nếu đã đặt)
 - GET  /api/analytics/class/{class_code} : thống kê lớp (điểm TB, hệ số Hake g TB, ngộ nhận) + danh sách bài
 - GET  /api/backup                       : tải toàn bộ bài nộp (cần ADMIN_TOKEN nếu đã đặt)
-- POST /api/backup                       : khôi phục / gửi sao lưu từ trình duyệt giáo viên
+- POST /api/backup                       : khôi phục / gửi sao lưu từ trình duyệt giáo viên (cần ADMIN_TOKEN nếu đã đặt)
 """
 from __future__ import annotations
 
@@ -190,7 +190,10 @@ async def export_backup(session: AsyncSession = Depends(get_session), x_admin_to
 
 
 @router.post("/backup", response_model=BackupStored)
-async def import_backup(body: BackupIn, session: AsyncSession = Depends(get_session)) -> BackupStored:
+async def import_backup(
+    body: BackupIn, session: AsyncSession = Depends(get_session), x_admin_token: str | None = Header(default=None)
+) -> BackupStored:
+    require_admin(x_admin_token)
     inserted, _, _, _ = await store_batch(session, body.submissions, "backup")
     return BackupStored(stored=inserted)
 

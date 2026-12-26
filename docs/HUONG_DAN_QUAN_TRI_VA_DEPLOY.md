@@ -21,7 +21,7 @@ Học sinh cùng Wi-Fi mở `http://<IP máy GV>:5175` (xem IP: `ipconfig` trên
 | `GEMINI_MODEL` | Mặc định `gemini-2.5-flash` |
 | `ALLOWED_ORIGINS` | Tên miền frontend thêm, phân cách dấu phẩy (đã tự cho phép localhost:5175, IP LAN nội bộ, mọi `*.vercel.app`). Tên cũ `CORS_ORIGINS` vẫn được đọc. |
 | `PORT` | Cổng lắng nghe. Render tự cấp — không cần đặt; chạy máy riêng mặc định 8001 |
-| `ADMIN_TOKEN` | Bảo vệ `GET /api/backup` và `POST /api/plugins` (header `X-Admin-Token`) |
+| `ADMIN_TOKEN` | Bảo vệ `GET`/`POST /api/backup` và `POST /api/plugins` (header `X-Admin-Token`). Trên Render mà chưa đặt thì các thao tác này bị từ chối |
 
 ## 3. API
 | Phương thức | Đường dẫn | Chức năng |

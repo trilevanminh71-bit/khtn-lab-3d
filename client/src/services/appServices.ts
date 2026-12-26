@@ -3,6 +3,8 @@
  *  - reloadPlugins: nạp lại danh mục bài sau khi CMS / Wizard / Remote lưu bài.
  *  - currentApiUrl: URL backend hiện hành (Cài đặt hoặc tự dò máy chủ LAN).
  *  - apiFetch: fetch có thời gian chờ, trả JSON.
+ *  - readAdminToken / saveAdminToken: mã quản trị máy chủ (chỉ giữ trong phiên của tab).
+ *  - pushBackupToServer: gửi sao lưu bài nộp lên máy chủ (kèm mã quản trị nếu có).
  */
 import { useLabStore } from '../store/useLabStore';
 import { listCustomPlugins } from '../offline/db';
@@ -40,6 +42,30 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}, timeoutM
   } finally {
     clearTimeout(timer);
   }
+}
+
+const ADMIN_TOKEN_KEY = 'khtn-admin-token';
+
+export function readAdminToken(): string {
+  try {
+    return sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveAdminToken(token: string): void {
+  try {
+    sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+  } catch {
+    /* trình duyệt chặn bộ nhớ phiên → vẫn dùng mã cho lần này */
+  }
+}
+
+/** Gửi sao lưu (POST /api/backup). Lỗi chứa "401" nghĩa là máy chủ cần mã quản trị. */
+export function pushBackupToServer(submissions: unknown[], token: string): Promise<{ stored: number }> {
+  const headers: Record<string, string> = token ? { 'X-Admin-Token': token } : {};
+  return apiFetch<{ stored: number }>('/api/backup', { method: 'POST', headers, body: JSON.stringify({ submissions }) }, 15000);
 }
 
 /** Định dạng số kiểu Việt Nam (dấu phẩy thập phân) */

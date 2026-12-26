@@ -27,6 +27,21 @@ export const needsAttention = (r: SubmissionRecord): boolean => r.score < PASS_S
 /** Bài mẫu trình diễn (kể cả bản từng bị gửi nhầm lên máy chủ rồi tải về lại) hoặc bài xem thử lớp DEMO — không phải bài của học sinh */
 export const isSampleRecord = (r: SubmissionRecord): boolean => r.source === 'seed' || r.uid.startsWith('seed-') || r.classCode === 'DEMO';
 
+const minuteOf = (r: SubmissionRecord): number => Math.floor(r.createdAt / 60000);
+/** Bản rút gọn quét từ mã QR: uid kết thúc bằng phút nộp (bài đầy đủ kết thúc bằng mili-giây lúc bắt đầu làm) */
+const isQrCopy = (r: SubmissionRecord): boolean => r.source === 'qr' || r.uid.endsWith(`-${minuteOf(r)}`);
+const attemptKey = (r: SubmissionRecord): string => [r.classCode, r.studentCode, r.pluginId, minuteOf(r)].join('|');
+
+/**
+ * Một lần làm bài có thể tới máy giáo viên hai lần: quét QR (rút gọn) và đồng bộ LAN (đầy đủ), với uid khác nhau.
+ * Cùng lớp + học sinh + bài + phút nộp → bỏ bản QR. Hai bản đầy đủ thì giữ cả hai (hai lần làm thật).
+ * Khách (KHACH) dùng chung một mã nên không gộp. Giữ nguyên thứ tự.
+ */
+export function dropQrCopies(rows: SubmissionRecord[]): SubmissionRecord[] {
+  const full = new Set(rows.filter((r) => !isQrCopy(r)).map(attemptKey));
+  return rows.filter((r) => r.studentCode === 'KHACH' || !isQrCopy(r) || !full.has(attemptKey(r)));
+}
+
 export function summarize(rows: SubmissionRecord[]): Summary {
   const total = rows.length;
   return {

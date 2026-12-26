@@ -16,7 +16,7 @@ import { apiFetch, currentApiUrl, fmtVi } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
-import { gainMeasurable, isFlagged, isSampleRecord } from '../utils/teacherStats';
+import { dropQrCopies, gainMeasurable, isFlagged, isSampleRecord } from '../utils/teacherStats';
 import { IntegrityPanel, type RejectedRow } from './IntegrityPanel';
 import { ClassCards } from './ClassCards';
 import { MyPinForm, TeacherAccounts } from './TeacherAccounts';
@@ -72,7 +72,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
 
   const refresh = async (): Promise<void> => {
     try {
-      setRows(await db.submissions.orderBy('createdAt').reverse().toArray());
+      setRows(dropQrCopies(await db.submissions.orderBy('createdAt').reverse().toArray()));
     } catch {
       setMsg('Không đọc được IndexedDB (trình duyệt đang chặn bộ nhớ).');
     }

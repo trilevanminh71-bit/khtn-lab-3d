@@ -120,7 +120,7 @@ export const redoxBalancePlugin: LabPluginDef = {
   ],
   postQuiz: [
     quiz('p1', 'Trong phản ứng MnO₂ + 4HCl → MnCl₂ + Cl₂ + 2H₂O, chất khử là:', ['MnO₂', 'HCl', 'MnCl₂', 'H₂O'], 1, 'Cl từ −1 lên 0.', 'chem-redox-oxygen-only'),
-    quiz('p2', 'Tổng hệ số của 4NH₃ + 5O₂ → 4NO + 6H₂O là:', ['10', '9', '19', '15'], 2, '4 + 5 + 4 + 6 = 19.'),
+    quiz('p2', 'Cân bằng phản ứng NH₃ + O₂ → NO + H₂O với hệ số nguyên, tối giản. Tổng các hệ số là:', ['10', '9', '19', '15'], 2, '4NH₃ + 5O₂ → 4NO + 6H₂O: 4 + 5 + 4 + 6 = 19.'),
     quiz('p3', 'Số oxi hóa của S trong H₂SO₄ là:', ['+4', '0', '−2', '+6'], 3, '2·1 + x + 4·(−2) = 0.', 'chem-ox-number-charge')
   ],
   meniscusSkill: false,

@@ -116,12 +116,8 @@ export async function applyAssetOverrides(handle: SceneHandle, plugin: LabPlugin
       handle.root.add(model);
       cleanups.push(() => {
         handle.root.remove(model);
-        model.traverse((o) => {
-          const m = o as THREE.Mesh;
-          m.geometry?.dispose();
-          const mm = m.material as THREE.Material | THREE.Material[] | undefined;
-          (Array.isArray(mm) ? mm : mm ? [mm] : []).forEach((x) => x.dispose());
-        });
+        // Giải phóng cả kết cấu của mô hình (vật liệu tự dispose không giải phóng texture)
+        disposeObject(model);
       });
     }
   } catch {

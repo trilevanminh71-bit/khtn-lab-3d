@@ -27,7 +27,7 @@ import { generateHiddenParams, mulberry32, sessionSeed } from '../utils/randomiz
 import { APP_CONFIG } from '../config/appConfig';
 import { logAction } from '../utils/bugSnapshot';
 import { useIsLight } from '../utils/theme';
-import { qualityCeiling } from './deviceTier';
+import { qualityCeiling, qualityFloor } from './deviceTier';
 import { MotionProbe, noteSceneMotion } from './sceneMotion';
 import type { LabPluginDef } from '../types/lab';
 import { Box3, Vector3, type Object3D } from 'three';
@@ -179,27 +179,22 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
         isCovered: () => backdrops.length > 0 || useLabStore.getState().modal === 'teacher',
         onPerf: (p) => useLabStore.getState().setPerf(p),
         onQualityChange: (q) => {
-          const s = useLabStore.getState();
-          // Chế độ Chân thực: tự hạ FPS chỉ được lùi tới mức 1 (vẫn chân thực, bỏ hậu kì) — không tự rơi về Nhẹ;
-          // thay vào đó hỏi người dùng một lần mỗi phiên
-          if (s.settings.graphicsQuality === 'high' && q < 1) {
-            engineRef.current?.setQuality(1);
-            s.setQualityLevel(1);
-            if (!slowAsked) {
-              slowAsked = true;
-              s.toast('warning', 'Máy đang chậm – chuyển sang Nhẹ?', { label: 'Chuyển sang Nhẹ', run: () => useLabStore.getState().updateSettings({ graphicsQuality: 'low' }) });
-            }
-            return;
-          }
-          s.setQualityLevel(q);
+          useLabStore.getState().setQualityLevel(q);
           logAction('auto-quality', String(q));
+        },
+        // Chế độ Chân thực chỉ tự lùi tới mức 1 (vẫn chân thực, bỏ hậu kì — qualityFloor), không tự rơi về Nhẹ;
+        // thay vào đó hỏi người dùng một lần mỗi phiên
+        onTooSlow: () => {
+          if (slowAsked) return;
+          slowAsked = true;
+          useLabStore.getState().toast('warning', 'Máy đang chậm – chuyển sang Nhẹ?', { label: 'Chuyển sang Nhẹ', run: () => useLabStore.getState().updateSettings({ graphicsQuality: 'low' }) });
         },
         onContextLost: () => {
           logAction('webgl-context-lost');
           onContextLost();
         }
       },
-      { quality: qualityCeiling(st.settings.graphicsQuality, st.settings.lowEndGraphics), startQuality: st.qualityLevel, autoAdaptive: st.settings.autoAdaptiveFps, minFps: APP_CONFIG.minFps, highContrast: st.settings.highContrast, light: document.documentElement.classList.contains('theme-light'), showTrail: st.settings.showTrail }
+      { quality: qualityCeiling(st.settings.graphicsQuality, st.settings.lowEndGraphics), floor: qualityFloor(st.settings.graphicsQuality), startQuality: st.qualityLevel, autoAdaptive: st.settings.autoAdaptiveFps, minFps: APP_CONFIG.minFps, highContrast: st.settings.highContrast, light: document.documentElement.classList.contains('theme-light'), showTrail: st.settings.showTrail }
     );
     engineRef.current = engine;
     // Chế độ phát triển: cho phép kiểm tra engine từ DevTools
@@ -367,7 +362,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
 
   // Đổi "Chất lượng 3D" trong Cài đặt → đổi trần để Auto-FPS không tăng quá mức người dùng chọn (hoặc mức tự dò)
   useEffect(() => {
-    engineRef.current?.setOptions({ quality: qualityCeiling(settings.graphicsQuality, settings.lowEndGraphics) });
+    engineRef.current?.setOptions({ quality: qualityCeiling(settings.graphicsQuality, settings.lowEndGraphics), floor: qualityFloor(settings.graphicsQuality) });
   }, [settings.graphicsQuality, settings.lowEndGraphics]);
 
   useEffect(() => {

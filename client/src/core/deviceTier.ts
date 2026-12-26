@@ -78,6 +78,11 @@ export function qualityCeiling(setting: QualitySetting | undefined, lowEndGraphi
   return TIER_LEVEL[s === 'auto' ? detectQualityTier(probe) : s];
 }
 
+/** Mức thấp nhất mà Auto-FPS được tự hạ tới: chọn tay "Chân thực" thì không tự rơi về Nhẹ */
+export function qualityFloor(setting: QualitySetting | undefined): number {
+  return setting === 'high' ? TIER_LEVEL.medium : TIER_LEVEL.low;
+}
+
 /**
  * Mức BẮT ĐẦU (0 | 1 | 2) cho lựa chọn trong Cài đặt. Tự động → không quá Trung bình: RAM và CPU không cho biết card đồ họa
  * mạnh hay yếu, nên chỉ lên Cao sau khi đo thấy chạy mượt ổn định (core/autoQuality.ts). Chọn tay → đúng mức đã chọn.

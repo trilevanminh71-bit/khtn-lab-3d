@@ -43,6 +43,8 @@ export interface EngineCallbacks {
   onPerf(stats: PerfStats): void;
   onQualityChange(level: number): void;
   onContextLost(): void;
+  /** Đã ở mức sàn mà FPS vẫn thấp */
+  onTooSlow?(): void;
   /** Cảnh 3D đang bị hộp thoại / màn hình khác che hết → không vẽ, chỉ chạy mô phỏng */
   isCovered?(): boolean;
 }
@@ -53,6 +55,8 @@ export interface EngineOptions {
   /** Mức lúc khởi tạo (mặc định = quality), ví dụ 0 sau khi mất ngữ cảnh WebGL */
   startQuality?: number;
   autoAdaptive: boolean;
+  /** Mức thấp nhất mà Auto-FPS được tự hạ tới (mặc định 0) */
+  floor?: number;
   minFps: number;
   highContrast: boolean;
   /** Giao diện sáng: nền cảnh 3D màu nhạt */
@@ -919,7 +923,7 @@ export class ThreeEngineCore {
   };
 
   private qualityState(): QualityState {
-    return { level: this.quality, ceiling: this.opts.quality, minFps: this.opts.minFps, emergency: this.emergency };
+    return { level: this.quality, ceiling: this.opts.quality, floor: this.opts.floor, minFps: this.opts.minFps, emergency: this.emergency };
   }
 
   /** Thực hiện quyết định của bộ tự thích ứng chất lượng */
@@ -927,7 +931,8 @@ export class ThreeEngineCore {
     if (action === 'up' || action === 'down') {
       this.setQuality(this.quality + (action === 'up' ? 1 : -1));
       this.cb.onQualityChange(this.quality);
-    } else if (action === 'recover') this.setQuality(0);
+    } else if (action === 'slow') this.cb.onTooSlow?.();
+    else if (action === 'recover') this.setQuality(0);
     else {
       // Đã ở mức Thấp mà vẫn giật: vẽ ở độ phân giải thấp hơn nữa (máy rất yếu / màn hình rất lớn)
       this.emergency = true;

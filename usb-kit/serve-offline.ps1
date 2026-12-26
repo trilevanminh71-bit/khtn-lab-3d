@@ -11,20 +11,47 @@ $mime = @{
   '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.ico' = 'image/x-icon'; '.glb' = 'model/gltf-binary';
   '.wasm' = 'application/wasm'; '.md' = 'text/plain; charset=utf-8'; '.txt' = 'text/plain; charset=utf-8'
 }
-$listener = $null
-# Thử lần lượt các cổng 8080–8099 nếu cổng đang bận
-for ($p = $Port; $p -lt $Port + 20; $p++) {
+
+# Bai lam nam trong bo nho trinh duyet theo tung cong -> khong tu y doi cong.
+# 'app' = ung dung nay dang chay o cong do, 'busy' = chuong trinh khac dang giu, 'free' = trong
+function Get-PortState([int]$p) {
+  $used = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | Where-Object { $_.Port -eq $p }
+  if (-not $used) { return 'free' }
   try {
-    $candidate = New-Object System.Net.HttpListener
-    $candidate.Prefixes.Add("http://localhost:$p/")
-    $candidate.Start()
-    $listener = $candidate
-    $Port = $p
-    break
+    $res = Invoke-WebRequest -UseBasicParsing -Uri "http://localhost:$p/" -TimeoutSec 5
+    if ($res.Content -like '*KHTN-Lab 3D*') { return 'app' }
   } catch { }
+  return 'busy'
 }
-if ($null -eq $listener) { Write-Host 'Khong mo duoc cong mang nao (8080-8099).'; exit 1 }
-$url = "http://localhost:$Port/"
+function Confirm-OtherPort([int]$p) {
+  Write-Host ''
+  Write-Host "*** CANH BAO: cong $p dang bi mot chuong trinh khac su dung. ***" -ForegroundColor Yellow
+  Write-Host "Bai lam luu trong trinh duyet gan voi dia chi http://localhost:$p/."
+  Write-Host 'Neu chay o cong khac, cac bai da luu truoc day se KHONG hien ra (khong mat, chi nam o dia chi cu).'
+  Write-Host "Nen: tat chuong trinh dang dung cong $p roi chay lai."
+  return (Read-Host 'Go C roi Enter de van chay o cong khac, hoac chi Enter de thoat') -eq 'C'
+}
+$listener = $null
+for ($p = $Port; $p -lt $Port + 20; $p++) {
+  $state = Get-PortState $p
+  if ($state -eq 'app') {
+    Write-Host "KHTN-Lab 3D da chay san tai http://localhost:$p/  - mo lai trinh duyet."
+    if (-not $NoBrowser) { Start-Process "http://localhost:$p/" }
+    exit 0
+  }
+  if ($state -eq 'free') {
+    try {
+      $candidate = New-Object System.Net.HttpListener
+      $candidate.Prefixes.Add("http://localhost:$p/")
+      $candidate.Start()
+      $listener = $candidate
+      break
+    } catch { }
+  }
+  if ($p -eq $Port -and -not (Confirm-OtherPort $p)) { exit 0 }
+}
+if ($null -eq $listener) { Write-Host "Khong mo duoc cong mang nao ($Port-$($Port + 19))."; exit 1 }
+$url = "http://localhost:$p/"
 Write-Host "KHTN-Lab 3D dang chay offline tai $url  (dong cua so nay de tat)"
 if (-not $NoBrowser) { Start-Process $url }
 $rootFull = [IO.Path]::GetFullPath($root)

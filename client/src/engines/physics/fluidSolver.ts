@@ -161,6 +161,8 @@ export function archimedesForce(liquid: number, volCm3: number): number {
 const FALL_KEYS = ['liquid', 'material', 'shape', 'd', 'x1', 's'] as const;
 const sameFall = (a: Record<string, number>, b: Record<string, number>): boolean => FALL_KEYS.every((k) => a[k] === b[k]);
 const isFall = (t: TrialRecord): boolean => Math.round(t.params.mode ?? 0) === 0;
+/** Thông số của lần RƠI cuối — đáp án và ước lượng cùng dùng, để lần cân lực kế làm sau không đổi cấu hình đang xét */
+const lastFallParams = (trials: TrialRecord[]): Record<string, number> | undefined => trials.filter(isFall).pop()?.params;
 
 /** Tốc độ (m/s) tại độ sâu x (m) — dùng cho nhận xét "đã chuyển động đều chưa" */
 function speedNear(f: FallSetup, depth: number): number {
@@ -219,13 +221,14 @@ export const fluidDragLiftSolver: LabSolver = {
     // Xem trước chỉ dựng dụng cụ — không đưa tốc độ giới hạn (phụ thuộc thông số ẩn) vào trạng thái cảnh
     return { ...fallVisual(ctx), progress: 0, animMs: 0, readout: '0.00' };
   },
-  /** Đáp án: tốc độ giới hạn (cm/s) của cấu hình rơi đang xét (có thông số ẩn kEta, kCd) */
-  trueResult(ctx) {
-    return terminalSpeed(fallSetup(ctx.params, ctx.hidden)) * 100;
+  /** Đáp án: tốc độ giới hạn (cm/s) của cấu hình rơi cuối (có thông số ẩn kEta, kCd); chưa có lần rơi → thông số đang chọn */
+  trueResult(ctx, trials = []) {
+    return terminalSpeed(fallSetup(lastFallParams(trials) ?? ctx.params, ctx.hidden)) * 100;
   },
-  /** Trung bình v = 2s/(t_AB + t_BC) của các lần RƠI cùng cấu hình với lần đo cuối (bỏ qua lần đo lực kế) */
-  estimateFromTrials(trials, ctx) {
-    const list = trials.filter((t) => isFall(t) && sameFall(t.params, ctx.params));
+  /** Trung bình v = 2s/(t_AB + t_BC) của các lần RƠI cùng cấu hình với lần rơi cuối (bỏ qua lần đo lực kế); chưa có lần rơi → NaN */
+  estimateFromTrials(trials) {
+    const last = lastFallParams(trials);
+    const list = last ? trials.filter((t) => isFall(t) && sameFall(t.params, last)) : [];
     return list.length ? mean(list.map(fallSpeedOf)) : Number.NaN;
   },
   incidents() {
@@ -275,6 +278,7 @@ export const fluidDragLiftSolver: LabSolver = {
     }
     const weighs = trials.filter((t) => !isFall(t));
     if (weighs.length) {
+      if (!falls.length) out.push({ label: 'Tốc độ giới hạn', value: 'Chưa có lần đo rơi', status: 'warn', note: 'Số chỉ lực kế chỉ cho biết lực nâng. Chọn phép đo "Vật rơi trong ống" và thả vật ít nhất 3 lần để tính v.' });
       const ds = weighs.map((t) => {
         const FA = archimedesForce(t.params.liquid, t.params.vol);
         return FA > 0 ? (Math.abs(t.values.P - t.values.Pp - FA) / FA) * 100 : Number.NaN;

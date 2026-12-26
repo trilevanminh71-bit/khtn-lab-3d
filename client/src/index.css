@@ -250,24 +250,77 @@ html.theme-light .bg-emerald-950\/20 { background-color: #ecfdf5 !important; }
 html.theme-light .modal-card { background-color: #ffffff !important; }
 .high-contrast .modal-card { background-color: #000 !important; }
 
-/* Phiếu báo cáo A4 khi in */
+/*
+ * In bằng Ctrl+P khi đang mở phiếu báo cáo A4 (#print-report): bỏ hẳn phần còn lại của trang và gỡ khung cuộn / vị trí cố định
+ * của các khối bao quanh phiếu, để phiếu chảy qua đủ số trang (kể cả bảng điểm và mã QR). Nút "In / Lưu PDF" dùng utils/printSheet.ts.
+ */
+@page {
+  size: A4;
+  margin: 12mm;
+}
 @media print {
-  body * {
-    visibility: hidden;
+  .no-print {
+    display: none !important;
   }
-  #print-report,
-  #print-report * {
-    visibility: visible;
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body:has(#print-report) *:not(:has(#print-report)):not(#print-report):not(#print-report *) {
+    display: none !important;
+  }
+  body:has(#print-report),
+  body *:has(#print-report) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
   }
   #print-report {
-    position: absolute;
-    inset: 0;
-    width: 210mm;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
     color: #000 !important;
     background: #fff !important;
   }
-  .no-print {
-    display: none !important;
+  #print-report .overflow-x-auto {
+    overflow: visible !important;
+  }
+  #print-report table,
+  #print-report figure,
+  #print-report section {
+    break-inside: avoid;
+  }
+}
+/* Trình duyệt cũ không có :has() → ẩn phần còn lại như trước */
+@supports not selector(:has(a)) {
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #print-report,
+    #print-report * {
+      visibility: visible;
+    }
+    #print-report {
+      position: absolute;
+      inset: 0;
+      width: 210mm;
+    }
   }
 }
 

@@ -73,7 +73,7 @@ export const kmno4TitrationPlugin: LabPluginDef = {
   preQuiz: [
     { id: 'q1', prompt: 'Trong phản ứng, Fe²⁺ đóng vai trò:', options: ['Chất oxi hóa', 'Chất khử', 'Môi trường', 'Chất xúc tác'], correctIndex: 1, explanation: 'Fe²⁺ nhường electron → chất khử.' },
     { id: 'q2', prompt: 'Phản ứng oxi hóa – khử là phản ứng:', options: ['Bắt buộc có oxygen tham gia', 'Có sự thay đổi số oxi hóa của nguyên tố', 'Luôn tỏa nhiệt', 'Chỉ xảy ra khi đốt'], correctIndex: 1, explanation: 'Bản chất là sự chuyển electron, không cần oxygen.', misconceptionId: 'chem-redox-oxygen-only' },
-    { id: 'q3', prompt: 'Khi đọc thể tích burette, mắt cần đặt:', options: ['Cao hơn mặt chất lỏng', 'Ngang với đáy mặt khum', 'Thấp hơn mặt chất lỏng', 'Bất kì vị trí nào'], correctIndex: 1, explanation: 'Đặt mắt ngang đáy mặt khum để tránh sai số thị sai.' }
+    { id: 'q3', prompt: 'Khi đọc thể tích một chất lỏng không màu trong burette, mắt cần đặt:', options: ['Cao hơn mặt chất lỏng', 'Ngang với đáy mặt khum', 'Thấp hơn mặt chất lỏng', 'Bất kì vị trí nào'], correctIndex: 1, explanation: 'Chất lỏng không màu: đặt mắt ngang đáy mặt khum để tránh sai số thị sai. Dung dịch KMnO₄ sẫm màu khó thấy đáy mặt khum nên đọc ở mép trên, mắt vẫn đặt ngang mép đó.' }
   ],
   postQuiz: [
     { id: 'p1', prompt: 'Dùng 9,80 mL KMnO₄ 0,02 M chuẩn độ 10,00 mL Fe²⁺. C(Fe²⁺) =', options: ['0,098 M', '0,0196 M', '0,49 M', '0,0039 M'], correctIndex: 0, explanation: 'C = 5·0,02·9,80/10,00 = 0,098 M.' },

@@ -24,6 +24,9 @@ export const isFlagged = (r: SubmissionRecord): boolean => (r.flags?.length ?? 0
 /** Cần lưu ý: chưa đạt hoặc có cờ nghi vấn / bị máy chủ từ chối */
 export const needsAttention = (r: SubmissionRecord): boolean => r.score < PASS_SCORE || isFlagged(r);
 
+/** Bài mẫu trình diễn (kể cả bản từng bị gửi nhầm lên máy chủ rồi tải về lại) hoặc bài xem thử lớp DEMO — không phải bài của học sinh */
+export const isSampleRecord = (r: SubmissionRecord): boolean => r.source === 'seed' || r.uid.startsWith('seed-') || r.classCode === 'DEMO';
+
 export function summarize(rows: SubmissionRecord[]): Summary {
   const total = rows.length;
   return {

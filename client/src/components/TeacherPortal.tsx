@@ -5,14 +5,14 @@
  *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Send, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
-import { audit, db } from '../offline/db';
+import { audit, db, flushSyncQueue, isUnsent, requeueUnsent } from '../offline/db';
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception } from '../data/misconceptionKB';
 import { mean, normalizedGain } from '../engines/statistics';
-import { apiFetch, fmtVi } from '../services/appServices';
+import { apiFetch, currentApiUrl, fmtVi } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
@@ -98,6 +98,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const real = mine.filter((r) => inScope(r) && r.source !== 'seed' && !(r.serverRejected?.length));
   const seedCount = mine.filter((r) => inScope(r) && r.source === 'seed').length;
   const localRejectedCount = mine.filter((r) => inScope(r) && r.source !== 'seed' && (r.serverRejected?.length ?? 0) > 0).length;
+  const unsentCount = rows.filter(isUnsent).length;
   const pName = (id: string): string => plugins.find((p) => p.id === id)?.shortTitle ?? id;
 
   const clearFilters = (): void => {
@@ -208,6 +209,18 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       setMsg(`Đồng bộ LAN xong: ${parts.join(' · ')}.`);
     } catch (e) {
       setMsg(`Không đồng bộ được: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const resend = async (): Promise<void> => {
+    setMsg('Đang gửi lại các bài chưa lên máy chủ…');
+    try {
+      const waiting = await requeueUnsent();
+      const sent = waiting ? await flushSyncQueue(currentApiUrl(), 15000) : 0;
+      await refresh();
+      setMsg(sent === waiting ? `Đã gửi ${sent} bài lên máy chủ.` : `Đã gửi ${sent}/${waiting} bài lên máy chủ. Các bài còn lại vẫn giữ trên máy — kiểm tra máy chủ lớp rồi thử lại.`);
+    } catch (e) {
+      setMsg(`Không gửi lại được: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -390,6 +403,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                 <button className="btn min-h-[72px] text-base" onClick={exportCsv} disabled={filtered.length === 0}><Download size={24} /> Xuất Excel/CSV ({filtered.length} bài)</button>
                 <button className="btn min-h-[72px] text-base" onClick={() => void loadSeed()}><Database size={24} /> Nạp dữ liệu mẫu demo</button>
               </div>
+              {unsentCount > 0 && (
+                <button className="btn min-h-[44px]" onClick={() => void resend()}><Send size={16} /> Gửi lại {unsentCount} bài chưa lên máy chủ</button>
+              )}
               <p className="text-xs text-slate-400">File xuất ra đúng danh sách đang lọc ở “Tổng quan lớp”.</p>
               <div className="card p-3">
                 <h3 className="mb-2 font-bold">Số liệu KHKT: 10T1 (thực nghiệm) và 10T2 (đối chứng)</h3>

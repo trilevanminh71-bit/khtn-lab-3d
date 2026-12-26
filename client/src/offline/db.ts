@@ -15,6 +15,7 @@
  */
 import Dexie, { type Table } from 'dexie';
 import { accountIdOf, draftKey } from '../utils/accountKey';
+import { isSampleRecord } from '../utils/teacherStats';
 import type {
   AuditEntry,
   CustomAssetRecord,
@@ -31,7 +32,7 @@ export interface SyncQueueItem {
   payload: SubmissionRecord;
   tries: number;
   createdAt: number;
-  /** Máy chủ từ chối hẳn (lỗi 4xx) hoặc đã thử quá số lần cho phép → gác sang bên, giữ trên máy, không chặn hàng đợi */
+  /** Máy chủ từ chối hẳn (lỗi 4xx) → gác sang bên, giữ trên máy. Lỗi tạm thời (5xx, 408, 429) KHÔNG BAO GIỜ gắn cờ này */
   failed?: boolean;
   /** Lí do lần gửi lỗi gần nhất (tiếng Việt) */
   lastError?: string;
@@ -168,8 +169,10 @@ export async function enqueueSync(rec: SubmissionRecord): Promise<void> {
 
 /** Số bài tối đa trong một lần gửi (máy chủ nhận ≤ 500; lô nhỏ để mạng LAN yếu vẫn kịp trong thời gian chờ) */
 export const SYNC_CHUNK_SIZE = 50;
-/** Số lần máy chủ trả lỗi tối đa cho một bài trước khi gác bài đó sang bên (không thử lại tự động nữa) */
-export const SYNC_MAX_TRIES = 10;
+/** Lô có bài đã gặp lỗi 5xx từng này lần → gửi riêng từng bài, để một bài làm máy chủ lỗi không chặn các bài khác */
+export const SYNC_SPLIT_AFTER = 3;
+/** Đang gửi riêng mà liên tiếp từng này bài lỗi 5xx → coi như cả máy chủ hỏng, dừng để lần sau thử tiếp */
+const SYNC_OUTAGE_AFTER = 3;
 
 /** Chia danh sách thành các lô ≤ size phần tử, giữ nguyên thứ tự */
 export function chunkList<T>(items: T[], size: number): T[][] {
@@ -232,37 +235,51 @@ async function markDelivered(items: SyncQueueItem[], rejected: Map<string, strin
   for (const it of items) {
     const reasons = rejected.get(it.uid);
     if (reasons) bad += 1;
-    await db.submissions.where('uid').equals(it.uid).modify(reasons ? { synced: false, serverRejected: reasons } : { synced: true });
+    await db.submissions
+      .where('uid')
+      .equals(it.uid)
+      .modify((r) => {
+        r.synced = !reasons;
+        if (reasons) r.serverRejected = reasons;
+        else delete r.serverRejected;
+      });
   }
   if (bad) await audit('server-reject', `${bad} bài bị máy chủ từ chối`);
   return items.length - bad;
 }
 
-/** Ghi nhận một lần gửi lỗi; quá SYNC_MAX_TRIES (hoặc lỗi vĩnh viễn) → gác sang bên, bài vẫn nằm trên máy */
+/** Ghi nhận một lần gửi lỗi. Chỉ lỗi vĩnh viễn mới gác bài sang bên; bài vẫn luôn nằm trên máy */
 async function markFailedAttempt(items: SyncQueueItem[], reason: string, permanent: boolean): Promise<void> {
   for (const it of items) {
     if (typeof it.id !== 'number') continue;
-    const tries = Math.min(SYNC_MAX_TRIES, it.tries + 1);
-    const failed = permanent || tries >= SYNC_MAX_TRIES;
-    await db.syncQueue.update(it.id, { tries, lastError: reason, failed });
-    if (failed) await audit('sync-failed', `${it.uid}: ${reason}`);
+    it.tries += 1;
+    await db.syncQueue.update(it.id, { tries: it.tries, lastError: reason, failed: permanent });
+    if (permanent) await audit('sync-failed', `${it.uid}: ${reason}`);
   }
 }
 
-/** Gửi lần lượt từng bài của một lô bị máy chủ từ chối cả lô (4xx) để tìm đúng bài hỏng, không bỏ oan bài tốt */
-async function sendOneByOne(apiUrl: string, items: SyncQueueItem[], timeoutMs: number): Promise<{ sent: number; offline: boolean }> {
+/** Bản cũ từng gác hẳn bài sau 10 lần lỗi tạm thời: nhận ra để tự gửi lại. Bài bị từ chối thật (4xx) thì không */
+const wasStranded = (it: SyncQueueItem): boolean => /lỗi (5\d\d|408|429)$/.test(it.lastError ?? '');
+
+/** Gửi riêng từng bài của một lô lỗi để tìm đúng bài hỏng, không bỏ oan bài tốt. stop = nên dừng cả lượt gửi */
+async function sendOneByOne(apiUrl: string, items: SyncQueueItem[], timeoutMs: number): Promise<{ sent: number; stop: boolean }> {
   let sent = 0;
-  for (let i = 0; i < items.length; i++) {
-    const it = items[i];
+  let failsInRow = 0;
+  for (const it of items) {
     const r = await postBatch(apiUrl, [it.payload], timeoutMs);
-    if (r.kind === 'ok') sent += await markDelivered([it], r.rejected);
-    else if (r.kind === 'http') await markFailedAttempt([it], `Máy chủ trả lỗi ${r.status}`, isPermanentHttpError(r.status));
-    else {
-      // Mất mạng giữa chừng: các bài còn lại để lần sau (không tính là lỗi của bài)
-      return { sent, offline: true };
+    // Mất mạng giữa chừng: các bài còn lại để lần sau (không tính là lỗi của bài)
+    if (r.kind === 'network') return { sent, stop: true };
+    if (r.kind === 'ok') {
+      sent += await markDelivered([it], r.rejected);
+      failsInRow = 0;
+      continue;
     }
+    const permanent = isPermanentHttpError(r.status);
+    await markFailedAttempt([it], `Máy chủ trả lỗi ${r.status}`, permanent);
+    failsInRow = permanent ? 0 : failsInRow + 1;
+    if (r.status === 408 || r.status === 429 || failsInRow >= SYNC_OUTAGE_AFTER) return { sent, stop: true };
   }
-  return { sent, offline: false };
+  return { sent, stop: false };
 }
 
 /** Lần gửi đang chạy — các lần gọi chồng nhau được xếp nối tiếp, không gửi trùng một bài hai lần */
@@ -271,7 +288,8 @@ let inFlight: Promise<number> | null = null;
 /**
  * Gửi hàng đợi lên server LAN/Cloud theo lô ≤ SYNC_CHUNK_SIZE bài.
  *  - Lô lỗi 4xx → gửi lại từng bài; bài lỗi vĩnh viễn được gắn cờ `failed` (giữ trên máy, không chặn các bài sau).
- *  - Lỗi 5xx → tăng số lần thử; quá SYNC_MAX_TRIES thì gác sang bên.
+ *  - Lỗi 5xx / 408 / 429 → dừng, giữ nguyên trong hàng đợi để lần sau thử tiếp (không giới hạn số lần);
+ *    lô lỗi 5xx lặp lại từ SYNC_SPLIT_AFTER lần → gửi riêng từng bài.
  *  - Mất mạng / hết thời gian chờ → giữ nguyên để thử lại sau.
  * Đầu vào: apiUrl, thời gian chờ mỗi lô. Đầu ra: số bài máy chủ đã nhận.
  */
@@ -288,7 +306,8 @@ export function flushSyncQueue(apiUrl: string, timeoutMs = 6000): Promise<number
 async function flushOnce(apiUrl: string, timeoutMs: number): Promise<number> {
   let pending: SyncQueueItem[];
   try {
-    pending = (await db.syncQueue.toArray()).filter((i) => !i.failed);
+    // Bài hay lỗi xếp sau để bài mới không phải chờ (sắp xếp ổn định: cùng số lần thì theo thứ tự nộp)
+    pending = (await db.syncQueue.toArray()).filter((i) => !i.failed || wasStranded(i)).sort((a, b) => a.tries - b.tries);
   } catch {
     return 0;
   }
@@ -308,18 +327,46 @@ async function flushOnce(apiUrl: string, timeoutMs: number): Promise<number> {
         }
         const one = await sendOneByOne(apiUrl, batch, timeoutMs);
         sent += one.sent;
-        if (one.offline) break;
+        if (one.stop) break;
         continue;
       }
-      // 5xx / 408 / 429: máy chủ đang trục trặc → tăng số lần thử cho lô này, dừng để lần sau thử tiếp
+      // 5xx / 408 / 429: máy chủ đang trục trặc → giữ lại để lần sau; lỗi 5xx lặp mãi có thể do một bài hỏng trong lô
       await markFailedAttempt(batch, `Máy chủ trả lỗi ${r.status}`, false);
-      break;
+      if (r.status < 500 || batch.length === 1 || !batch.some((i) => i.tries >= SYNC_SPLIT_AFTER)) break;
+      const one = await sendOneByOne(apiUrl, batch, timeoutMs);
+      sent += one.sent;
+      if (one.stop) break;
     } catch {
       // IndexedDB lỗi khi cập nhật trạng thái → dừng, lần sau thử lại
       break;
     }
   }
   return sent;
+}
+
+/** Máy chủ bản cũ từ chối bài bỏ qua câu hỏi sau; nay nhận và gắn cờ → những bài này nên gửi lại */
+const OLD_POST_QUIZ_REASON = 'Chưa làm câu hỏi sau thí nghiệm.';
+
+/** Bài làm trên máy này, máy chủ chưa có và còn cơ hội được nhận */
+export function isUnsent(r: SubmissionRecord): boolean {
+  return r.source === 'local' && !r.synced && !isSampleRecord(r) && (r.serverRejected ?? []).every((x) => x === OLD_POST_QUIZ_REASON);
+}
+
+/** Giáo viên bấm "Gửi lại": xếp mọi bài chưa lên máy chủ vào hàng đợi (kể cả bài từng bị gác). Trả về số bài sẽ gửi */
+export async function requeueUnsent(): Promise<number> {
+  return db.transaction('rw', db.submissions, db.syncQueue, async () => {
+    const queued = new Set<string>();
+    for (const it of await db.syncQueue.toArray()) {
+      queued.add(it.uid);
+      if (it.failed && typeof it.id === 'number') await db.syncQueue.update(it.id, { failed: false, tries: 0 });
+    }
+    for (const r of await db.submissions.toArray()) {
+      if (!isUnsent(r) || queued.has(r.uid)) continue;
+      queued.add(r.uid);
+      await enqueueSync(r);
+    }
+    return queued.size;
+  });
 }
 
 /* -------------------------- Bài tùy biến -------------------------- */

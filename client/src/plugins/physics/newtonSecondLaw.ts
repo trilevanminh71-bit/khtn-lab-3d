@@ -50,7 +50,7 @@ export const newtonSecondLawPlugin: LabPluginDef = {
   preQuiz: [
     { id: 'q1', prompt: 'Một vật đang chuyển động, nếu mọi lực tác dụng mất đi thì vật sẽ:', options: ['Dừng lại ngay', 'Chuyển động chậm dần rồi dừng', 'Rơi xuống', 'Tiếp tục chuyển động thẳng đều'], correctIndex: 3, explanation: 'Định luật 1 Newton: không cần lực để duy trì chuyển động.', misconceptionId: 'phy-force-needed-motion' },
     { id: 'q2', prompt: 'Giữ nguyên lực, tăng khối lượng gấp đôi thì gia tốc:', options: ['Giảm một nửa', 'Tăng gấp đôi', 'Không đổi', 'Tăng 4 lần'], correctIndex: 0, explanation: 'a = F/m tỉ lệ nghịch với m.' },
-    { id: 'q3', prompt: 'Khối lượng là đại lượng đặc trưng cho:', options: ['Trọng lượng vật', 'Mức quán tính của vật', 'Thể tích vật', 'Tốc độ vật'], correctIndex: 1, explanation: 'Khối lượng đặc trưng cho mức quán tính; trọng lượng là lực hút của Trái Đất.', misconceptionId: 'phy-mass-weight' }
+    { id: 'q3', prompt: 'Khối lượng là đại lượng đặc trưng cho:', options: ['Trọng lượng vật', 'Mức quán tính của vật', 'Thể tích vật', 'Tốc độ vật'], correctIndex: 1, explanation: 'Khối lượng đặc trưng cho mức quán tính; trọng lượng là độ lớn của trọng lực (lực hút của Trái Đất) tác dụng lên vật.', misconceptionId: 'phy-mass-weight' }
   ],
   postQuiz: [
     { id: 'p1', prompt: 'F = 0,5 N, s = 0,5 m, t = 1,00 s, m = 0. Khối lượng xe là:', options: ['0,25 kg', '1,0 kg', '0,50 kg', '0,125 kg'], correctIndex: 2, explanation: 'a = 2s/t² = 2·0,5/1,00² = 1,0 m/s² ⇒ M = F/a − m = 0,5/1,0 − 0 = 0,50 kg.' },

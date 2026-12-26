@@ -42,7 +42,7 @@ Backend: fastapi, uvicorn[standard], sqlalchemy[asyncio] (kèm greenlet — bắ
 - Font đóng gói cục bộ (không CDN), `src/styles/fonts.css`: Inter (nội dung), Be Vietnam Pro 600/700 (tiêu đề), JetBrains Mono (số liệu); chỉ bộ chữ Latin + tiếng Việt, PWA precache `woff2`. Màu/giao diện chung ở `src/styles/theme.css` (sáng mặc định). PIN mặc định `2026` (lưu dạng SHA-256).
 - Cổng kiểm thử bắt buộc:
   - `cd client && npm install && npx tsc --noEmit && npm run test && npm run build`
-  - `python -m py_compile server/app/main.py server/app/database.py server/app/models.py server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py server/app/api/submissions.py server/app/api/tutor.py`
+  - `python -m py_compile server/app/main.py server/app/database.py server/app/models.py server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py server/app/api/submissions.py server/app/api/tutor.py server/app/ratelimit.py`
 
 ## 4. Ghi chú kĩ thuật đã kiểm chứng
 

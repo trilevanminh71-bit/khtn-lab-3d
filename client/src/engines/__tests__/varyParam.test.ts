@@ -13,7 +13,7 @@ import { gradeSubmission } from '../gradingEngine';
 
 const PPE = { goggles: true, gloves: true, labelCheck: true };
 /** Bài S/V: hướng dẫn yêu cầu 4 bán kính khác nhau, minTrials = 4 */
-const plain = BUILTIN_PLUGINS.find((p) => p.solverId === 'prokaryote-sv') as LabPluginDef;
+const plain: LabPluginDef = { ...(BUILTIN_PLUGINS.find((p) => p.solverId === 'prokaryote-sv') as LabPluginDef), validity: undefined };
 const vary: LabPluginDef = { ...plain, validity: { varyParam: { key: 'r', minDistinct: 4 } } };
 const defaults = Object.fromEntries(plain.params.map((p) => [p.key, p.default]));
 const at = (radii: number[], extra: Partial<TrialRecord> = {}): TrialRecord[] =>

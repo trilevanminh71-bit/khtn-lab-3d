@@ -40,6 +40,7 @@ export const prokaryotePlugin: LabPluginDef = {
   derived: [{ key: 'sv', label: 'S/V', unit: 'µm⁻¹', decimals: 2, expr: 'S / V' }],
   charts: [{ id: 'sv-r', title: 'Tỉ lệ S/V theo bán kính tế bào', kind: 'line', x: 'r', y: 'sv', xLabel: 'r (µm)', yLabel: 'S/V (µm⁻¹)' }],
   minTrials: 4,
+  validity: { varyParam: { key: 'r', minDistinct: 4 } },
   result: { key: 'sv', label: 'Tỉ lệ S/V của tế bào ở lần ghi cuối', unit: 'µm⁻¹', tolerancePercent: 2, decimals: 2, hint: 'Lấy S chia V trong bảng (hoặc 3/r).' },
   steps: exploreSteps({ observe: 'Chạm vào thước đo, xoay mô hình để quan sát; chạm từng cấu trúc để xem chức năng.', click: 'cell', adjust: 'Chọn cấu trúc, nhóm Gram và bán kính tế bào.', measure: 'Chạm vào thước đo (hoặc nút Đo) để ghi S và V.', trigger: 'cell', record: 'Ghi ít nhất 4 bán kính, xem biểu đồ S/V và kết luận.' }),
   ppeRequired: [],
@@ -220,6 +221,7 @@ export const enzymeConditionsPlugin: LabPluginDef = {
     { id: 'time', title: 'Mức thủy phân theo thời gian', kind: 'scatter', x: 'time', y: 'degree', xLabel: 't (phút)', yLabel: 'Mức thủy phân (%)', groupBy: 'enzyme' }
   ],
   minTrials: 4,
+  validity: { varyParam: { key: 'cond', minDistinct: 4 } },
   result: { key: 'cold', label: 'Hoạt tính tương đối ở nước đá so với đối chứng', unit: '%', tolerancePercent: 8, decimals: 1, hint: 'Cùng một enzyme: (mức thủy phân mỗi phút ở nước đá) : (ở đối chứng) × 100%.' },
   steps: [
     { id: 's1', title: 'Bảo hộ & kiểm tra nhãn', instruction: 'Đeo kính, găng tay và đọc nhãn dung dịch.', action: 'click', trigger: 'reagent-a', requiresPpe: true },

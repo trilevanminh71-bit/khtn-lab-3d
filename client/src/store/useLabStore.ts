@@ -834,11 +834,15 @@ export const useLabStore = create<LabState>((set, get) => ({
     const newOnes = incidents.filter((i) => !st.activeIncidents.includes(i));
     const defs = st.plugin.incidents;
     const danger = incidents.some((i) => defs.find((d) => d.id === i)?.severity === 'danger');
+    // Mức 'info' (hiện tượng bài yêu cầu quan sát): chỉ hiện thông báo, không báo động, không tính vào điểm an toàn
+    const alarms = newOnes.filter((i) => defs.find((d) => d.id === i)?.severity !== 'info');
     if (newOnes.length) {
-      soundEngine.play('alarm');
-      vibrate(danger ? 'danger' : 'warning');
-      logAction('incident', newOnes.join(','));
-      set({ activeIncidents: [...st.activeIncidents, ...newOnes], incidentCount: st.incidentCount + newOnes.length });
+      if (alarms.length) {
+        soundEngine.play('alarm');
+        vibrate(danger ? 'danger' : 'warning');
+        logAction('incident', alarms.join(','));
+      }
+      set({ activeIncidents: [...st.activeIncidents, ...newOnes], incidentCount: st.incidentCount + alarms.length });
     }
     if (danger) {
       set({ visual: { ...st.visual, danger: true }, visualNonce: st.visualNonce + 1 });

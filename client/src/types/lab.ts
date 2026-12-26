@@ -230,7 +230,11 @@ export interface IncidentDef {
   id: string;
   title: string;
   message: string;
-  severity: 'warning' | 'danger';
+  /**
+   * 'danger': dừng đo; 'warning': báo động, tính vào điểm an toàn;
+   * 'info': hiện tượng bài yêu cầu quan sát — vẫn hiện cho học sinh nhưng không báo động, không tính là sự cố.
+   */
+  severity: 'info' | 'warning' | 'danger';
 }
 
 /** Tham số riêng cho template 3D (màu, nhãn, hướng...) */

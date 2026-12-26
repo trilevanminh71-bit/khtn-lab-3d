@@ -103,6 +103,11 @@ export function oxidationStates(raw: string): OxidationResult {
     // Muối halide kim loại – phi kim không có oxygen: halogen nhận −1
     for (const x of HALOGENS) if (unknown.length > 1 && counts[x] && !counts.O) set(x, -1, 'halogen trong hợp chất không có O, F');
     unknown = els.filter((e) => states[e] === undefined);
+    // Pyrite FeS₂ chứa nhóm S–S (tương tự peroxide) nên S là −1; các sulfide khác theo quy tắc S −2 bên dưới
+    if (els.length === 2 && counts.Fe === 1 && counts.S === 2 && charge === 0) {
+      set('S', -1, 'pyrite FeS₂: hai nguyên tử S liên kết với nhau, nhóm S₂ có điện tích 2−');
+      unknown = els.filter((e) => states[e] === undefined);
+    }
     if (unknown.length === 2 && counts.S && !counts.O && unknown.includes('S')) {
       set('S', -2, 'sulfide');
       unknown = els.filter((e) => states[e] === undefined);

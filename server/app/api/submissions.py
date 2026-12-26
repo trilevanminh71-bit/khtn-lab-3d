@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_session, upsert
-from ..integrity import check_submission
+from ..integrity import SKIPPED_POST_QUIZ, check_submission
 from ..models import RejectedSubmission, Submission, SubmissionEvent
 from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse, split_valid
 from .assignments import require_admin
@@ -156,7 +156,7 @@ async def class_analytics(class_code: str, session: AsyncSession = Depends(get_s
     rows = (await session.execute(select(Submission).where(Submission.class_code == code).order_by(Submission.created_at_ms.desc()))).scalars().all()
     scores = [r.score for r in rows]
     flagged = sum(1 for r in rows if r.flags)
-    gains = [normalized_gain(r.pre_score, r.post_score, r.post_max) for r in rows if r.post_max > 0]
+    gains = [normalized_gain(r.pre_score, r.post_score, r.post_max) for r in rows if r.post_max > 0 and SKIPPED_POST_QUIZ not in (r.flags or [])]
     mis = Counter(m for r in rows for m in (r.misconceptions or []))
     return ClassAnalytics(
         class_code=code,

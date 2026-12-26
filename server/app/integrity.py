@@ -22,6 +22,9 @@ REL_ERROR_CAP = 999.0
 # Kết quả lệch quá mức này so với giá trị tính từ chính số liệu đo → bất thường
 MAX_DATA_DEVIATION_PERCENT = 50.0
 
+# Cờ: học sinh bấm "Bỏ qua" câu hỏi sau thí nghiệm → điểm sau = 0 không phản ánh việc học
+SKIPPED_POST_QUIZ = "bo-qua-cau-hoi-sau"
+
 
 def fnv1a32(text: str) -> int:
     """Cùng thuật toán hashString() phía client (FNV-1a 32 bit) — tính seed chuẩn từ mã lớp + mã HS."""
@@ -50,8 +53,6 @@ def check_submission(s: SubmissionIn, class_code: str, student_code: str) -> tup
         reject.append(f"Chưa đủ lần đo hợp lệ ({s.valid_trials}/{s.min_trials}).")
     if s.valid_trials == 0:
         reject.append("Không có lần đo hợp lệ nào.")
-    if s.post_max > 0 and s.post_answered is False:
-        reject.append("Chưa làm câu hỏi sau thí nghiệm.")
 
     # --- Cờ nghi vấn: vẫn lưu, giáo viên xem lại
     if s.valid_trials is None or s.min_trials is None:
@@ -60,6 +61,9 @@ def check_submission(s: SubmissionIn, class_code: str, student_code: str) -> tup
         flags.append("thoi-gian-ngan")
     if s.pre_max > 0 and s.pre_answered is False:
         flags.append("bo-qua-cau-hoi-truoc")
+    # Ứng dụng cho phép bỏ qua câu hỏi sau → vẫn lưu, nhưng không tính vào mức tăng trưởng (xem class_analytics)
+    if s.post_max > 0 and s.post_answered is False:
+        flags.append(SKIPPED_POST_QUIZ)
     if s.seed is not None and s.seed != expected_seed(class_code, student_code):
         flags.append("seed-bi-sua")
     if s.result_value is not None and s.data_estimate is not None and s.data_estimate != 0:

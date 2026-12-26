@@ -109,7 +109,9 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
       tr === 10
         ? `Đã đo ${trials.length} lần (tối thiểu ${plugin.minTrials}) — đủ để tính giá trị trung bình và sai số.`
         : vary && varyRatio < countRatio
-          ? `Mới đo ở ${vary.distinct}/${vary.min} giá trị khác nhau của "${vary.label}" → trừ ${10 - tr} điểm. Cần đổi thông số này giữa các lần đo mới thấy được quy luật.`
+          ? vary.within
+            ? `Mới đo ở ${vary.distinct}/${vary.min} giá trị khác nhau của "${vary.label}" với cùng một lựa chọn "${vary.within}" → trừ ${10 - tr} điểm. Cần đủ các giá trị này trong cùng một lựa chọn mới so sánh được.`
+            : `Mới đo ở ${vary.distinct}/${vary.min} giá trị khác nhau của "${vary.label}" → trừ ${10 - tr} điểm. Cần đổi thông số này giữa các lần đo mới thấy được quy luật.`
           : `Chỉ đo ${trials.length}/${plugin.minTrials} lần → trừ ${10 - tr} điểm. Đo lặp nhiều lần giúp giảm sai số ngẫu nhiên.`
   });
 

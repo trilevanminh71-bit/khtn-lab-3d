@@ -12,7 +12,7 @@ describe('Q3 – số giá trị khác nhau', () => {
     [prokaryotePlugin, 'r', [0.5, 1, 2, 4]],
     [enzymeConditionsPlugin, 'cond', [0, 1, 2, 3]]
   ] as Array<[LabPluginDef, string, number[]]>)('$shortTitle', (p, key, good) => {
-    expect(p.validity?.varyParam).toEqual({ key, minDistinct: 4 });
+    expect(p.validity?.varyParam).toMatchObject({ key, minDistinct: 4 });
     expect(trialNeed(p, trials(p, key, [good[0], good[0], good[0], good[0]])).more).toBe(3);
     expect(trialNeed(p, trials(p, key, good)).more).toBe(0);
   });

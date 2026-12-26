@@ -221,7 +221,7 @@ export const enzymeConditionsPlugin: LabPluginDef = {
     { id: 'time', title: 'Mức thủy phân theo thời gian', kind: 'scatter', x: 'time', y: 'degree', xLabel: 't (phút)', yLabel: 'Mức thủy phân (%)', groupBy: 'enzyme' }
   ],
   minTrials: 4,
-  validity: { varyParam: { key: 'cond', minDistinct: 4 } },
+  validity: { varyParam: { key: 'cond', minDistinct: 4, sameParam: 'enzyme' } },
   result: { key: 'cold', label: 'Hoạt tính tương đối ở nước đá so với đối chứng', unit: '%', tolerancePercent: 8, decimals: 1, hint: 'Cùng một enzyme: (mức thủy phân mỗi phút ở nước đá) : (ở đối chứng) × 100%.' },
   steps: [
     { id: 's1', title: 'Bảo hộ & kiểm tra nhãn', instruction: 'Đeo kính, găng tay và đọc nhãn dung dịch.', action: 'click', trigger: 'reagent-a', requiresPpe: true },

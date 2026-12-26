@@ -170,14 +170,22 @@ export function validTrials(plugin: LabPluginDef, trials: TrialRecord[]): TrialR
 
 /**
  * Tiến độ của quy tắc validity.varyParam trên các lần đo HỢP LỆ: số giá trị khác nhau đã đo / cần đo.
+ * Có `sameParam` → đếm riêng theo từng giá trị của thông số đó và lấy nhóm đủ nhất; `within` = nhãn thông số nhóm.
  * null = bài không có quy tắc (hoặc quy tắc trỏ tới thông số không tồn tại → bỏ qua để không khóa bài).
  */
-export function varyProgress(plugin: LabPluginDef, valid: TrialRecord[]): { label: string; distinct: number; min: number } | null {
+export function varyProgress(plugin: LabPluginDef, valid: TrialRecord[]): { label: string; distinct: number; min: number; within?: string } | null {
   const rule = plugin.validity?.varyParam;
   const def = rule && plugin.params.find((p) => p.key === rule.key);
   if (!rule || !def) return null;
   // Làm tròn để sai số dấu phẩy động (0,1 + 0,2) không bị đếm thành một giá trị mới
-  return { label: def.label, distinct: new Set(valid.map((t) => Number(t.params[rule.key]).toFixed(6))).size, min: rule.minDistinct };
+  const group = rule.sameParam ? plugin.params.find((p) => p.key === rule.sameParam) : undefined;
+  const id = (t: TrialRecord, key: string): string => Number(t.params[key]).toFixed(6);
+  const groups = new Map<string, Set<string>>();
+  for (const t of valid) {
+    const g = group ? id(t, group.key) : '';
+    groups.set(g, (groups.get(g) ?? new Set<string>()).add(id(t, rule.key)));
+  }
+  return { label: def.label, distinct: Math.max(0, ...[...groups.values()].map((s) => s.size)), min: rule.minDistinct, ...(group ? { within: group.label } : {}) };
 }
 
 /** Còn phải đo thêm bao nhiêu lần (`more`) và câu nhắc khi chưa đủ giá trị khác nhau (`varyMessage`, null nếu đủ / không có quy tắc) */
@@ -188,7 +196,12 @@ export function trialNeed(plugin: LabPluginDef, trials: TrialRecord[]): { more: 
   const moreTrials = plugin.minTrials - (plugin.validity ? valid.length : trials.length);
   return {
     more: Math.max(0, moreTrials, moreValues),
-    varyMessage: vary && moreValues > 0 ? `Cần đo ở ít nhất ${vary.min} giá trị "${vary.label}" khác nhau (đang có ${vary.distinct}).` : null
+    varyMessage:
+      !vary || moreValues === 0
+        ? null
+        : vary.within
+          ? `Cần đo ở ít nhất ${vary.min} giá trị "${vary.label}" khác nhau với cùng một lựa chọn "${vary.within}" (đang có ${vary.distinct}).`
+          : `Cần đo ở ít nhất ${vary.min} giá trị "${vary.label}" khác nhau (đang có ${vary.distinct}).`
   };
 }
 

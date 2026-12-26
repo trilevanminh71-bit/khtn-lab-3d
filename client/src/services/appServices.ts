@@ -5,8 +5,10 @@
  *  - apiFetch: fetch có thời gian chờ, trả JSON.
  */
 import { useLabStore } from '../store/useLabStore';
-import { listCustomPlugins } from '../offline/db';
+import { db, listCustomPlugins } from '../offline/db';
 import { mergePlugins } from '../plugins/pluginRegistry';
+import { validatePluginDef } from '../plugins/pluginValidator';
+import { SOLVER_IDS } from '../engines/solverRegistry';
 import { resolveDefaultApiUrl } from '../config/appConfig';
 
 export async function reloadPlugins(): Promise<void> {
@@ -16,6 +18,16 @@ export async function reloadPlugins(): Promise<void> {
   } catch {
     /* IndexedDB không khả dụng → giữ bài mặc định */
   }
+}
+
+/** Bài tùy biến lưu trên máy nhưng sai cấu trúc nên không được nạp (vẫn giữ trong IndexedDB) — để báo cho giáo viên */
+export async function brokenCustomPlugins(): Promise<Array<{ id: string; error: string }>> {
+  const out: Array<{ id: string; error: string }> = [];
+  for (const row of await db.customPlugins.toArray()) {
+    const v = validatePluginDef(row.plugin, SOLVER_IDS);
+    if (!v.ok) out.push({ id: row.id, error: v.errors[0] });
+  }
+  return out;
 }
 
 export function currentApiUrl(): string {

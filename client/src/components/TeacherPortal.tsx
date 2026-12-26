@@ -12,7 +12,7 @@ import { audit, db, flushSyncQueue, isUnsent, requeueUnsent, restoreSubmissions 
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception } from '../data/misconceptionKB';
 import { mean, normalizedGain } from '../engines/statistics';
-import { apiFetch, currentApiUrl, fmtVi } from '../services/appServices';
+import { apiFetch, brokenCustomPlugins, currentApiUrl, fmtVi } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
@@ -67,6 +67,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   /** null = chưa đồng bộ; false = máy chủ cũ chưa có kiểm tra bài nộp; true = có */
   const [serverChecks, setServerChecks] = useState<boolean | null>(null);
   const [rejected, setRejected] = useState<RejectedRow[]>([]);
+  const [broken, setBroken] = useState<Array<{ id: string; error: string }>>([]);
   const [eventsUid, setEventsUid] = useState<string | null>(null);
   const st = useLabStore.getState;
   const schoolName = useLabStore((s) => s.settings.schoolName ?? '');
@@ -85,7 +86,8 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   // Đọc lại sau khi đóng hộp thoại (vừa thu bài QR, sửa đề…)
   useEffect(() => {
     void refresh();
-  }, [modal]);
+    brokenCustomPlugins().then(setBroken, () => setBroken([]));
+  }, [modal, plugins]);
 
   const subjectOf: SubjectOf = (id) => plugins.find((p) => p.id === id)?.subject;
   const myPlugins = teacher ? plugins.filter((p) => teacher.subjects.includes(p.subject)) : plugins;
@@ -440,6 +442,12 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                   <span className="block text-xs text-slate-400">Ẩn nút "Đo lặp ×3/×5" để học sinh tự quan sát mỗi lần đo. Áp dụng trên máy này.</span>
                 </span>
               </label>
+              {broken.length > 0 && (
+                <div className="rounded-lg border border-amber-500 bg-amber-900/30 p-2 text-sm text-amber-200" role="status">
+                  <b>{broken.length} bài tùy biến trên máy này bị lỗi nên không được nạp.</b> Hãy nhập lại file bài học đúng.
+                  <ul className="list-disc pl-5 text-xs">{broken.map((b) => <li key={b.id}><span className="font-mono">{b.id}</span>: {b.error}</li>)}</ul>
+                </div>
+              )}
               <CmsEditorModal inline />
             </div>
           )}

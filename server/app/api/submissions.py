@@ -10,12 +10,13 @@ api/submissions.py — Thu bài & phân tích:
 from __future__ import annotations
 
 from collections import Counter
+from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_session
+from ..database import get_session, upsert
 from ..integrity import check_submission
 from ..models import RejectedSubmission, Submission, SubmissionEvent
 from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse
@@ -32,8 +33,9 @@ def normalized_gain(pre: int, post: int, maximum: int) -> float:
     return (post - pre) / (maximum - pre)
 
 
-def to_model(s: SubmissionIn, source: str, flags: list[str]) -> Submission:
-    return Submission(
+def row_values(s: SubmissionIn, source: str, flags: list[str]) -> dict[str, Any]:
+    """Các cột của một dòng `submissions`."""
+    return dict(
         uid=s.uid,
         plugin_id=s.plugin_id,
         student_name=s.student_name or s.student_code,
@@ -94,7 +96,10 @@ async def store_batch(session: AsyncSession, items: list[SubmissionIn], source: 
     flagged = 0
     rejected: list[RejectedItem] = []
     seen: set[str] = set()
-    for s in items:
+    # Tạo lớp trước và ghi theo thứ tự uid: hai lô trùng bài luôn khóa các dòng theo cùng thứ tự, không chờ chéo nhau
+    for cls in sorted({sanitize_code(s.class_code) or "TUDO" for s in items if s.uid not in existing}):
+        await ensure_classroom(session, cls)
+    for s in sorted(items, key=lambda x: x.uid):
         if s.uid in existing or s.uid in seen:
             continue
         seen.add(s.uid)
@@ -119,8 +124,11 @@ async def store_batch(session: AsyncSession, items: list[SubmissionIn], source: 
             ).first()
             if twin is not None:
                 flags.append("trung-ket-qua-ban-khac")
-        await ensure_classroom(session, cls)
-        session.add(to_model(s, source, flags))
+        stored = await session.execute(
+            upsert(Submission).values(**row_values(s, source, flags)).on_conflict_do_nothing(index_elements=["uid"]).returning(Submission.id)
+        )
+        if stored.first() is None:
+            continue  # request khác vừa lưu đúng bài này → tính là trùng, không ghi nhật kí lần nữa
         for ev in s.events[-300:]:
             session.add(
                 SubmissionEvent(

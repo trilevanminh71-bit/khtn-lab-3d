@@ -212,16 +212,20 @@ export function initialRate(q: Record<string, number>, k: number, gamma: number)
       return 0.02 * k * q.P ** 3;
   }
 }
-/** Độ giảm nồng độ (mol/L) trong Δt, không vượt quá 90% lượng ban đầu */
+/**
+ * Độ giảm nồng độ (mol/L) trong Δt: chất phản ứng cạn dần nên ΔC = C₀·(1 − e^(−v₀·Δt/C₀)).
+ * Lúc đầu ΔC ≈ v₀·Δt; về sau tiến dần tới C₀ nhưng luôn tăng theo T và Δt (không có mức chặn cứng che mất ảnh hưởng).
+ */
 export function concentrationDrop(q: Record<string, number>, k: number, gamma: number): number {
   const c0 = Math.round(q.system) === 2 ? 0.02 * q.P : q.C;
-  return Math.min(0.9 * c0, initialRate(q, k, gamma) * q.dt);
+  return c0 * (1 - Math.exp((-initialRate(q, k, gamma) * q.dt) / c0));
 }
 export const rateFactorsSolver: LabSolver = {
   id: 'rate-factors',
   description: 'v̄ = |ΔC|/Δt; nồng độ, nhiệt độ (Van’t Hoff), áp suất (v ~ p³ với 2NO + O₂), diện tích bề mặt, xúc tác.',
   measure(ctx) {
-    const dC = concentrationDrop(ctx.params, h(ctx, 'k', 4e-4), h(ctx, 'gamma', 2)) * (1 + 0.012 * gaussian(ctx.rng));
+    // Nhiễu đặt vào hằng số tốc độ để ΔC đo được không bao giờ vượt nồng độ ban đầu
+    const dC = concentrationDrop(ctx.params, h(ctx, 'k', 4e-4) * (1 + 0.012 * gaussian(ctx.rng)), h(ctx, 'gamma', 2));
     return { values: { dC: roundTo(dC * 1000, 4) }, visual: { ...rateVisual(ctx), bubbles: Math.min(1, 0.1 + dC * 8), gasVolume: Math.min(95, dC * 250), animMs: 2500, readout: `ΔC = ${vi(dC * 1000)} mmol/L` } };
   },
   preview(ctx) {

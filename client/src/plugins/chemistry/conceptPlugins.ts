@@ -132,7 +132,7 @@ export const redoxBalancePlugin: LabPluginDef = {
 
 export const rateFactorsPlugin: LabPluginDef = {
   id: 'hh10-cac-yeu-to-toc-do',
-  version: 2,
+  version: 3,
   subject: 'chemistry',
   title: 'Tốc độ phản ứng và các yếu tố ảnh hưởng',
   shortTitle: 'Bài 19 – Các yếu tố tốc độ',
@@ -146,7 +146,7 @@ export const rateFactorsPlugin: LabPluginDef = {
     'Rèn nguyên tắc chỉ thay đổi một yếu tố trong mỗi phép so sánh.'
   ],
   theory:
-    'Tốc độ trung bình v̄ = |ΔC|/Δt. Tăng nồng độ, nhiệt độ, áp suất chất khí, diện tích bề mặt chất rắn hoặc dùng chất xúc tác đều làm tăng tốc độ phản ứng. Quy tắc Van’t Hoff: tăng 10 °C, tốc độ tăng γ lần (thường 2–4). Áp suất chỉ ảnh hưởng đáng kể khi có chất khí tham gia.',
+    'Tốc độ trung bình v̄ = |ΔC|/Δt. Tăng nồng độ, nhiệt độ, áp suất chất khí, diện tích bề mặt chất rắn hoặc dùng chất xúc tác đều làm tăng tốc độ phản ứng. Quy tắc Van’t Hoff: tăng 10 °C, tốc độ tăng γ lần (thường 2–4). Áp suất chỉ ảnh hưởng đáng kể khi có chất khí tham gia. Chất phản ứng cạn dần nên đo càng lâu, v̄ càng nhỏ hơn tốc độ lúc đầu.',
   equation: 'v̄ = |ΔC| / Δt',
   sceneTemplate: 'beaker',
   sceneOptions: { variant: 'flask-syringe', reagentA: 'Dung dịch', reagentB: 'Chất rắn/xúc tác', showSyringe: true },

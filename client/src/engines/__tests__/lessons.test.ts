@@ -160,7 +160,7 @@ describe('Bài 17, 19, 23', () => {
     expect(v({ area: 2 })).toBeGreaterThan(v({ area: 1 }));
     expect(v({ system: 1, cat: 1 })).toBeGreaterThan(v({ system: 1 }));
     expect(v({ system: 2, P: 2 }) / v({ system: 2 })).toBeCloseTo(8, 10);
-    expect(concentrationDrop({ ...q, T: 55, area: 2, dt: 60, C: 0.1 }, 5e-4, 3)).toBeLessThanOrEqual(0.09 + 1e-12);
+    expect(concentrationDrop({ ...q, T: 55, area: 2, dt: 60, C: 0.1 }, 5e-4, 3)).toBeLessThan(0.1);
   });
   it('hoán vị ion halide: 24 cách, đủ 4 ion', () => {
     const all = Array.from({ length: 24 }, (_, k) => halidePermutation(k).join(''));

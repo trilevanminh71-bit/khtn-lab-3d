@@ -376,8 +376,12 @@ export interface LabSolver {
   measure(ctx: SolveContext): TrialComputation;
   /** Trạng thái cảnh 3D xem trước khi thay đổi thông số (chưa đo) */
   preview(ctx: SolveContext): SceneVisualState;
-  /** Đáp án lý tưởng của đại lượng kết quả */
-  trueResult(ctx: SolveContext): number;
+  /**
+   * Đáp án lý tưởng của đại lượng kết quả. `ctx.params` = thông số của lần đo hợp lệ cuối (chưa đo → thông số đang chọn).
+   * `trials` = các lần đo HỢP LỆ; bộ giải có nhiều phép đo (vd. rơi / cân lực kế) dùng nó để chọn đúng cấu hình,
+   * khớp với estimateFromTrials. `trials` thiếu hoặc rỗng → tính theo `ctx.params`.
+   */
+  trueResult(ctx: SolveContext, trials?: TrialRecord[]): number;
   /** Ước lượng kết quả từ dữ liệu đo (để so sánh với cách tính của học sinh) */
   estimateFromTrials(trials: TrialRecord[], ctx: SolveContext): number;
   /** Danh sách id sự cố đang xảy ra với thông số hiện tại */

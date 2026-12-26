@@ -3,14 +3,13 @@
  *  1) Câu hỏi sau thí nghiệm (Post-Quiz) → 2) Chấm điểm chi tiết từng tiêu chí + GIẢI THÍCH LÍ DO TRỪ ĐIỂM
  *  → 3) Khảo sát Likert 5 sao → 4) Nộp: lưu IndexedDB, xếp hàng đồng bộ LAN, sinh MÃ QR < 180 ký tự để GV quét offline.
  */
-import { validTrials } from '../utils/trialTable';
+import { computeResult, validTrials } from '../utils/trialTable';
 import { checkSubmission } from '../utils/submitCheck';
 import { getActionLog } from '../utils/bugSnapshot';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Printer, Send, Star, TrendingUp } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
-import { getSolver } from '../engines/solverRegistry';
 import { gradeQuiz, gradeSubmission } from '../engines/gradingEngine';
 import { addSubmission, audit, db, enqueueSync, flushSyncQueue } from '../offline/db';
 import { encodeQrPayload } from '../utils/qrSyncCodec';
@@ -53,24 +52,8 @@ export default function LabReportModal() {
   const sheetRef = useRef<HTMLDivElement>(null);
 
   const computed = useMemo(() => {
-    const solver = getSolver(s.plugin.solverId);
-    // Đại lượng kết quả ứng với thông số của LẦN ĐO CUỐI (không phụ thuộc thanh trượt chỉnh sau khi đo)
-    const last = s.trials[s.trials.length - 1];
-    const base = s.solveContext();
-    const ctx = last ? { ...base, params: last.params } : base;
     // Công thức bài lỗi → NaN: phiếu vẫn mở được, đáp án hiện "không tính được" thay vì làm sập ứng dụng
-    let trueValue = Number.NaN;
-    try {
-      trueValue = solver.trueResult(ctx);
-    } catch {
-      trueValue = Number.NaN;
-    }
-    let dataEstimate = Number.NaN;
-    try {
-      dataEstimate = solver.estimateFromTrials(validTrials(s.plugin, s.trials), ctx);
-    } catch {
-      dataEstimate = Number.NaN;
-    }
+    const { truth: trueValue, estimate: dataEstimate } = computeResult(s.plugin, s.trials, s.solveContext());
     const studentValue = parseViNumber(s.studentValue);
     const report = gradeSubmission(
       { plugin: s.plugin, trials: validTrials(s.plugin, s.trials), studentValue, trueValue, completedSteps: s.completedSteps, ppe: s.ppe, incidentCount: s.incidentCount, ppeGateSkipped: s.processSkipped.includes('ppe'), conclusion: s.conclusion, meniscusErrorMl: s.meniscusErrorMl },

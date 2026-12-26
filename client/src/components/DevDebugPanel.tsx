@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Bug, ChevronDown, ChevronUp } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { downloadBugSnapshot } from '../utils/bugSnapshot';
-import { getSolver } from '../engines/solverRegistry';
+import { computeResult } from '../utils/trialTable';
 import { LEVEL_TIER, type QualitySetting } from '../core/deviceTier';
 
 const QUALITY_NAME: Record<QualitySetting, string> = { auto: 'Tự động', low: 'Thấp', medium: 'Trung bình', high: 'Cao' };
@@ -17,17 +17,7 @@ const QUALITY_NAME: Record<QualitySetting, string> = { auto: 'Tự động', low
 export function DevDebugPanel() {
   const s = useLabStore();
   const [open, setOpen] = useState(true);
-  const solver = getSolver(s.plugin.solverId);
-  let truth = Number.NaN;
-  let est = Number.NaN;
-  try {
-    const last = s.trials[s.trials.length - 1];
-    const ctx = last ? { ...s.solveContext(), params: last.params } : s.solveContext();
-    truth = solver.trueResult(ctx);
-    est = solver.estimateFromTrials(s.trials, ctx);
-  } catch {
-    /* công thức lỗi */
-  }
+  const { truth, estimate: est } = computeResult(s.plugin, s.trials, s.solveContext());
   const inspect = { plugin: s.plugin.id, solver: s.plugin.solverId, seed: s.seed, hidden: s.hidden, params: s.params, completedSteps: s.completedSteps, ppe: s.ppe, incidents: s.activeIncidents, trials: s.trials.length, visual: s.visual, quality: s.qualityLevel };
   return (
     <div className="no-print fixed bottom-2 left-2 z-40 w-[min(94vw,360px)] rounded-lg border border-fuchsia-500/60 bg-slate-950/95 text-xs shadow-xl">

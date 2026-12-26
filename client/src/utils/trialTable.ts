@@ -3,7 +3,7 @@
  * Đầu vào: plugin + các lần đo. Đầu ra: danh sách cột (tham số → số đo → cột tự tính), lọc theo `showIf`,
  * và hàm đọc giá trị số / chữ của từng ô. Không làm thay đổi dữ liệu gốc.
  */
-import type { LabPluginDef, ParamDef, ShowIf, SummaryLine, TrialRecord } from '../types/lab';
+import type { LabPluginDef, ParamDef, ShowIf, SolveContext, SummaryLine, TrialRecord } from '../types/lab';
 import { evaluateFormula } from '../engines/formulaEvaluator';
 import { getSolver } from '../engines/solverRegistry';
 import { columnLabel } from './columnLabels';
@@ -153,6 +153,28 @@ export function trialIssue(plugin: LabPluginDef, t: TrialRecord, trials: TrialRe
 /** Các lần đo hợp lệ (dùng cho trung bình, ước lượng, chấm điểm) */
 export function validTrials(plugin: LabPluginDef, trials: TrialRecord[]): TrialRecord[] {
   return trials.filter((t) => !trialIssue(plugin, t, trials));
+}
+
+/**
+ * Đáp án đúng (`truth`) và giá trị suy ra từ số liệu (`estimate`) của đại lượng kết quả — dùng chung cho HUD, phiếu báo cáo,
+ * kiểm tra trước khi nộp và bảng Debug. Cả hai nhận cùng các lần đo hợp lệ và thông số của lần đo HỢP LỆ cuối
+ * (không phụ thuộc thanh trượt chỉnh sau khi đo). Công thức bài lỗi → NaN thay vì ném lỗi.
+ */
+export function computeResult(plugin: LabPluginDef, trials: TrialRecord[], base: SolveContext): { truth: number; estimate: number } {
+  const valid = validTrials(plugin, trials);
+  const last = valid[valid.length - 1] ?? trials[trials.length - 1];
+  const ctx = last ? { ...base, params: last.params } : base;
+  const safe = (run: () => number): number => {
+    try {
+      return run();
+    } catch {
+      return Number.NaN;
+    }
+  };
+  return {
+    truth: safe(() => getSolver(plugin.solverId).trueResult(ctx, valid)),
+    estimate: safe(() => getSolver(plugin.solverId).estimateFromTrials(valid, ctx))
+  };
 }
 
 /** Xử lí số liệu tự động của bài; lỗi dữ liệu → danh sách rỗng */

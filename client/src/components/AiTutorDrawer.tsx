@@ -17,7 +17,7 @@ import { currentGuidedSnapshot } from '../store/useGuidedStore';
 import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { genericHints, guardrailCheck, kbForSubject } from '../data/offlineTutorKB';
 import { aiContext, ANSWER_HIDDEN_NOTE, processStage, publicLessonText, revealsAnswer, smartTutorReply, suggestedQuestions, type TutorSituation } from '../engines/tutorBrain';
-import { getSolver } from '../engines/solverRegistry';
+import { computeResult } from '../utils/trialTable';
 import { bumpAiQuota, getAiCache, getAiQuotaUsed, setAiCache } from '../offline/db';
 import { focusablesIn, hasOpenModal } from './ModalShell';
 import { createGuard } from '../utils/debounceGuard';
@@ -93,24 +93,15 @@ function currentSituation(): TutorSituation {
 }
 
 /**
- * Đáp số thật của bài theo thông số đang chọn và theo thông số của lần đo cuối (giống phiếu báo cáo).
+ * Đáp số thật của bài theo thông số đang chọn (không đưa lần đo nào) và theo các lần đo hợp lệ (giống phiếu báo cáo).
  * Công thức lỗi / không tính được (NaN) → bỏ giá trị đó (không kiểm tra được thì không chặn).
  */
-function lessonTruths(): number[] {
+export function lessonTruths(): number[] {
   const s = useLabStore.getState();
-  const solver = getSolver(s.plugin.solverId);
   const base = s.solveContext();
-  const last = s.trials[s.trials.length - 1];
-  const out: number[] = [];
-  for (const ctx of last ? [base, { ...base, params: last.params }] : [base]) {
-    try {
-      const v = solver.trueResult(ctx);
-      if (Number.isFinite(v)) out.push(v);
-    } catch {
-      /* công thức bài lỗi → không có đáp số để đối chiếu */
-    }
-  }
-  return out;
+  const truths = [computeResult(s.plugin, [], base).truth];
+  if (s.trials.length) truths.push(computeResult(s.plugin, s.trials, base).truth);
+  return truths.filter(Number.isFinite);
 }
 
 /** Câu trả lời có thể lộ đáp số của bài đang làm không */

@@ -5,9 +5,8 @@
  * Ý nghĩa: không cho nộp khi chưa đủ lần đo hợp lệ, thiếu kết quả/kết luận, hoặc kết quả lệch bất thường so với chính số liệu đo.
  */
 import type { LabPluginDef, SolveContext, TrialRecord } from '../types/lab';
-import { getSolver } from '../engines/solverRegistry';
 import { parseViNumber } from '../services/appServices';
-import { validTrials } from './trialTable';
+import { computeResult, validTrials } from './trialTable';
 
 /** Thời gian làm bài tối thiểu hợp lí (giây) — ngắn hơn thì cảnh báo */
 export const MIN_REASONABLE_SEC = 180;
@@ -56,13 +55,7 @@ export function checkSubmission(input: {
   if (!Number.isFinite(value)) blockers.push(`Chưa nhập ${labelInSentence(plugin.result.label)}.`);
   if (input.conclusion.trim().length < MIN_CONCLUSION_CHARS) blockers.push('Chưa viết kết luận (ít nhất một câu).');
   if (valid.length > 0 && Number.isFinite(value)) {
-    let est = Number.NaN;
-    try {
-      const last = valid[valid.length - 1];
-      est = getSolver(plugin.solverId).estimateFromTrials(valid, { ...input.ctx, params: last.params });
-    } catch {
-      est = Number.NaN;
-    }
+    const est = computeResult(plugin, trials, input.ctx).estimate;
     if (!Number.isFinite(est)) blockers.push('Số liệu đo chưa đủ để tính kết quả — kiểm tra lại các lần đo.');
     else if (est !== 0 && (Math.abs(value - est) / Math.abs(est)) * 100 > MAX_DATA_DEVIATION_PERCENT)
       blockers.push('Kết quả em nhập lệch quá xa so với số liệu em đã đo — kiểm tra lại phép tính và đơn vị.');

@@ -31,11 +31,10 @@ import { GuidedModeToggle, useProcessPosition } from './GuidedCoach';
 import { useGuidedStore } from '../store/useGuidedStore';
 import { ModalShell } from './ModalShell';
 import { createPortal } from 'react-dom';
-import { getSolver } from '../engines/solverRegistry';
 import { parseViNumber } from '../services/appServices';
 import { ChartGrid } from './DataChart';
 import type { TrialRecord } from '../types/lab';
-import { validTrials, valueIssue } from '../utils/trialTable';
+import { computeResult, validTrials, valueIssue } from '../utils/trialTable';
 import { checkSubmission } from '../utils/submitCheck';
 import type { QuizQuestion } from '../types/lab';
 import { ExtensionBadge } from './ExtensionBadge';
@@ -158,24 +157,8 @@ function ResultCompare() {
   const trials = useLabStore((s) => s.trials);
   const studentValue = useLabStore((s) => s.studentValue);
   const rows = useMemo(() => {
-    const s = useLabStore.getState();
-    const solver = getSolver(plugin.solverId);
-    const last = trials[trials.length - 1];
-    const base = s.solveContext();
-    const ctx = last ? { ...base, params: last.params } : base;
-    let est = Number.NaN;
-    try {
-      est = solver.estimateFromTrials(validTrials(plugin, trials), ctx);
-    } catch {
-      est = Number.NaN;
-    }
     // Công thức bài lỗi → NaN, bảng hiện "không tính được" thay vì làm sập HUD
-    let truth = Number.NaN;
-    try {
-      truth = solver.trueResult(ctx);
-    } catch {
-      truth = Number.NaN;
-    }
+    const { truth, estimate: est } = computeResult(plugin, trials, useLabStore.getState().solveContext());
     return { truth, est, mine: parseViNumber(studentValue) };
   }, [plugin, trials, studentValue]);
   const d = plugin.result.decimals + 1;

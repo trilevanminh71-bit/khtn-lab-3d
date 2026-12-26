@@ -35,8 +35,11 @@ const errorText = (v: number): string => (v >= 999 ? '—' : fmtVi(v, 1));
 /** Tạo nội dung CSV có BOM UTF-8 để Excel hiển thị đúng tiếng Việt */
 export function toCsv(rows: Array<Array<string | number>>): string {
   const esc = (v: string | number): string => {
-    const s = String(v);
-    return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = String(v);
+    // Excel chạy ô bắt đầu bằng = + - @ (hoặc tab / xuống dòng) như công thức; tên học sinh do máy khác gửi tới nên phải
+    // vô hiệu bằng dấu nháy đơn. Số (kể cả số âm "-0,5") không thể là công thức → giữ nguyên.
+    if (/^[=+\-@\t\r\n]/.test(s) && !/^[+-]?\d[\d.,]*$/.test(s)) s = `'${s}`;
+    return /[",;\r\n\t]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
 }

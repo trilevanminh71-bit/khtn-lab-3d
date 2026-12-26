@@ -250,19 +250,20 @@ async function markFailedAttempt(items: SyncQueueItem[], reason: string, permane
 }
 
 /** Gửi lần lượt từng bài của một lô bị máy chủ từ chối cả lô (4xx) để tìm đúng bài hỏng, không bỏ oan bài tốt */
-async function sendOneByOne(apiUrl: string, items: SyncQueueItem[], timeoutMs: number): Promise<{ sent: number; offline: boolean }> {
+async function sendOneByOne(apiUrl: string, items: SyncQueueItem[], timeoutMs: number): Promise<{ sent: number; stopped: boolean }> {
   let sent = 0;
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     const r = await postBatch(apiUrl, [it.payload], timeoutMs);
     if (r.kind === 'ok') sent += await markDelivered([it], r.rejected);
+    else if (r.kind === 'http' && r.status === 429) return { sent, stopped: true };
     else if (r.kind === 'http') await markFailedAttempt([it], `Máy chủ trả lỗi ${r.status}`, isPermanentHttpError(r.status));
     else {
       // Mất mạng giữa chừng: các bài còn lại để lần sau (không tính là lỗi của bài)
-      return { sent, offline: true };
+      return { sent, stopped: true };
     }
   }
-  return { sent, offline: false };
+  return { sent, stopped: false };
 }
 
 /** Lần gửi đang chạy — các lần gọi chồng nhau được xếp nối tiếp, không gửi trùng một bài hai lần */
@@ -271,6 +272,7 @@ let inFlight: Promise<number> | null = null;
 /**
  * Gửi hàng đợi lên server LAN/Cloud theo lô ≤ SYNC_CHUNK_SIZE bài.
  *  - Lô lỗi 4xx → gửi lại từng bài; bài lỗi vĩnh viễn được gắn cờ `failed` (giữ trên máy, không chặn các bài sau).
+ *  - 429 (máy chủ giới hạn tần suất) → giữ nguyên, không tính lần thử, lần sau gửi lại.
  *  - Lỗi 5xx → tăng số lần thử; quá SYNC_MAX_TRIES thì gác sang bên.
  *  - Mất mạng / hết thời gian chờ → giữ nguyên để thử lại sau.
  * Đầu vào: apiUrl, thời gian chờ mỗi lô. Đầu ra: số bài máy chủ đã nhận.
@@ -300,7 +302,8 @@ async function flushOnce(apiUrl: string, timeoutMs: number): Promise<number> {
         sent += await markDelivered(batch, r.rejected);
         continue;
       }
-      if (r.kind === 'network') break;
+      // Mất mạng hoặc bị giới hạn tần suất: chưa phải lỗi của bài → dừng, lần sau gửi lại
+      if (r.kind === 'network' || r.status === 429) break;
       if (isPermanentHttpError(r.status)) {
         if (batch.length === 1) {
           await markFailedAttempt(batch, `Máy chủ trả lỗi ${r.status}`, true);
@@ -308,10 +311,10 @@ async function flushOnce(apiUrl: string, timeoutMs: number): Promise<number> {
         }
         const one = await sendOneByOne(apiUrl, batch, timeoutMs);
         sent += one.sent;
-        if (one.offline) break;
+        if (one.stopped) break;
         continue;
       }
-      // 5xx / 408 / 429: máy chủ đang trục trặc → tăng số lần thử cho lô này, dừng để lần sau thử tiếp
+      // 5xx / 408: máy chủ đang trục trặc → tăng số lần thử cho lô này, dừng để lần sau thử tiếp
       await markFailedAttempt(batch, `Máy chủ trả lỗi ${r.status}`, false);
       break;
     } catch {

@@ -2555,6 +2555,7 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Gửi bàn:": "Send bench:",
   "Gửi cho bạn": "Send to a friend",
   "Gửi cho bạn (mã QR / đường link)": "Send to a friend (QR code / link)",
+  "Gửi lại": "Send again",
   "Gửi sao lưu lên máy chủ": "Send backup to server",
   "H₂O₂ phân hủy": "H₂O₂ decomposition",
   "H₂SO₄ + H₂O → dung dịch loãng hơn (tỏa nhiệt nhẹ)": "H₂SO₄ + H₂O → a more dilute solution (slightly exothermic)",

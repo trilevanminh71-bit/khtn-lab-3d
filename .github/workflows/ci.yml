@@ -49,7 +49,7 @@ jobs:
           retention-days: 7
 
   server:
-    name: Máy chủ (py_compile)
+    name: Máy chủ (py_compile, unittest)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -61,4 +61,8 @@ jobs:
         run: >
           python -m py_compile server/app/main.py server/app/database.py server/app/models.py
           server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py
-          server/app/api/submissions.py server/app/api/tutor.py
+          server/app/api/submissions.py server/app/api/tutor.py server/app/ratelimit.py
+      - name: Cài thư viện máy chủ
+        run: pip install -r server/requirements.txt httpx
+      - name: Kiểm thử máy chủ
+        run: python -m unittest discover -s server/tests

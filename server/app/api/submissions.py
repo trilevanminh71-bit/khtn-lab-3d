@@ -1,23 +1,24 @@
 """
 api/submissions.py — Thu bài & phân tích:
-- POST /api/submissions/sync             : nhận lô bài nộp (bỏ qua trùng uid; TỪ CHỐI bài rỗng/bất thường; gắn cờ nghi vấn)
+- POST /api/submissions/sync             : nhận lô bài nộp (bỏ qua trùng uid; TỪ CHỐI bài rỗng/bất thường; gắn cờ nghi vấn; giới hạn tần suất → 429, xem ratelimit.py)
 - GET  /api/analytics/class/{class_code}/rejected : bài bị máy chủ từ chối (rỗng / bất thường) của lớp
 - GET  /api/submissions/{uid}/events     : nhật kí thao tác của một bài nộp (cần ADMIN_TOKEN nếu đã đặt)
 - GET  /api/analytics/class/{class_code} : thống kê lớp (điểm TB, hệ số Hake g TB, ngộ nhận) + danh sách bài
 - GET  /api/backup                       : tải toàn bộ bài nộp (cần ADMIN_TOKEN nếu đã đặt)
-- POST /api/backup                       : khôi phục / gửi sao lưu từ trình duyệt giáo viên
+- POST /api/backup                       : khôi phục / gửi sao lưu từ trình duyệt giáo viên (cần ADMIN_TOKEN nếu đã đặt) (cần ADMIN_TOKEN nếu đã đặt)
 """
 from __future__ import annotations
 
 from collections import Counter
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_session
 from ..integrity import check_submission
 from ..models import RejectedSubmission, Submission, SubmissionEvent
+from ..ratelimit import caller_ip, sync_limiter
 from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse
 from .assignments import require_admin
 from .auth import ensure_classroom, sanitize_code
@@ -137,7 +138,8 @@ async def store_batch(session: AsyncSession, items: list[SubmissionIn], source: 
 
 
 @router.post("/submissions/sync", response_model=SyncResponse)
-async def sync_submissions(body: SyncRequest, session: AsyncSession = Depends(get_session)) -> SyncResponse:
+async def sync_submissions(body: SyncRequest, request: Request, session: AsyncSession = Depends(get_session)) -> SyncResponse:
+    sync_limiter.take(caller_ip(request), len(body.submissions))
     inserted, dup, rejected, flagged = await store_batch(session, body.submissions, "lan")
     return SyncResponse(received=len(body.submissions), inserted=inserted, duplicates=dup, rejected=rejected, flagged=flagged)
 
@@ -190,7 +192,10 @@ async def export_backup(session: AsyncSession = Depends(get_session), x_admin_to
 
 
 @router.post("/backup", response_model=BackupStored)
-async def import_backup(body: BackupIn, session: AsyncSession = Depends(get_session)) -> BackupStored:
+async def import_backup(
+    body: BackupIn, session: AsyncSession = Depends(get_session), x_admin_token: str | None = Header(default=None)
+) -> BackupStored:
+    require_admin(x_admin_token)
     inserted, _, _, _ = await store_batch(session, body.submissions, "backup")
     return BackupStored(stored=inserted)
 

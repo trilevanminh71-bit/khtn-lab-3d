@@ -12,7 +12,7 @@ import { audit, db } from '../offline/db';
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception } from '../data/misconceptionKB';
 import { mean, normalizedGain } from '../engines/statistics';
-import { apiFetch, fmtVi } from '../services/appServices';
+import { apiFetch, fmtVi, pushBackupToServer, readAdminToken, saveAdminToken } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
@@ -59,6 +59,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const [cls, setCls] = useState('Tất cả');
   const [pluginFilter, setPluginFilter] = useState('Tất cả');
   const [msg, setMsg] = useState('');
+  const [adminToken, setAdminToken] = useState(readAdminToken);
+  /** true = máy chủ trả 401 khi gửi sao lưu → hiện ô nhập mã quản trị */
+  const [needToken, setNeedToken] = useState(false);
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [showSeed, setShowSeed] = useState(false);
   /** null = chưa đồng bộ; false = máy chủ cũ chưa có kiểm tra bài nộp; true = có */
@@ -256,10 +259,16 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const pushBackup = async (): Promise<void> => {
     try {
       const subs = await db.submissions.toArray();
-      const r = await apiFetch<{ stored: number }>('/api/backup', { method: 'POST', body: JSON.stringify({ submissions: subs }) }, 15000);
+      const r = await pushBackupToServer(subs, adminToken);
+      saveAdminToken(adminToken);
+      setNeedToken(false);
       setMsg(`Máy chủ đã lưu ${r.stored} bài.`);
     } catch (e) {
-      setMsg(`Không gửi được sao lưu: ${e instanceof Error ? e.message : String(e)}`);
+      const m = e instanceof Error ? e.message : String(e);
+      if (m.includes('401')) {
+        setNeedToken(true);
+        setMsg('Máy chủ yêu cầu mã quản trị.');
+      } else setMsg(`Không gửi được sao lưu: ${m}`);
     }
   };
   const clearAll = (): void =>
@@ -431,6 +440,12 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                     <button className="btn justify-start" onClick={() => void pushBackup()}><RefreshCw size={16} /> Gửi sao lưu lên máy chủ</button>
                     <button className="btn-danger justify-start" onClick={clearAll}><Trash2 size={16} /> Xóa toàn bộ bài nộp trên máy này</button>
                   </div>
+                  {needToken && (
+                    <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void pushBackup(); }}>
+                      <input className="input w-full sm:w-72" type="password" value={adminToken} onChange={(e) => setAdminToken(e.target.value)} placeholder="Mã quản trị máy chủ (ADMIN_TOKEN)" aria-label="Mã quản trị máy chủ" autoComplete="off" />
+                      <button className="btn" type="submit">Gửi lại</button>
+                    </form>
+                  )}
                 </section>
               )}
             </div>

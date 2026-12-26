@@ -14,11 +14,13 @@ const FIXED: Record<string, number> = { Li: 1, Na: 1, K: 1, Rb: 1, Cs: 1, Be: 2,
 const METALS = new Set(['Li', 'Na', 'K', 'Rb', 'Cs', 'Be', 'Mg', 'Ca', 'Sr', 'Ba', 'Al', 'Zn', 'Ag', 'Fe', 'Cu', 'Mn', 'Cr', 'Ni', 'Co', 'Pb', 'Sn', 'Hg', 'Ti', 'V', 'Cd', 'Sc', 'Au', 'Pt', 'Bi']);
 const HALOGENS = ['Cl', 'Br', 'I'];
 const SUBSCRIPTS = '₀₁₂₃₄₅₆₇₈₉';
+const SUPERSCRIPTS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const SUB = (f: string): string => f.replace(/\d/g, (d) => SUBSCRIPTS[Number(d)]);
 
 /** Chuẩn hóa chỉ số dưới Unicode (H₂O → H2O) và dấu điện tích (MnO4^-, SO4 2- → tách điện tích) */
 function normalize(raw: string): { body: string; charge: number } {
   let s = raw.trim().replace(/[₀-₉]/g, (c) => String(SUBSCRIPTS.indexOf(c)));
-  s = s.replace(/[⁰¹²³⁴-⁹]/g, (c) => `^${'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)}`).replace(/[⁺]/g, '+').replace(/[⁻−–]/g, '-');
+  s = s.replace(/[⁰¹²³⁴-⁹]/g, (c) => `^${SUPERSCRIPTS.indexOf(c)}`).replace(/[⁺]/g, '+').replace(/[⁻−–]/g, '-');
   // Ion đơn nguyên tố viết liền: Fe3+, Cl-, S2- → chữ số là độ lớn điện tích
   const mono = s.match(/^([A-Z][a-z]?)(\d?)([+-])$/);
   if (mono) return { body: mono[1], charge: Number(mono[2] || '1') * (mono[3] === '+' ? 1 : -1) };
@@ -31,6 +33,11 @@ function normalize(raw: string): { body: string; charge: number } {
 /** "Fe2(SO4)3" → { counts: {Fe:2,S:3,O:12}, charge: 0 } */
 export function parseFormula(raw: string): { counts: Record<string, number>; charge: number } {
   const { body, charge } = normalize(raw);
+  return { counts: countAtoms(body), charge };
+}
+
+/** Đếm nguyên tử trong phần công thức đã bỏ điện tích */
+function countAtoms(body: string): Record<string, number> {
   if (!body) throw new RedoxError('Hãy nhập công thức hóa học.');
   const stack: Array<Record<string, number>> = [{}];
   const re = /([A-Z][a-z]?)(\d*)|(\()|(\))(\d*)/y;
@@ -54,10 +61,11 @@ export function parseFormula(raw: string): { counts: Record<string, number>; cha
     }
   }
   if (stack.length !== 1) throw new RedoxError('Thiếu dấu ngoặc đóng.');
-  return { counts: stack[0], charge };
+  return stack[0];
 }
 
 export interface OxidationResult {
+  /** Số oxi hóa theo nguyên tố; nguyên tố có hai số oxi hóa khác nhau thì tách theo ion, vd. "N (trong NH₄⁺)" */
   states: Record<string, number>;
   steps: string[];
 }
@@ -67,7 +75,37 @@ export const formatOxidation = (x: number): string => (Number.isInteger(x) ? sig
 
 /** Xác định số oxi hóa; ném RedoxError khi quy tắc phổ thông không đủ để kết luận */
 export function oxidationStates(raw: string): OxidationResult {
-  const { counts, charge } = parseFormula(raw);
+  const { body, charge } = normalize(raw);
+  const counts = countAtoms(body);
+  // Muối ammonium: tách cation NH₄⁺ và gốc acid để N ở hai nơi không bị tính trung bình (NH₄NO₃: −3 và +5)
+  const salt = body.match(/^(?:NH4(?!\d)|\(NH4\)(\d*))(.+)$/);
+  if (salt && charge === 0) {
+    const anion = countAtoms(salt[2]);
+    if (Object.keys(anion).some((e) => !METALS.has(e))) return ammoniumSalt(salt[2], anion, -Number(salt[1] || '1'));
+  }
+  return statesOf(counts, charge);
+}
+
+/** Số oxi hóa trong muối ammonium: NH₄⁺ (N −3, H +1) ghép với phần gốc acid có tổng điện tích `charge` */
+function ammoniumSalt(body: string, counts: Record<string, number>, charge: number): OxidationResult {
+  const cation: Record<string, number> = { N: -3, H: 1 };
+  const rest = statesOf(counts, charge);
+  const name = `${SUB(body)}${charge === -1 ? '' : (Math.abs(charge) + '').replace(/\d/g, (d) => SUPERSCRIPTS[Number(d)])}⁻`;
+  const states: Record<string, number> = {};
+  for (const [el, v] of Object.entries(cation)) {
+    if (rest.states[el] === undefined || rest.states[el] === v) states[el] = v;
+    else {
+      states[`${el} (trong NH₄⁺)`] = v;
+      states[`${el} (trong ${name})`] = rest.states[el];
+    }
+  }
+  for (const [el, v] of Object.entries(rest.states)) if (cation[el] === undefined) states[el] = v;
+  const steps = ['Muối ammonium: tách thành ion NH₄⁺ và gốc acid rồi tính riêng từng phần.', 'Trong NH₄⁺: H là +1, N là −3 (tổng bằng +1).', ...rest.steps.map((s) => `Trong ${name}: ${s}`)];
+  return { states, steps };
+}
+
+/** Áp dụng quy tắc số oxi hóa cho số nguyên tử và điện tích đã biết */
+function statesOf(counts: Record<string, number>, charge: number): OxidationResult {
   const els = Object.keys(counts);
   const steps: string[] = [];
   const states: Record<string, number> = {};
@@ -153,7 +191,6 @@ export const REDOX_REACTIONS: RedoxReaction[] = [
   { name: 'NH₃ + O₂ (xúc tác Pt)', left: [[4, 'NH3'], [5, 'O2']], right: [[4, 'NO'], [6, 'H2O']], reducer: { species: 'NH₃', element: 'N', from: -3, to: 2 }, oxidizer: { species: 'O₂', element: 'O', from: 0, to: -2 }, multipliers: [2, 5], note: 'Giai đoạn đầu của sản xuất nitric acid.' }
 ];
 
-const SUB = (f: string): string => f.replace(/\d/g, (d) => SUBSCRIPTS[Number(d)]);
 export function equationText(r: RedoxReaction, balanced: boolean): string {
   const side = (s: Array<[number, string]>): string => s.map(([k, f]) => `${balanced && k > 1 ? k : ''}${SUB(f)}`).join(' + ');
   return `${side(r.left)} → ${side(r.right)}`;

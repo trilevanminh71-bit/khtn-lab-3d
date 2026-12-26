@@ -563,6 +563,8 @@ export function flaskExcessMl(s: SbState): number {
  *  - Hết acid: 2MnO₄⁻ + 3H₂O₂ → 2MnO₂↓ + 3O₂ + 2OH⁻ + 2H₂O (nhận 3e → cùng lượng KMnO₄ chỉ oxi hóa được 3/5 lượng chất khử).
  */
 function reactFlask(f: SbState): void {
+  // Trạng thái thiếu trường (vd. tạo trước khi có `used`) → coi là 0 để không sinh NaN
+  for (const k of ['sample', 'used', 'acid', 'h2o2', 'kmno4', 'o2']) f[k] = f[k] ?? 0;
   const step = (share: number, limit: number): number => {
     // share = phần chất khử tiêu thụ so với phản ứng nhận 5e
     const bySample = Math.min(f.kmno4, limit, Math.max(0, f.sample - f.used) / share);

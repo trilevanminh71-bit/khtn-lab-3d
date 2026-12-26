@@ -261,7 +261,67 @@ describe('Bảo toàn lượng chất khi trộn ngẫu nhiên', () => {
       expect(sum(baMmol)).toBeCloseTo(add.ba, 4);
       expect(sum((s) => amount(s, 'agno3') * 0.1 + s.agcl)).toBeCloseTo(add.ag, 4);
       expect(sum((s) => s.so4 + s.baso4)).toBeCloseTo(add.so4, 4);
-      for (const v of [...Object.values(a), ...Object.values(b)]) expect(v).toBeGreaterThanOrEqual(-1e-9);
+      for (const v of [...Object.values(a), ...Object.values(b)]) expect(v).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+describe('Sửa sau rà soát W6', () => {
+  const base = mix(50, ['naoh', 20], ['kmno4', 10]).s;
+  it.each([['hcl', 20], ['h2so4', 1]] as [MixSpecies, number][])('trung hòa xong mới tới KMnO₄ + H₂O₂: %s vừa đủ trung hòa NaOH → MnO₂, pH 7', (acid, ml) => {
+    const other = mix(50, [acid, ml], ['h2o2', 10]).s;
+    for (const [from, to] of [[other, base], [base, other]]) {
+      const r = pourBetween(from, to, from.vol, 250);
+      // 2 mmol H⁺ + 2 mmol OH⁻ hết nhau; 0,2 mmol MnO₄⁻ → 0,2 mmol MnO₂ + 0,3 mmol O₂
+      expect(r.b.mno2).toBeCloseTo(0.2, 6);
+      expect(r.b.o2).toBeCloseTo(0.3 * 24.79, 3);
+      expect(amount(r.b, 'naoh')).toBeCloseTo(0, 6);
+      expect(mixPh(r.b)).toBe(7);
+      expect(mixLook(r.b).text).toContain('kết tủa nâu đen');
+      expect(r.message).not.toContain('Cl₂'); // HCl đã trung hòa hết, không còn là môi trường acid
+    }
+  });
+  it('acid dư sau trung hòa mới acid hóa KMnO₄', () => {
+    // HCl 30 mL = 3 mmol, trừ 2 mmol OH⁻ còn 1 mmol ≥ 0,6 mmol cần dùng → còn 0,4 mmol
+    const r = pourBetween(mix(50, ['hcl', 30], ['h2o2', 10]).s, base, 90, 250);
+    expect(r.b.mno2).toBe(0);
+    expect(hMmol(r.b)).toBeCloseTo(0.4, 6);
+    expect(clMmol(r.b)).toBeCloseTo(3, 6);
+    expect(r.message).toContain('Cl₂');
+  });
+  it('bình nón có trạng thái thiếu trường (bản cũ chưa có `used`) không sinh NaN', () => {
+    const items = ['buret', 'binh-non', 'chai-kmno4'];
+    let w = placeItem(createWorld(items), items, 1, 0, 0, 0, 0).world;
+    w = setControl(w, items, 2, 'open', 1, PPE).world;
+    w = doAction(w, items, 0, 'fill', PPE).world;
+    w.states[1] = { vol: 15, sample: 10, acid: 5, h2o2: 0, cat: 0, kmno4: 0, local: 0, o2: 0, swirl: 0, brown: 0, add: 5 };
+    w = doAction(w, items, 0, 'drop', PPE).world;
+    const f = w.states[1];
+    for (const v of Object.values(f)) expect(Number.isFinite(v)).toBe(true);
+    expect(f.used).toBeCloseTo(0.05, 9);
+    expect(flaskReducerMl(f)).toBeCloseTo(9.95, 9);
+  });
+  it('ethanol vừa hết: lượng MnO₂ không âm vì sai số dấu phẩy động', () => {
+    for (let k = 0; k < 5000; k++) {
+      const s: SbState = { ...water(50), x_h2so4: 10, x_kmno4: 100, x_ethanol: 0.0501 + k * 1e-6 };
+      reactOverTime(s, 36000);
+      expect(s.mno2).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it('lời nhắc iodine khớp màu nhìn thấy khi còn một ít iodine', () => {
+    const { s, msg } = mix(10, ['iodine', 1.04], ['thio', 0.08]);
+    expect(amount(s, 'iodine')).toBeCloseTo(0.04, 6);
+    expect(mixLook(s).text).toContain('iodine');
+    expect(msg).toContain('nhạt bớt');
+    expect(msg).not.toContain('khử hết');
+  });
+  it('phenolphthalein chỉ báo hồng khi còn dư OH⁻ sau khi tạo Cu(OH)₂', () => {
+    const { s, msg } = mix(50, ['cuso4', 5], ['phenol', 1], ['naoh', 10]);
+    expect(mixPh(s)).toBe(7);
+    expect(msg).not.toContain('HỒNG');
+    expect(s.rx & 128).toBe(0);
+    const more = addToBeaker(s, 'naoh', 5, 250);
+    expect(more.message).toContain('HỒNG');
+    expect(mixLook(more.state).text).toContain('hồng');
   });
 });

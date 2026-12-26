@@ -148,11 +148,20 @@ function consumeAcid(s: SbState, mol: number): void {
 }
 
 /**
- * Phản ứng nhanh xảy ra ngay khi trộn (KMnO₄ + H₂O₂). Trả về các bit phản ứng mới xảy ra.
+ * Phản ứng nhanh xảy ra ngay khi trộn: trung hòa, KMnO₄ + H₂O₂, tạo kết tủa, thiosulfate + iodine. Trả về các bit phản ứng mới xảy ra.
  * Thay đổi trực tiếp `s` (đã được sao chép bởi nơi gọi).
  */
 export function reactNow(s: SbState): number {
   let fired = 0;
+  // Trung hòa trước tiên (H⁺ + OH⁻ nhanh nhất) — chỉ acid còn dư mới làm môi trường cho KMnO₄
+  const oh = amount(s, 'naoh') * DILUTE_M * 1e-3;
+  const n = Math.min(oh, acidMol(s));
+  if (n > 1e-9) {
+    consumeAcid(s, n);
+    setAmt(s, 'naoh', amount(s, 'naoh') - (n / DILUTE_M) * 1e3);
+    s.T += (n * 57000) / (Math.max(1, s.vol) * 4.18);
+    fired |= 64;
+  }
   const kMol = amount(s, 'kmno4') * KMNO4_M * 1e-3;
   const pMol = amount(s, 'h2o2') * H2O2_M * 1e-3;
   if (kMol > 1e-9 && pMol > 1e-9) {
@@ -177,16 +186,6 @@ export function reactNow(s: SbState): number {
       fired |= 2;
     }
   }
-  // Trung hòa
-  const oh = amount(s, 'naoh') * DILUTE_M * 1e-3;
-  const n = Math.min(oh, acidMol(s));
-  if (n > 1e-9) {
-    consumeAcid(s, n);
-    setAmt(s, 'naoh', amount(s, 'naoh') - (n / DILUTE_M) * 1e3);
-    s.T += (n * 57000) / (Math.max(1, s.vol) * 4.18);
-    fired |= 64;
-  }
-  if (amount(s, 'phenol') > 0.05 && amount(s, 'naoh') > 0.05) fired |= 128;
   // Ion bạc gặp ion chloride → AgCl kết tủa trắng
   // Lấy Cl⁻ tự do trước, rồi NaCl, HCl (H⁺ ở lại thành HNO₃), BaCl₂ (Ba²⁺ ở lại dung dịch). Đơn vị mmol.
   const ag = amount(s, 'agno3') * DILUTE_M;
@@ -222,6 +221,8 @@ export function reactNow(s: SbState): number {
     s.cuoh2 = (s.cuoh2 ?? 0) + c * 1e3;
     fired |= 512;
   }
+  // Xét sau khi Cu²⁺ đã lấy OH⁻; cùng điều kiện với màu hồng ở mixLook
+  if (amount(s, 'phenol') > 0.05 && mixPh(s) > 8.3) fired |= 128;
   // Ba²⁺ + SO₄²⁻ → BaSO₄↓
   const baFree = s.ba ?? 0; // mmol
   const b = Math.min(baFree + amount(s, 'bacl2') * DILUTE_M, s.so4 ?? 0);
@@ -269,11 +270,11 @@ export function reactOverTime(s: SbState, dt: number): void {
     const want = k * (1 - Math.exp(-rate * dt)) * KMNO4_M * 1e-3; // mol MnO₄⁻
     const ethMol = amount(s, 'ethanol') * ETHANOL_M * 1e-3;
     const toMn = Math.min(want, acidMol(s) / 3, ethMol / 2.5);
-    const toMnO2 = Math.min(want - toMn, (ethMol - 2.5 * toMn) / 1.5);
+    const toMnO2 = Math.max(0, Math.min(want - toMn, (ethMol - 2.5 * toMn) / 1.5)); // chặn sai số làm tròn âm
     consumeAcid(s, 3 * toMn);
     setAmt(s, 'kmno4', k - ((toMn + toMnO2) / KMNO4_M) * 1e3);
     setAmt(s, 'ethanol', amount(s, 'ethanol') - ((2.5 * toMn + 1.5 * toMnO2) / ETHANOL_M) * 1e3);
-    s.mno2 += toMnO2 * 1e3; // mmol
+    s.mno2 = (s.mno2 ?? 0) + toMnO2 * 1e3; // mmol
     s.rx = (s.rx ?? 0) | 4;
   }
   const th = amount(s, 'thio');
@@ -294,12 +295,12 @@ export function reactOverTime(s: SbState, dt: number): void {
 /** Lời nhắc khi dùng HCl làm môi trường acid cho KMnO₄ */
 export const HCL_KMNO4_NOTE =
   'Không nên dùng hydrochloric acid để acid hóa KMnO₄: ion Cl⁻ có thể bị oxi hóa thành khí Cl₂ độc — hãy dùng sulfuric acid loãng.';
-/** KMnO₄ và HCl đang cùng có mặt trong cốc */
-export const hclWithKmno4 = (s: SbState): boolean => amount(s, 'kmno4') > 0.01 && amount(s, 'hcl') > 0.01;
+/** KMnO₄ và HCl (phần còn dư sau khi trung hòa NaOH, cùng nồng độ 0,1 M) đang cùng có mặt trong cốc */
+export const hclWithKmno4 = (s: SbState): boolean => amount(s, 'kmno4') > 0.01 && amount(s, 'hcl') - amount(s, 'naoh') > 0.01;
 
 /** Lời mô tả khi thiosulfate vừa khử iodine */
 const thioIodineText = (s: SbState): string =>
-  amount(s, 'iodine') > 0.05 ? 'Màu iodine nhạt bớt: thiosulfate mới khử được một phần iodine.' : 'Màu của iodine biến mất: thiosulfate đã khử hết iodine.';
+  amount(s, 'iodine') > 1e-4 ? 'Màu iodine nhạt bớt: thiosulfate mới khử được một phần iodine.' : 'Màu của iodine biến mất: thiosulfate đã khử hết iodine.';
 
 export interface MixResult {
   state: SbState;

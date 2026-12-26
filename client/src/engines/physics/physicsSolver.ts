@@ -125,11 +125,11 @@ export const newtonSolver: LabSolver = {
     const t = quantize(Math.sqrt((2 * s) / a) * (1 + 0.006 * gaussian(ctx.rng)), 0.001);
     return {
       values: { t: roundTo(t, 3) },
-      visual: { progress: 1, animMs: Math.round(Math.min(4000, t * 1000)), gateFlash: true, readout: `${t.toFixed(3)} s`, orientation: 'horizontal', massCount: Math.round(p(ctx, 'm', 0) / 50) }
+      visual: { progress: 1, animMs: Math.round(Math.min(4000, t * 1000)), gateFlash: true, readout: `${t.toFixed(3)} s`, orientation: 'horizontal', gatePos: s, massCount: Math.round(p(ctx, 'm', 0) / 50) }
     };
   },
   preview(ctx) {
-    return { progress: 0, animMs: 0, gateFlash: false, readout: '0.000 s', orientation: 'horizontal', massCount: Math.round(p(ctx, 'm', 0) / 50), forceLabel: `F = ${p(ctx, 'F', 0.5).toFixed(2)} N` };
+    return { progress: 0, animMs: 0, gateFlash: false, readout: '0.000 s', orientation: 'horizontal', gatePos: p(ctx, 's', 50) / 100, massCount: Math.round(p(ctx, 'm', 0) / 50), forceLabel: `F = ${p(ctx, 'F', 0.5).toFixed(2)} N` };
   },
   trueResult(ctx) {
     return h(ctx, 'M', 0.5);

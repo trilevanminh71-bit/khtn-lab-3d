@@ -3,7 +3,7 @@
  *  - buildTrackScene  : máng nghiêng / đệm khí nằm ngang / giá rơi tự do thẳng đứng + cổng quang điện + đồng hồ hiện số.
  *  - buildCircuitScene: bảng mạch pin – khóa K – biến trở – R₀ – ampe kế – vôn kế, có hạt dòng điện chạy.
  * Đầu vào: sceneOptions của plugin. Đầu ra: SceneHandle (root, interactive, snapPoints, update, tick, dispose).
- * Trạng thái hiển thị (SceneVisualState) đọc từ solver: progress, animMs, readout, gateFlash, gatePos, massCount,
+ * Trạng thái hiển thị (SceneVisualState) đọc từ solver: progress, animMs, readout, gateFlash, gatePos (m), massCount,
  * switchOn, current, rheostat, readoutA, readoutV, danger.
  */
 import * as THREE from 'three';
@@ -187,7 +187,11 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
   const anim = new Anim();
   let lastNonce = -1;
   let flash = 0;
-  let gateFrac = 0.88;
+  /** Vị trí cổng dọc đường đi (0 = đầu, 1 = cuối); 0,88 ứng với s = 1 m trên băng nằm ngang */
+  const FAR_GATE = 0.88;
+  let gateFrac = FAR_GATE;
+  /** Cổng dời theo quãng đường s do bộ giải gửi → vật dừng đúng ở cổng */
+  let gateMoves = vertical;
 
   /** Vị trí của vật theo tiến trình p ∈ [0,1] (nhanh dần đều: quãng đường ∝ t²) */
   const place = (p: number): void => {
@@ -212,6 +216,18 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
         marker.position.set(0, y, 0);
         if (snap.filled) gate.position.set(0, y - 0.09, 0);
         gateFrac = (start.y - y) / (start.y - end.y);
+      }
+      // Băng nằm ngang: cổng cách vị trí xuất phát của xe đúng tỉ lệ với s (gatePos tính bằng m)
+      if (orientation === 'horizontal' && typeof v.gatePos === 'number') {
+        gateMoves = true;
+        gateFrac = FAR_GATE * Math.min(1, v.gatePos);
+        const x = start.x + (end.x - start.x) * gateFrac;
+        // Chỉ gán khi cổng thật sự dời, để không ngắt hoạt cảnh đặt cổng
+        if (Math.abs(snap.position.x - x) > 1e-9) {
+          snap.position.x = x;
+          marker.position.x = x;
+          if (snap.filled) gate.position.x = x;
+        }
       }
       // Gia trọng trên xe
       const masses = vis.num(v, 'massCount', 0);
@@ -241,9 +257,9 @@ export function buildTrackScene(options: SceneOptions): SceneHandle {
       if (!vertical) gateSettle.tick(dt);
       if (anim.active) {
         const p = anim.tick(dt);
-        // Vật đi hết quãng đường tới cổng quang điện (đối với rơi tự do dừng tại cổng)
-        place(vertical ? Math.sqrt(gateFrac) * Math.min(1, p) : p);
-        if (p > 0.85 && flash <= 0) flash = 0.4;
+        // Cổng dời theo s (rơi tự do, đệm khí): vật dừng tại cổng đúng lúc đồng hồ dừng; còn lại: vật chạy hết đường
+        place(gateMoves ? Math.sqrt(gateFrac) * Math.min(1, p) : p);
+        if (p > (orientation === 'horizontal' && gateMoves ? 0.97 : 0.85) && flash <= 0) flash = 0.4;
       }
       if (flash > 0) flash -= dt;
       beamMat.color.set(flash > 0 ? '#22c55e' : '#ef4444');

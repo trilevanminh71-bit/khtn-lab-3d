@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { addToBeaker, amount, initMix, MIX_REACTIONS, mixLook, mixPh, pourBetween, reactOverTime, type MixSpecies } from '../sandboxMixing';
-import { createWorld, readoutsFor, sandboxAlerts, type SbState } from '../sandboxSim';
+import { advanceWorld, createWorld, doAction, flaskExcessMl, flaskReducerMl, placeItem, readoutsFor, sandboxAlerts, setControl, type SandboxWorld, type SbState } from '../sandboxSim';
 import { decodeScenario, scenarioCodeFrom } from '../../utils/sandboxScenario';
 
 const PPE = { goggles: true, gloves: true, labelCheck: true };
@@ -162,5 +162,72 @@ describe('G12 – danh pháp và kịch bản cũ', () => {
     expect(sc?.items).toEqual(['buret', 'binh-non', 'chai-hcl']);
     expect(sc?.links).toEqual([-1, 0, -1]);
     expect(createWorld(sc?.items ?? []).states).toHaveLength(3);
+  });
+});
+
+describe('C5 – bình nón: H₂O₂ được bảo toàn', () => {
+  const items = ['buret', 'binh-non', 'chai-kmno4', 'chai-h2so4', 'chai-h2o2'];
+  function flask(acidMl: number, h2o2Ml: number): SandboxWorld {
+    let w = placeItem(createWorld(items), items, 1, 0, 0, 0, 0).world;
+    for (const k of [2, 3, 4]) w = setControl(w, items, k, 'open', 1, PPE).world;
+    w = doAction(w, items, 0, 'fill', PPE).world;
+    if (acidMl) {
+      w = setControl(w, items, 1, 'add', acidMl, PPE).world;
+      w = doAction(w, items, 1, 'acid', PPE).world;
+    }
+    if (h2o2Ml) {
+      w = setControl(w, items, 1, 'add', h2o2Ml, PPE).world;
+      w = doAction(w, items, 1, 'h2o2', PPE).world;
+    }
+    return w;
+  }
+  const drops = (w: SandboxWorld, n: number): SandboxWorld => {
+    let x = w;
+    for (let k = 0; k < n; k++) x = doAction(x, items, 0, 'drop', PPE).world;
+    return x;
+  };
+  it('1 mL H₂O₂ + 10 mL KMnO₄: còn 0,432 mL, 12,4 mL O₂; thêm MnO₂ và đợi: 17,1 mL O₂, vẫn không màu', () => {
+    let w = drops(flask(5, 1), 200);
+    let f = w.states[1];
+    expect(f.h2o2).toBeCloseTo(0.432, 3);
+    expect(f.o2).toBeCloseTo(12.395, 1);
+    expect(flaskExcessMl(f)).toBe(0);
+    expect(f.acid).toBeCloseTo(5 - 0.3, 6); // 0,2 mmol MnO₄⁻ cần 0,6 mmol H⁺ = 0,3 mL H₂SO₄ 1 M
+    w = setControl(w, items, 1, 'cat', 1, PPE).world;
+    for (let k = 0; k < 60; k++) {
+      w = advanceWorld(w, items, 60);
+      expect(flaskExcessMl(w.states[1])).toBe(0);
+    }
+    f = w.states[1];
+    expect(f.h2o2).toBeCloseTo(0, 6);
+    expect(f.o2).toBeCloseTo(17.1, 1);
+    expect(readoutsFor(w, items, 1)[1].value).toBe('không màu');
+  });
+  it('dư KMnO₄ thì tím; thêm H₂O₂ sau đó thì mất màu', () => {
+    let w = drops(flask(5, 1), 400); // 20 mL > 17,6 mL
+    expect(flaskExcessMl(w.states[1])).toBeCloseTo(2.4, 4);
+    w = doAction(w, items, 1, 'h2o2', PPE).world;
+    expect(flaskExcessMl(w.states[1])).toBe(0);
+    expect(w.states[1].h2o2).toBeCloseTo(2 - 20 / 17.6, 4);
+  });
+  it('mẫu chất khử: điểm tương đương vẫn ở 10,00 mL', () => {
+    let w = doAction(flask(5, 0), items, 1, 'sample', PPE).world;
+    w = drops(w, 200);
+    expect(flaskExcessMl(w.states[1])).toBe(0);
+    expect(flaskReducerMl(w.states[1])).toBeCloseTo(0, 6);
+    w = drops(w, 1);
+    expect(flaskExcessMl(w.states[1])).toBeCloseTo(0.05, 6);
+    expect(readoutsFor(w, items, 1)[1].value).toContain('điểm tương đương');
+  });
+  it('không acid: 2MnO₄⁻ + 3H₂O₂ → 2MnO₂ + 3O₂ — nâu, H₂O₂ và O₂ khớp phương trình', () => {
+    const f = drops(flask(0, 1), 200).states[1];
+    expect(f.brown).toBe(1);
+    expect(f.h2o2).toBeCloseTo(1 - 0.3 / 0.88, 5);
+    expect(f.o2).toBeCloseTo(0.3 * 24.79, 1);
+  });
+  it('KMnO₄ không gặp chất khử thì giữ màu tím, không tự tạo MnO₂', () => {
+    const f = drops(flask(0, 0), 20).states[1];
+    expect(f.brown).toBe(0);
+    expect(flaskExcessMl(f)).toBeCloseTo(1, 6);
   });
 });

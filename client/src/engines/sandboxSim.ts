@@ -8,6 +8,7 @@
  *  - Lực kế: lò xo k = 40 N/m, quả nặng 50 g; dao động tắt dần quanh vị trí cân bằng — đợi kim đứng yên mới đọc. Giới hạn đo 5 N.
  *  - Cốc nước + đèn cồn: công suất truyền ~60 W; dT/dt = P/(m·c) − k(T − T₀); sôi ở 100 °C rồi bay hơi (L = 2,26·10⁶ J/kg).
  *  - Burette KMnO₄ 0,02 M: 1 giọt ≈ 0,05 mL; 10 mL mẫu chất khử tương đương 10,00 mL KMnO₄. Thiếu acid → kết tủa nâu MnO₂.
+ *    Bình nón giữ LƯỢNG CÒN LẠI: `kmno4` = KMnO₄ chưa phản ứng (dư), `h2o2`, `acid` giảm khi phản ứng, `used` = mL mẫu đã bị oxi hóa.
  *  - Hydrogen peroxide 3%: phân hủy bậc 1, nhanh hơn ~100 lần khi có MnO₂; 1 mL tạo tối đa ≈ 10,9 mL O₂.
  *  - Kính hiển vi: độ phóng đại = vật kính × thị kính 10×; vật kính lớn có độ sâu trường ảnh hẹp → chỉ chỉnh ốc vi cấp.
  *  - Đĩa petri: sinh trưởng logistic, tốc độ phụ thuộc nhiệt độ (tối ưu ~37 °C).
@@ -208,7 +209,9 @@ const BEAKER_ML = 250;
 const FLASK_ML = 250;
 /** mL KMnO₄ 0,02 M tương đương với 1 mL H₂O₂ 3% (0,88 M; tỉ lệ 2 : 5) */
 const KMNO4_PER_H2O2 = 17.6;
-/** mL O₂ (25 °C) tạo ra từ 1 mL H₂O₂ 3% */
+/** mL H₂SO₄ 1 M mà 1 mL KMnO₄ 0,02 M cần (3 H⁺ cho 1 MnO₄⁻) */
+const ACID_PER_KMNO4 = 0.03;
+/** mL O₂ (25 °C) tạo ra khi 1 mL H₂O₂ 3% phân hủy (2H₂O₂ → 2H₂O + O₂); bị KMnO₄ oxi hóa thì gấp đôi (1 H₂O₂ → 1 O₂) */
 const O2_PER_ML = 10.9;
 const BOTTLES = ['chai-kmno4', 'chai-h2so4', 'chai-h2o2', 'chai-ethanol', 'chai-iodine', 'chai-tinh-bot', 'chai-naoh', 'chai-hcl', 'chai-phenol', 'chai-nacl', 'chai-agno3', 'chai-cuso4', 'chai-bacl2', 'chai-thio'];
 /** Lượng rót mặc định từ chai vào cốc (mL) — học sinh đổi được trong bảng điều khiển cốc (khóa `bml`) */
@@ -273,7 +276,7 @@ export function initState(id: string): SbState {
     case 'coc-thuy-tinh':
       return { vol: 150, T: AMBIENT_C, ...initMix(), ml: BEAKER_POUR_ML, bml: BOTTLE_POUR_ML };
     case 'binh-non':
-      return { vol: 0, sample: 0, acid: 0, h2o2: 0, cat: 0, kmno4: 0, local: 0, o2: 0, swirl: 0, brown: 0, add: 5 };
+      return { vol: 0, sample: 0, used: 0, acid: 0, h2o2: 0, cat: 0, kmno4: 0, local: 0, o2: 0, swirl: 0, brown: 0, add: 5 };
     case 'buret':
       return { valve: 0, left: 0, drops: 0, acc: 0 };
     case 'ong-nghiem':
@@ -548,11 +551,33 @@ function addSpill(w: SandboxWorld, ml: number, hazard: number): void {
 }
 /** Lượng KMnO₄ (mL) mà chất khử trong bình nón còn tiêu thụ được */
 export function flaskReducerMl(s: SbState): number {
-  return (s.sample ?? 0) + (s.h2o2 ?? 0) * KMNO4_PER_H2O2;
+  return (s.sample ?? 0) - (s.used ?? 0) + (s.h2o2 ?? 0) * KMNO4_PER_H2O2;
 }
-/** Phần KMnO₄ dư (mL) — dương nghĩa là đã quá điểm tương đương, dung dịch giữ màu hồng/tím */
+/** Phần KMnO₄ chưa phản ứng (mL) — dương nghĩa là đã quá điểm tương đương, dung dịch giữ màu hồng/tím */
 export function flaskExcessMl(s: SbState): number {
-  return Math.max(0, (s.kmno4 ?? 0) - flaskReducerMl(s));
+  return Math.max(0, s.kmno4 ?? 0);
+}
+/**
+ * KMnO₄ phản ứng ngay với chất khử trong bình nón (mẫu trước, rồi H₂O₂); trừ đúng lượng đã phản ứng nên không dùng lại lần hai.
+ *  - Đủ acid: 2MnO₄⁻ + 5H₂O₂ + 6H⁺ → 2Mn²⁺ + 5O₂ + 8H₂O (nhận 5e).
+ *  - Hết acid: 2MnO₄⁻ + 3H₂O₂ → 2MnO₂↓ + 3O₂ + 2OH⁻ + 2H₂O (nhận 3e → cùng lượng KMnO₄ chỉ oxi hóa được 3/5 lượng chất khử).
+ */
+function reactFlask(f: SbState): void {
+  const step = (share: number, limit: number): number => {
+    // share = phần chất khử tiêu thụ so với phản ứng nhận 5e
+    const bySample = Math.min(f.kmno4, limit, Math.max(0, f.sample - f.used) / share);
+    f.used += bySample * share;
+    const byH2o2 = Math.min(f.kmno4 - bySample, limit - bySample, (f.h2o2 * KMNO4_PER_H2O2) / share);
+    const h2o2 = (byH2o2 * share) / KMNO4_PER_H2O2;
+    f.h2o2 = f.h2o2 - h2o2 < 1e-9 ? 0 : f.h2o2 - h2o2;
+    f.o2 += h2o2 * 2 * O2_PER_ML;
+    const k = bySample + byH2o2;
+    f.kmno4 = f.kmno4 - k < 1e-6 ? 0 : f.kmno4 - k;
+    return k;
+  };
+  const acidic = step(1, f.acid / ACID_PER_KMNO4);
+  f.acid = Math.max(0, f.acid - acidic * ACID_PER_KMNO4);
+  if (step(0.6, Infinity) > 1e-6) f.brown = 1;
 }
 /** Độ nét ảnh kính hiển vi (0..1) */
 export function microscopeSharpness(s: SbState): number {
@@ -576,7 +601,7 @@ function deliverKmno4(w: SandboxWorld, items: string[], buretSlot: number, ml: n
   f.kmno4 += ml;
   f.vol += ml;
   f.local = Math.min(3, f.local + (ml / DROP_ML) * 0.6);
-  if (!f.acid && f.kmno4 > 0) f.brown = 1;
+  reactFlask(f);
   if (f.vol > FLASK_ML) {
     addSpill(w, f.vol - FLASK_ML, 2);
     f.vol = FLASK_ML;
@@ -738,6 +763,7 @@ export function doAction(
     case 'binh-non:sample':
       s.sample += 10;
       s.vol += 10;
+      reactFlask(s);
       return ok('Đã lấy 10,00 mL mẫu chất khử bằng pipette (tương đương 10,00 mL KMnO₄ 0,02 M).');
     case 'binh-non:acid':
       if (idx(items, 'chai-h2so4') < 0) return no('Cần đặt chai sulfuric acid lên bàn.');
@@ -752,6 +778,7 @@ export function doAction(
       if (s.vol + flaskAddMl(s) > FLASK_ML) return no('Bình nón sắp đầy — đổ bỏ bớt trước.');
       s.h2o2 += flaskAddMl(s);
       s.vol += flaskAddMl(s);
+      reactFlask(s);
       return ok(
         `Đã rót ${flaskAddMl(s)} mL hydrogen peroxide 3%.${s.cat ? ' Có MnO₂ nên sủi bọt mạnh.' : ' Chưa có xúc tác: phân hủy rất chậm.'}${ppeNote('chai-h2o2', ppe)}`
       );

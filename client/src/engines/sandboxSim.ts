@@ -1067,6 +1067,7 @@ export function readoutsFor(world: SandboxWorld, items: string[], slot: number):
         { label: 'Đã cho vào', value: parts.length ? parts.join('; ') : 'chỉ có nước' },
         { label: 'Nhiệt độ thật', value: `${fmt(s.T, 1)} °C (đọc bằng nhiệt kế)` }
       ];
+      if ((s.hno3 ?? 0) > 0.005) out.push({ label: 'Nitric acid sinh ra', value: `${fmt(s.hno3, 2)} mmol` });
       if ((s.o2 ?? 0) > 0.05) out.splice(2, 0, { label: 'Khí O₂ đã thoát', value: `${fmt(s.o2, 1)} mL` });
       return out;
     }
@@ -1251,7 +1252,7 @@ export function pourBeaker(world: SandboxWorld, items: string[], from: number, t
   w.states[to] = r.b;
   if (r.overflow > 0) {
     const hz =
-      amount(r.b, 'h2so4') + amount(r.b, 'kmno4') + amount(r.b, 'naoh') + amount(r.b, 'hcl') + amount(r.b, 'bacl2') > 0.5
+      amount(r.b, 'h2so4') + amount(r.b, 'kmno4') + amount(r.b, 'naoh') + amount(r.b, 'hcl') + amount(r.b, 'bacl2') + (r.b.hno3 ?? 0) * 10 > 0.5
         ? 2
         : amount(r.b, 'iodine') + amount(r.b, 'h2o2') + amount(r.b, 'agno3') + amount(r.b, 'cuso4') + amount(r.b, 'thio') > 0.5
           ? 1

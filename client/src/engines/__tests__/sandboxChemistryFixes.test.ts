@@ -1,0 +1,77 @@
+/**
+ * Kiểm thử cân bằng lượng chất ở chế độ Tự do thí nghiệm (đợt sửa C2, C4, C5, C8, G12).
+ * Giá trị mong đợi tính tay từ phương trình: KMnO₄ 0,02 M; H₂O₂ 0,88 M; H₂SO₄ 1 M; HCl, AgNO₃, NaOH, BaCl₂, Na₂S₂O₃ 0,1 M;
+ * iodine 0,1% ≈ 0,004 M; khí ở 25 °C, 1 bar: 24,79 L/mol.
+ */
+import { describe, expect, it } from 'vitest';
+import { addToBeaker, amount, initMix, mixPh, pourBetween, reactOverTime, type MixSpecies } from '../sandboxMixing';
+import { createWorld, readoutsFor, type SbState } from '../sandboxSim';
+
+const water = (vol: number): SbState => ({ ...initMix(), vol, T: 25 });
+/** Rót lần lượt các chất vào cốc có `vol` mL nước, trả trạng thái và lời nhắc của lần rót cuối */
+function mix(vol: number, ...adds: [MixSpecies, number][]): { s: SbState; msg: string } {
+  let s = water(vol);
+  let msg = '';
+  for (const [sp, ml] of adds) {
+    const r = addToBeaker(s, sp, ml, 1000);
+    s = r.state;
+    msg = r.message;
+  }
+  return { s, msg };
+}
+/** mmol H⁺, Cl⁻ và bạc còn trong cốc (kể cả trong kết tủa) */
+const hMmol = (s: SbState): number => amount(s, 'h2so4') * 2 + amount(s, 'hcl') * 0.1 + (s.hno3 ?? 0);
+const clMmol = (s: SbState): number =>
+  (amount(s, 'hcl') + amount(s, 'nacl') + 2 * amount(s, 'bacl2')) * 0.1 + (s.cl ?? 0) + (s.agcl ?? 0);
+const baMmol = (s: SbState): number => amount(s, 'bacl2') * 0.1 + (s.ba ?? 0) + (s.baso4 ?? 0);
+
+describe('C4 – H⁺ theo dõi riêng với Cl⁻', () => {
+  it('10 mL HCl + 10 mL AgNO₃: pH ≈ 1,30 trong 20 mL và ≈ 2,23 trong 170 mL', () => {
+    for (const adds of [[['hcl', 10], ['agno3', 10]], [['agno3', 10], ['hcl', 10]]] as [MixSpecies, number][][]) {
+      expect(mixPh(mix(0, ...adds).s)).toBeCloseTo(1.301, 3);
+      const { s } = mix(150, ...adds);
+      expect(mixPh(s)).toBeCloseTo(2.23, 2);
+      expect(s.agcl).toBeCloseTo(1, 6);
+      expect(hMmol(s)).toBeCloseTo(1, 6);
+      expect(clMmol(s)).toBeCloseTo(1, 6);
+    }
+  });
+  it('acid sinh ra vẫn trung hòa được NaOH và làm thiosulfate vẩn đục', () => {
+    const { s } = mix(50, ['hcl', 10], ['agno3', 10], ['naoh', 10]);
+    expect(mixPh(s)).toBe(7);
+    const t = mix(50, ['hcl', 10], ['agno3', 10], ['thio', 5]).s;
+    reactOverTime(t, 36000);
+    expect(t.sulfur).toBeCloseTo(0.5, 4);
+    expect(hMmol(t)).toBeCloseTo(0, 4);
+  });
+  it('trung hòa không làm mất Cl⁻: thêm AgNO₃ vẫn có AgCl', () => {
+    const { s } = mix(50, ['hcl', 10], ['naoh', 10], ['agno3', 10]);
+    expect(s.agcl).toBeCloseTo(1, 6);
+    expect(mixPh(s)).toBe(7);
+  });
+  it('BaCl₂: tạo AgCl không làm mất Ba²⁺, tạo BaSO₄ không làm mất Cl⁻', () => {
+    const a = mix(50, ['bacl2', 10], ['agno3', 20], ['h2so4', 1]).s;
+    expect(a.agcl).toBeCloseTo(2, 6);
+    expect(a.baso4).toBeCloseTo(1, 6);
+    const b = mix(50, ['bacl2', 10], ['h2so4', 1], ['agno3', 20]).s;
+    expect(b.baso4).toBeCloseTo(1, 6);
+    expect(b.agcl).toBeCloseTo(2, 6);
+    for (const s of [a, b]) {
+      expect(baMmol(s)).toBeCloseTo(1, 6);
+      expect(hMmol(s)).toBeCloseTo(2, 6);
+    }
+  });
+  it('rót và lọc chia ion theo tỉ lệ, không thêm bớt', () => {
+    const { s } = mix(80, ['hcl', 10], ['agno3', 10]);
+    const r = pourBetween(s, water(0), 40, 250, true);
+    expect(hMmol(r.a) + hMmol(r.b)).toBeCloseTo(1, 6);
+    expect(mixPh(r.b)).toBeCloseTo(mixPh(s), 6);
+    expect(r.b.agcl).toBe(0);
+  });
+  it('bảng số đọc ghi nitric acid sinh ra', () => {
+    const items = ['coc-thuy-tinh'];
+    const w = createWorld(items);
+    w.states[0] = mix(50, ['hcl', 10], ['agno3', 10]).s;
+    expect(readoutsFor(w, items, 0).find((r) => r.label.includes('Nitric acid'))?.value).toBe('1,00 mmol');
+  });
+});

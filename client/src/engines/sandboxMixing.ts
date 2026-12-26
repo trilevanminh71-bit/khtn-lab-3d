@@ -17,6 +17,9 @@
  *  - CuSO₄ 0,1 M màu xanh lam; + NaOH → Cu(OH)₂↓ XANH LAM (sau khi đã trung hòa hết acid).
  *  - BaCl₂ 0,1 M + ion sulfate (H₂SO₄, CuSO₄) → BaSO₄↓ TRẮNG, không tan trong acid. Ion SO₄²⁻ theo dõi riêng (`so4`, mmol)
  *    vì trung hòa hay tạo kết tủa Cu(OH)₂ không làm mất sulfate.
+ *  - H⁺, Cl⁻, Ba²⁺ cũng được bảo toàn: `x_hcl`, `x_nacl`, `x_bacl2` là phần còn nguyên cặp ion; phần đã mất ion đi kèm giữ ở
+ *    `hno3` (H⁺ còn lại khi Cl⁻ của HCl đã thành AgCl), `cl` (Cl⁻ còn lại khi H⁺ đã phản ứng hoặc Ba²⁺ đã kết tủa),
+ *    `ba` (Ba²⁺ còn lại khi Cl⁻ đã kết tủa). Ví dụ HCl + AgNO₃ → AgCl↓ + HNO₃: dung dịch vẫn có tính acid.
  *  - Na₂S₂O₃ 0,1 M + acid: S₂O₃²⁻ + 2H⁺ → S↓ + SO₂ + H₂O — CHẬM, dung dịch đục vàng dần (bài tốc độ phản ứng):
  *    nồng độ thiosulfate / acid lớn hơn hoặc nhiệt độ cao hơn → đục nhanh hơn (≈ gấp đôi mỗi 10 °C).
  *  - Quy tắc an toàn: rót acid vào nước, KHÔNG rót nước vào acid; không đun dung dịch chứa cồn trên lửa trần.
@@ -29,7 +32,7 @@ export const MIX_SPECIES = ['kmno4', 'h2so4', 'h2o2', 'ethanol', 'iodine', 'star
 /** Kết tủa (mmol) — bị giữ lại khi lọc */
 export const PRECIPITATES = ['mno2', 'agcl', 'cuoh2', 'baso4', 'sulfur'] as const;
 /** Ion tan theo dõi riêng (mmol) — chia theo tỉ lệ khi rót, không bị giữ lại khi lọc */
-const IONS = ['so4'] as const;
+const IONS = ['so4', 'hno3', 'cl', 'ba'] as const;
 export type MixSpecies = (typeof MIX_SPECIES)[number];
 
 /** Chai trong tủ dụng cụ → dung dịch trong cốc */
@@ -105,7 +108,7 @@ const setAmt = (s: SbState, sp: MixSpecies, v: number): void => {
 
 /** Trạng thái hóa chất ban đầu của cốc (chỉ có nước) */
 export function initMix(): SbState {
-  const s: SbState = { mno2: 0, agcl: 0, cuoh2: 0, baso4: 0, sulfur: 0, so4: 0, o2: 0, fizz: 0, rx: 0, stir: 0 };
+  const s: SbState = { mno2: 0, agcl: 0, cuoh2: 0, baso4: 0, sulfur: 0, so4: 0, hno3: 0, cl: 0, ba: 0, o2: 0, fizz: 0, rx: 0, stir: 0 };
   for (const sp of MIX_SPECIES) s[key(sp)] = 0;
   return s;
 }
@@ -115,9 +118,22 @@ export function waterMl(s: SbState): number {
   return Math.max(0, s.vol - MIX_SPECIES.reduce((n, sp) => n + amount(s, sp), 0));
 }
 
-/** mL acid còn "tự do" (mol H⁺) sau khi đã dùng cho phản ứng */
+/** Tổng số mol H⁺ của acid mạnh còn trong cốc (H₂SO₄ cho 2 H⁺, HCl, HNO₃ sinh ra khi tạo AgCl) */
 function acidMol(s: SbState): number {
-  return amount(s, 'h2so4') * ACID_M * 2 * 1e-3;
+  return (amount(s, 'h2so4') * ACID_M * 2 + amount(s, 'hcl') * DILUTE_M + (s.hno3 ?? 0)) * 1e-3;
+}
+
+/** Tiêu thụ `mol` H⁺: HNO₃ trước, rồi HCl (Cl⁻ ở lại dung dịch), cuối cùng H₂SO₄ (SO₄²⁻ theo dõi ở `so4`) */
+function consumeAcid(s: SbState, mol: number): void {
+  let need = mol * 1e3; // mmol
+  const fromNitric = Math.min(need, s.hno3 ?? 0);
+  s.hno3 = (s.hno3 ?? 0) - fromNitric;
+  need -= fromNitric;
+  const fromHcl = Math.min(need, amount(s, 'hcl') * DILUTE_M);
+  setAmt(s, 'hcl', amount(s, 'hcl') - fromHcl / DILUTE_M);
+  s.cl = (s.cl ?? 0) + fromHcl;
+  need -= fromHcl;
+  if (need > 0) setAmt(s, 'h2so4', amount(s, 'h2so4') - need / (2 * ACID_M));
 }
 
 /**
@@ -129,7 +145,7 @@ export function reactNow(s: SbState): number {
   const kMol = amount(s, 'kmno4') * KMNO4_M * 1e-3;
   const pMol = amount(s, 'h2o2') * H2O2_M * 1e-3;
   if (kMol > 1e-9 && pMol > 1e-9) {
-    const hMol = acidMol(s);
+    const hMol = amount(s, 'h2so4') * ACID_M * 2 * 1e-3;
     // Môi trường acid: cần 3 mol H⁺ cho 1 mol MnO₄⁻
     const acidK = Math.min(kMol, pMol / 2.5, hMol / 3);
     if (acidK > 1e-9) {
@@ -150,34 +166,39 @@ export function reactNow(s: SbState): number {
       fired |= 2;
     }
   }
-  // Trung hòa: dùng HCl trước rồi tới H₂SO₄
+  // Trung hòa
   const oh = amount(s, 'naoh') * DILUTE_M * 1e-3;
-  const hHcl = amount(s, 'hcl') * DILUTE_M * 1e-3;
-  const hSul = acidMol(s);
-  const n = Math.min(oh, hHcl + hSul);
+  const n = Math.min(oh, acidMol(s));
   if (n > 1e-9) {
-    const fromHcl = Math.min(n, hHcl);
-    setAmt(s, 'hcl', amount(s, 'hcl') - (fromHcl / DILUTE_M) * 1e3);
-    setAmt(s, 'h2so4', amount(s, 'h2so4') - ((n - fromHcl) / (2 * ACID_M)) * 1e3);
+    consumeAcid(s, n);
     setAmt(s, 'naoh', amount(s, 'naoh') - (n / DILUTE_M) * 1e3);
     s.T += (n * 57000) / (Math.max(1, s.vol) * 4.18);
     fired |= 64;
   }
   if (amount(s, 'phenol') > 0.05 && amount(s, 'naoh') > 0.05) fired |= 128;
   // Ion bạc gặp ion chloride → AgCl kết tủa trắng
-  const ag = amount(s, 'agno3') * DILUTE_M * 1e-3;
-  const clFree = (amount(s, 'nacl') + amount(s, 'hcl')) * DILUTE_M * 1e-3;
-  const cl = clFree + amount(s, 'bacl2') * DILUTE_M * 2e-3; // BaCl₂ cho 2 mol Cl⁻
-  const m = Math.min(ag, cl);
-  if (m > 1e-9) {
-    setAmt(s, 'agno3', amount(s, 'agno3') - (m / DILUTE_M) * 1e3);
-    const fromNacl = Math.min(m, amount(s, 'nacl') * DILUTE_M * 1e-3);
-    setAmt(s, 'nacl', amount(s, 'nacl') - (fromNacl / DILUTE_M) * 1e3);
-    const fromHclAg = Math.min(m - fromNacl, amount(s, 'hcl') * DILUTE_M * 1e-3);
-    setAmt(s, 'hcl', amount(s, 'hcl') - (fromHclAg / DILUTE_M) * 1e3);
-    const fromBa = m - fromNacl - fromHclAg;
-    if (fromBa > 1e-12) setAmt(s, 'bacl2', amount(s, 'bacl2') - (fromBa / 2 / DILUTE_M) * 1e3);
-    s.agcl = (s.agcl ?? 0) + m * 1e3;
+  // Lấy Cl⁻ tự do trước, rồi NaCl, HCl (H⁺ ở lại thành HNO₃), BaCl₂ (Ba²⁺ ở lại dung dịch). Đơn vị mmol.
+  const ag = amount(s, 'agno3') * DILUTE_M;
+  const clTotal = (s.cl ?? 0) + (amount(s, 'nacl') + amount(s, 'hcl') + 2 * amount(s, 'bacl2')) * DILUTE_M;
+  const m = Math.min(ag, clTotal);
+  if (m > 1e-6) {
+    setAmt(s, 'agno3', amount(s, 'agno3') - m / DILUTE_M);
+    let need = m;
+    const fromFree = Math.min(need, s.cl ?? 0);
+    s.cl = (s.cl ?? 0) - fromFree;
+    need -= fromFree;
+    const fromNacl = Math.min(need, amount(s, 'nacl') * DILUTE_M);
+    setAmt(s, 'nacl', amount(s, 'nacl') - fromNacl / DILUTE_M);
+    need -= fromNacl;
+    const fromHcl = Math.min(need, amount(s, 'hcl') * DILUTE_M);
+    setAmt(s, 'hcl', amount(s, 'hcl') - fromHcl / DILUTE_M);
+    s.hno3 = (s.hno3 ?? 0) + fromHcl;
+    need -= fromHcl;
+    if (need > 1e-9) {
+      setAmt(s, 'bacl2', amount(s, 'bacl2') - need / 2 / DILUTE_M);
+      s.ba = (s.ba ?? 0) + need / 2;
+    }
+    s.agcl = (s.agcl ?? 0) + m;
     fired |= 256;
   }
   // Cu²⁺ + 2OH⁻ → Cu(OH)₂↓ (OH⁻ còn lại sau trung hòa)
@@ -191,10 +212,13 @@ export function reactNow(s: SbState): number {
     fired |= 512;
   }
   // Ba²⁺ + SO₄²⁻ → BaSO₄↓
-  const ba = amount(s, 'bacl2') * DILUTE_M; // mmol
-  const b = Math.min(ba, s.so4 ?? 0);
+  const baFree = s.ba ?? 0; // mmol
+  const b = Math.min(baFree + amount(s, 'bacl2') * DILUTE_M, s.so4 ?? 0);
   if (b > 1e-6) {
-    setAmt(s, 'bacl2', amount(s, 'bacl2') - b / DILUTE_M);
+    const fromFree = Math.min(b, baFree);
+    s.ba = baFree - fromFree;
+    setAmt(s, 'bacl2', amount(s, 'bacl2') - (b - fromFree) / DILUTE_M);
+    s.cl = (s.cl ?? 0) + 2 * (b - fromFree); // Cl⁻ của BaCl₂ ở lại dung dịch
     s.so4 = Math.max(0, (s.so4 ?? 0) - b);
     s.baso4 = (s.baso4 ?? 0) + b;
     fired |= 1024;
@@ -207,7 +231,7 @@ export function reactNow(s: SbState): number {
 /** pH gần đúng của dung dịch trong cốc (25 °C) */
 export function mixPh(s: SbState): number {
   const L = Math.max(1e-3, s.vol / 1000);
-  const h = acidMol(s) + amount(s, 'hcl') * DILUTE_M * 1e-3;
+  const h = acidMol(s);
   const oh = amount(s, 'naoh') * DILUTE_M * 1e-3;
   if (h > oh + 1e-9) return Math.max(0, -Math.log10((h - oh) / L));
   if (oh > h + 1e-9) return Math.min(14, 14 + Math.log10((oh - h) / L));
@@ -225,11 +249,11 @@ export function reactOverTime(s: SbState, dt: number): void {
     const rate = (Math.LN2 / 60) * Math.pow(2, (s.T - 25) / 10) * (stirring ? 3 : 1);
     const d = k * (1 - Math.exp(-rate * dt));
     setAmt(s, 'kmno4', k - d);
-    if (acidMol(s) < 1e-6) s.mno2 += d * KMNO4_M; // mmol
+    if (amount(s, 'h2so4') < 1e-3) s.mno2 += d * KMNO4_M; // mmol
     s.rx = (s.rx ?? 0) | 4;
   }
   const th = amount(s, 'thio');
-  const hFree = acidMol(s) + amount(s, 'hcl') * DILUTE_M * 1e-3 - amount(s, 'naoh') * DILUTE_M * 1e-3;
+  const hFree = acidMol(s) - amount(s, 'naoh') * DILUTE_M * 1e-3;
   if (th > 1e-4 && hFree > 1e-7) {
     // Tốc độ ∝ [S₂O₃²⁻]·[H⁺] (bậc 1 theo mỗi chất, [H⁺] bão hòa ở 0,1 M); gấp đôi mỗi 10 °C
     const L = Math.max(1e-3, s.vol / 1000);
@@ -237,12 +261,7 @@ export function reactOverTime(s: SbState, dt: number): void {
     const rate = 0.08 * (hM / 0.1) * Math.pow(2, (s.T - 25) / 10) * (stirring ? 1.5 : 1);
     const d = Math.min(th, th * (1 - Math.exp(-rate * dt)), (hFree / 2 / (DILUTE_M * 1e-3)));
     setAmt(s, 'thio', th - d);
-    // Acid bị tiêu thụ 2 mol H⁺ cho 1 mol S₂O₃²⁻: dùng HCl trước rồi tới H₂SO₄
-    let hNeed = 2 * d * DILUTE_M * 1e-3;
-    const fromHcl = Math.min(hNeed, amount(s, 'hcl') * DILUTE_M * 1e-3);
-    setAmt(s, 'hcl', amount(s, 'hcl') - (fromHcl / DILUTE_M) * 1e3);
-    hNeed -= fromHcl;
-    if (hNeed > 0) setAmt(s, 'h2so4', amount(s, 'h2so4') - (hNeed / (2 * ACID_M)) * 1e3);
+    consumeAcid(s, 2 * d * DILUTE_M * 1e-3); // 2 mol H⁺ cho 1 mol S₂O₃²⁻
     s.sulfur = (s.sulfur ?? 0) + d * DILUTE_M; // mmol
     s.rx = (s.rx ?? 0) | 2048;
   }

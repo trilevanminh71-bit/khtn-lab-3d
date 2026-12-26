@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { Database, Trash2, TriangleAlert } from 'lucide-react';
 import { cohenD, describeEffect, mean, normalizedGain, stdDev, welchTTest } from '../../engines/statistics';
 import { fmtVi } from '../../services/appServices';
+import { gainMeasurable } from '../../utils/teacherStats';
 import type { SubmissionRecord } from '../../types/lab';
 
 /** Biểu đồ cột đơn giản bằng SVG (không cần thư viện) */
@@ -41,16 +42,29 @@ interface Props {
   onClearSeed: () => void;
 }
 
+/** Mỗi lớp cần ít nhất chừng này bài đo được mức tăng trưởng mới so sánh */
+const MIN_PER_CLASS = 3;
+
+/**
+ * Hai nhóm đem so sánh: 10T1 (thực nghiệm) và 10T2 (đối chứng), chỉ gồm bài đo được mức tăng trưởng (đủ câu hỏi trước và sau, không bỏ qua).
+ * Số liệu thật thiếu thì dùng dữ liệu mẫu (seeded = true); vẫn thiếu → null, không so sánh.
+ */
+export function khktGroups(mine: SubmissionRecord[]): { a: SubmissionRecord[]; b: SubmissionRecord[]; seeded: boolean } | null {
+  const pick = (code: string, seed: boolean): SubmissionRecord[] => mine.filter((r) => r.classCode === code && gainMeasurable(r) && (r.source === 'seed') === seed && !r.serverRejected?.length);
+  for (const seeded of [false, true]) {
+    const a = pick('10T1', seeded);
+    const b = pick('10T2', seeded);
+    if (a.length >= MIN_PER_CLASS && b.length >= MIN_PER_CLASS) return { a, b, seeded };
+  }
+  return null;
+}
+
 export function KhktView({ mine, onLoadSeed, onClearSeed }: Props) {
   // KHKT: 10T1 (thực nghiệm) vs 10T2 (đối chứng)
   const khkt = useMemo(() => {
-    const pick = (code: string, seed: boolean): SubmissionRecord[] => mine.filter((r) => r.classCode === code && r.postMax > 0 && (r.source === 'seed') === seed && !r.serverRejected?.length);
-    const realA = pick('10T1', false);
-    const realB = pick('10T2', false);
-    const useSeed = realA.length < 3 || realB.length < 3;
-    const a = useSeed ? pick('10T1', true) : realA;
-    const b = useSeed ? pick('10T2', true) : realB;
-    if (a.length < 3 || b.length < 3) return null;
+    const groups = khktGroups(mine);
+    if (!groups) return null;
+    const { a, b, seeded } = groups;
     const ga = a.map((r) => normalizedGain(r.preScore, r.postScore, r.postMax));
     const gb = b.map((r) => normalizedGain(r.preScore, r.postScore, r.postMax));
     const sa = a.map((r) => r.score);
@@ -62,7 +76,7 @@ export function KhktView({ mine, onLoadSeed, onClearSeed }: Props) {
       score: { a: mean(sa), b: mean(sb), t: welchTTest(sa, sb), d: cohenD(sa, sb) },
       err: { a: mean(a.map((r) => r.relErrorPercent)), b: mean(b.map((r) => r.relErrorPercent)) },
       likert: { a: mean(a.flatMap((r) => r.likert)), b: mean(b.flatMap((r) => r.likert)) },
-      seeded: useSeed
+      seeded
     };
   }, [mine]);
 
@@ -73,7 +87,7 @@ export function KhktView({ mine, onLoadSeed, onClearSeed }: Props) {
             <button className="btn" onClick={onClearSeed}><Trash2 size={16} /> Xóa dữ liệu mẫu</button>
           </div>
           {!khkt ? (
-            <p className="text-slate-400">Cần ít nhất 3 bài nộp của mỗi lớp 10T1 (thực nghiệm) và 10T2 (đối chứng).</p>
+            <p className="text-slate-400">Cần ít nhất 3 bài nộp đã trả lời cả câu hỏi trước và sau thí nghiệm của mỗi lớp 10T1 (thực nghiệm) và 10T2 (đối chứng).</p>
           ) : (
             <>
               {khkt.seeded && <p className="rounded border border-amber-500 bg-amber-900/30 p-2 text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />Đang hiển thị có DỮ LIỆU MẪU mô phỏng. Khi dự thi phải dùng số liệu thực nghiệm thật thu từ học sinh.</p>}

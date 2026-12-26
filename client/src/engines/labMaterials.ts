@@ -47,8 +47,10 @@ function fresnelPatch(m: THREE.MeshPhysicalMaterial, body: string, key: string):
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <opaque_fragment>', body)
-      // Màu đã nhân trước alpha ở trên → bỏ bước nhân lần hai của three.js
-      .replace('#include <premultiplied_alpha_fragment>', '');
+      // Màu đã nhân trước alpha ở trên → bỏ bước nhân lần hai của three.js.
+      // Khi vẽ thẳng ra màn hình (không hậu kì, có TONE_MAPPING), màu "cộng thêm" đã bị đổi sang sRGB trước khi trộn
+      // nên phần sáng nhỏ bị phóng to 3–4 lần → nền sáng cháy trắng. Bình phương để trả về gần đúng độ sáng tuyến tính.
+      .replace('#include <premultiplied_alpha_fragment>', '#ifdef TONE_MAPPING\n  gl_FragColor.rgb *= gl_FragColor.rgb;\n#endif');
   };
   m.customProgramCacheKey = () => key;
 }

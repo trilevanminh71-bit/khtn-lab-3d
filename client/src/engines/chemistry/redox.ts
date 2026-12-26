@@ -75,13 +75,15 @@ export const formatOxidation = (x: number): string => (Number.isInteger(x) ? sig
 
 /** Xác định số oxi hóa; ném RedoxError khi quy tắc phổ thông không đủ để kết luận */
 export function oxidationStates(raw: string): OxidationResult {
-  const { body, charge } = normalize(raw);
-  const counts = countAtoms(body);
+  const { body: formula, charge } = normalize(raw);
+  const counts = countAtoms(formula);
   // Muối ammonium: tách cation NH₄⁺ và gốc acid để N ở hai nơi không bị tính trung bình (NH₄NO₃: −3 và +5)
-  const salt = body.match(/^(?:NH4(?!\d)|\(NH4\)(\d*))(.+)$/);
+  const salt = formula.match(/^(?:NH4(?!\d)|\(NH4\)(\d*))(.+)$/);
   if (salt && charge === 0) {
     const anion = countAtoms(salt[2]);
-    if (Object.keys(anion).some((e) => !METALS.has(e))) return ammoniumSalt(salt[2], anion, -Number(salt[1] || '1'));
+    // Gốc acid viết trong ngoặc, vd. NH4(NO3): bỏ cặp ngoặc bao ngoài để nhãn là NO₃⁻
+    const body = salt[2].replace(/^\(([^()]*)\)$/, '$1');
+    if (Object.keys(anion).some((e) => !METALS.has(e))) return ammoniumSalt(body, anion, -Number(salt[1] || '1'));
   }
   return statesOf(counts, charge);
 }

@@ -11,6 +11,11 @@ describe('C6 – muối ammonium và nitrate', () => {
     }
     expect(oxidationStates('NH4NO2').states['N (trong NO₂⁻)']).toBe(3);
   });
+  it('gốc acid viết trong ngoặc: nhãn không thừa ngoặc', () => {
+    expect(oxidationStates('NH4(NO3)')).toEqual(oxidationStates('NH4NO3'));
+    expect(oxidationStates('(NH4)2(SO4)')).toEqual(oxidationStates('(NH4)2SO4'));
+    expect(oxidationStates('(NH4)2Fe(SO4)2').states).toEqual({ N: -3, H: 1, Fe: 2, S: 6, O: -2 });
+  });
   it('muối chỉ có N ở một chỗ giữ một giá trị', () => {
     expect(oxidationStates('NH4Cl').states).toEqual({ N: -3, H: 1, Cl: -1 });
     expect(oxidationStates('HNO3').states).toEqual({ H: 1, N: 5, O: -2 });

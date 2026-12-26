@@ -461,9 +461,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                   <h3 className="mb-1 font-bold">Dữ liệu trên máy này</h3>
                   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                     <button className="btn justify-start" onClick={() => void backup()}><Download size={16} /> Sao lưu JSON toàn bộ</button>
-                    <label className="btn cursor-pointer justify-start">
+                    <label className="btn relative cursor-pointer justify-start focus-within:ring-2 focus-within:ring-lab-400">
                       <Upload size={16} /> Khôi phục từ file sao lưu
-                      <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && void restore(e.target.files[0])} />
+                      <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => e.target.files?.[0] && void restore(e.target.files[0])} />
                     </label>
                     <button className="btn justify-start" onClick={() => void pushBackup()}><RefreshCw size={16} /> Gửi sao lưu lên máy chủ</button>
                     <button className="btn-danger justify-start" onClick={clearAll}><Trash2 size={16} /> Xóa toàn bộ bài nộp trên máy này</button>

@@ -59,8 +59,8 @@ export default function AssetOverrideModal() {
     <ModalShell title="Tài nguyên 3D tùy biến" onClose={() => useLabStore.getState().closeModal()} icon={<ImagePlus size={18} />}>
       <div className="space-y-3 text-sm">
         <div>
-          <label className="label">Áp dụng cho bài</label>
-          <select className="input" value={pluginId} onChange={(e) => setPluginId(e.target.value)}>
+          <label className="label" htmlFor="asset-lesson">Áp dụng cho bài</label>
+          <select id="asset-lesson" className="input" value={pluginId} onChange={(e) => setPluginId(e.target.value)}>
             {groupBySubject(plugins).map((g) => (
               <optgroup key={g.subject} label={g.label}>
                 {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
@@ -69,16 +69,16 @@ export default function AssetOverrideModal() {
           </select>
         </div>
         {selected?.sceneTemplate === 'microscope' && (
-          <label className="btn w-full cursor-pointer">
+          <label className="btn relative w-full cursor-pointer focus-within:ring-2 focus-within:ring-lab-400">
             <Upload size={16} /> Tải ảnh tiêu bản kính hiển vi (≤ 3 MB)
-            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'image')} />
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'image')} />
           </label>
         )}
-        <label className="btn w-full cursor-pointer">
+        <label className="btn relative w-full cursor-pointer focus-within:ring-2 focus-within:ring-lab-400">
           <Upload size={16} /> Tải mô hình .glb (≤ 8 MB)
-          <input type="file" accept=".glb,model/gltf-binary" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'glb')} />
+          <input type="file" accept=".glb,model/gltf-binary" className="sr-only" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'glb')} />
         </label>
-        {msg && <p className="text-warn">{msg}</p>}
+        {msg && <p className="text-warn" role="status">{msg}</p>}
         <h3 className="font-bold">Tài nguyên đã lưu ({assets.length})</h3>
         <ul className="space-y-1">
           {assets.length === 0 && <li className="text-slate-400">Chưa có. Mặc định mọi mô hình được dựng bằng code (0 KB).</li>}

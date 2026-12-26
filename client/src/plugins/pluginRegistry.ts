@@ -7,6 +7,7 @@
  */
 import type { LabPluginDef, SceneTemplateId, SubjectId } from '../types/lab';
 import { SOLVER_IDS } from '../engines/solverRegistry';
+import { hashString } from '../utils/randomizer';
 import { validatePluginDef } from './pluginValidator';
 import { photogateSpeedPlugin } from './physics/photogateSpeed';
 import { freeFallPlugin } from './physics/freeFall';
@@ -55,8 +56,10 @@ export const BUILTIN_PLUGINS: LabPluginDef[] = [
   fluidDragLiftPlugin
 ];
 
-/** Chỉ số QR bắt đầu của bài tự tạo — tách hẳn khỏi bài mặc định để thêm bài mới không làm lệch mã */
+/** Mã QR bản cũ: bài tự tạo đánh số từ đây theo thứ tự id trên máy học sinh. Chỉ còn dùng để ĐỌC mã cũ */
 export const CUSTOM_INDEX_BASE = 500;
+/** Mã QR hiện nay: bài tự tạo = số này + mã băm 32 bit của id → không phụ thuộc máy nào đang có những bài nào */
+export const CUSTOM_HASH_BASE = 1_000_000;
 
 /** Gộp bài mặc định với bài tùy biến (bài tùy biến hợp lệ ghi đè theo id) */
 export function mergePlugins(custom: LabPluginDef[]): LabPluginDef[] {
@@ -68,26 +71,18 @@ export function mergePlugins(custom: LabPluginDef[]): LabPluginDef[] {
   return [...map.values()];
 }
 
-/** Chỉ số bài để mã hóa vào QR: bài mặc định theo thứ tự danh sách, bài tự tạo từ CUSTOM_INDEX_BASE theo thứ tự id */
-export function pluginIndexOf(id: string, all: LabPluginDef[]): number {
+/** Chỉ số bài để mã hóa vào QR: bài mặc định theo thứ tự danh sách, bài tự tạo theo mã băm của id */
+export function pluginIndexOf(id: string, _all?: LabPluginDef[]): number {
   const b = BUILTIN_PLUGINS.findIndex((p) => p.id === id);
-  if (b >= 0) return b;
-  const customIds = all
-    .filter((p) => !BUILTIN_PLUGINS.some((x) => x.id === p.id))
-    .map((p) => p.id)
-    .sort();
-  const c = customIds.indexOf(id);
-  return c >= 0 ? CUSTOM_INDEX_BASE + c : 99;
+  return b >= 0 ? b : CUSTOM_HASH_BASE + hashString(id);
 }
 
 export function pluginByIndex(index: number, all: LabPluginDef[]): LabPluginDef | undefined {
   if (index < BUILTIN_PLUGINS.length) return all.find((p) => p.id === BUILTIN_PLUGINS[index].id);
-  const customIds = all
-    .filter((p) => !BUILTIN_PLUGINS.some((x) => x.id === p.id))
-    .map((p) => p.id)
-    .sort();
-  const id = customIds[index - CUSTOM_INDEX_BASE];
-  return all.find((p) => p.id === id);
+  const custom = all.filter((p) => !BUILTIN_PLUGINS.some((x) => x.id === p.id));
+  if (index >= CUSTOM_HASH_BASE) return custom.find((p) => pluginIndexOf(p.id) === index);
+  const id = custom.map((p) => p.id).sort()[index - CUSTOM_INDEX_BASE];
+  return custom.find((p) => p.id === id);
 }
 
 /** Mô tả 5 template 3D dùng cho No-Code Wizard */

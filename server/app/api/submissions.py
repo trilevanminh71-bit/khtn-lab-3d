@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..database import get_session, upsert
 from ..integrity import check_submission
 from ..models import RejectedSubmission, Submission, SubmissionEvent
-from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse
+from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse, split_valid
 from .assignments import require_admin
 from .auth import ensure_classroom, sanitize_code
 
@@ -86,15 +86,15 @@ def to_out(r: Submission) -> SubmissionOut:
     )
 
 
-async def store_batch(session: AsyncSession, items: list[SubmissionIn], source: str) -> tuple[int, int, list[RejectedItem], int]:
-    """Lưu lô bài nộp, trả về (số bài mới, số bài trùng, bài bị từ chối, số bài bị gắn cờ)."""
+async def store_batch(session: AsyncSession, raw: list[Any], source: str) -> tuple[int, int, list[RejectedItem], int]:
+    """Lưu lô bài nộp (JSON thô), trả về (số bài mới, số bài trùng, bài bị từ chối, số bài bị gắn cờ)."""
+    items, rejected = split_valid(raw)
     if not items:
-        return 0, 0, [], 0
+        return 0, 0, rejected, 0
     uids = [s.uid for s in items]
     existing = set((await session.execute(select(Submission.uid).where(Submission.uid.in_(uids)))).scalars().all())
     inserted = 0
     flagged = 0
-    rejected: list[RejectedItem] = []
     seen: set[str] = set()
     # Tạo lớp trước và ghi theo thứ tự uid: hai lô trùng bài luôn khóa các dòng theo cùng thứ tự, không chờ chéo nhau
     for cls in sorted({sanitize_code(s.class_code) or "TUDO" for s in items if s.uid not in existing}):
@@ -133,15 +133,15 @@ async def store_batch(session: AsyncSession, items: list[SubmissionIn], source: 
             session.add(
                 SubmissionEvent(
                     uid=s.uid,
-                    at_ms=int(ev.get("at", 0) or 0),
-                    kind=str(ev.get("type", ""))[:40],
-                    detail=str(ev.get("detail", ""))[:300],
+                    at_ms=ev.at,
+                    kind=ev.type,
+                    detail=ev.detail,
                 )
             )
         inserted += 1
         flagged += 1 if flags else 0
     await session.commit()
-    return inserted, len(items) - inserted - len(rejected), rejected, flagged
+    return inserted, len(raw) - inserted - len(rejected), rejected, flagged
 
 
 @router.post("/submissions/sync", response_model=SyncResponse)
@@ -199,8 +199,8 @@ async def export_backup(session: AsyncSession = Depends(get_session), x_admin_to
 
 @router.post("/backup", response_model=BackupStored)
 async def import_backup(body: BackupIn, session: AsyncSession = Depends(get_session)) -> BackupStored:
-    inserted, _, _, _ = await store_batch(session, body.submissions, "backup")
-    return BackupStored(stored=inserted)
+    inserted, dup, rejected, _ = await store_batch(session, body.submissions, "backup")
+    return BackupStored(stored=inserted, duplicates=dup, rejected=rejected)
 
 
 @router.get("/submissions/{uid}/events")

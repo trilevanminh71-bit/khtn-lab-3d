@@ -8,7 +8,7 @@ import json
 import math
 from typing import Annotated, Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -16,7 +16,28 @@ class CamelModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
 
 
+# Trần cột INTEGER của PostgreSQL; số lớn hơn làm CSDL báo lỗi khi ghi
+INT32_MAX = 2_147_483_647
+# Mili-giây Unix lớn nhất còn đổi được sang ngày tháng (hết năm 9999)
+MAX_TIME_MS = 253_402_300_799_999
+
+
+def _strip_nul(v: Any) -> Any:
+    """PostgreSQL không lưu được ký tự NUL trong chuỗi → bỏ đi."""
+    if isinstance(v, str):
+        return v.replace("\x00", "")
+    return [_strip_nul(x) for x in v] if isinstance(v, list) else v
+
+
 # ----------------------------- Bài nộp ------------------------------
+class EventIn(BaseModel):
+    """Một dòng nhật kí thao tác gửi kèm bài nộp (chuỗi quá dài được cắt ở `_clean_events`)."""
+
+    at: int = Field(default=0, ge=0, le=MAX_TIME_MS)
+    type: str = ""
+    detail: str = ""
+
+
 class SubmissionIn(CamelModel):
     uid: str = Field(min_length=3, max_length=160)
     plugin_id: str = Field(max_length=80)
@@ -24,17 +45,17 @@ class SubmissionIn(CamelModel):
     student_code: str = Field(max_length=16)
     class_code: str = Field(max_length=16)
     score: int = Field(ge=0, le=100)
-    pre_score: int = Field(default=0, ge=0)
-    pre_max: int = Field(default=0, ge=0)
-    post_score: int = Field(default=0, ge=0)
-    post_max: int = Field(default=0, ge=0)
+    pre_score: int = Field(default=0, ge=0, le=1000)
+    pre_max: int = Field(default=0, ge=0, le=1000)
+    post_score: int = Field(default=0, ge=0, le=1000)
+    post_max: int = Field(default=0, ge=0, le=1000)
     result_value: Optional[float] = None
     true_value: Optional[float] = None
     rel_error_percent: float = Field(default=0.0, ge=0)
     misconceptions: list[Annotated[str, StringConstraints(max_length=200)]] = Field(default_factory=list, max_length=100)
     likert: list[int] = Field(default_factory=list)
-    duration_sec: int = Field(default=0, ge=0)
-    created_at: int = Field(description="Thời điểm nộp (mili-giây Unix)")
+    duration_sec: int = Field(default=0, ge=0, le=INT32_MAX)
+    created_at: int = Field(ge=0, le=MAX_TIME_MS, description="Thời điểm nộp (mili-giây Unix)")
     synced: bool = True
     source: str = "lan"
     # --- Bằng chứng để máy chủ kiểm tra (client mới gửi; client cũ không có → gắn cờ "thieu-bang-chung")
@@ -44,9 +65,14 @@ class SubmissionIn(CamelModel):
     seed: Optional[int] = Field(default=None, ge=0, le=0xFFFFFFFF)
     pre_answered: Optional[bool] = None
     post_answered: Optional[bool] = None
-    events: list[dict[str, Any]] = Field(default_factory=list, max_length=300)
+    events: list[EventIn] = Field(default_factory=list, max_length=300)
     # Do máy chủ tính, client gửi lên bị bỏ qua
     flags: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_nul(cls, v: Any) -> Any:
+        return {k: _strip_nul(x) for k, x in v.items()} if isinstance(v, dict) else v
 
     @field_validator("result_value", "true_value", "data_estimate", mode="before")
     @classmethod
@@ -56,22 +82,26 @@ class SubmissionIn(CamelModel):
             return None
         try:
             f = float(v)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return None
         return None if math.isnan(f) or math.isinf(f) else f
 
-    @field_validator("events")
+    @field_validator("events", mode="before")
     @classmethod
-    def _trim_events(cls, v: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Cắt độ dài chuỗi `type` (40) và `detail` (300) của nhật kí thao tác — tránh bị nhồi dữ liệu lớn."""
-        out: list[dict[str, Any]] = []
+    def _clean_events(cls, v: Any) -> Any:
+        """Cắt `type` (40), `detail` (300); dòng nhật kí hỏng bị bỏ riêng — không vì nó mà mất cả bài nộp."""
+        if not isinstance(v, list):
+            return v
+        out: list[Any] = []
         for ev in v:
-            item = dict(ev)
-            if "type" in item:
-                item["type"] = str(item["type"])[:40]
-            if "detail" in item:
-                item["detail"] = str(item["detail"])[:300]
-            out.append(item)
+            if isinstance(ev, EventIn):
+                out.append(ev)
+            elif isinstance(ev, dict):
+                item = {"at": ev.get("at") or 0, "type": _strip_nul(str(ev.get("type", "")))[:40], "detail": _strip_nul(str(ev.get("detail", "")))[:300]}
+                try:
+                    out.append(EventIn(**item))
+                except ValidationError:
+                    continue
         return out
 
     @field_validator("likert")
@@ -82,11 +112,12 @@ class SubmissionIn(CamelModel):
 
 class SubmissionOut(SubmissionIn):
     # Không trả nhật kí thao tác trong danh sách (nặng); xem riêng qua /api/submissions/{uid}/events
-    events: list[dict[str, Any]] = Field(default_factory=list, exclude=True)
+    events: list[EventIn] = Field(default_factory=list, exclude=True)
 
 
 class SyncRequest(BaseModel):
-    submissions: list[SubmissionIn] = Field(max_length=500)
+    # Từng bài được kiểm tra riêng (split_valid) để một bài hỏng không làm hỏng cả lô
+    submissions: list[Any] = Field(max_length=500)
 
 
 class RejectedItem(CamelModel):
@@ -121,11 +152,27 @@ class ClassAnalytics(CamelModel):
 
 
 class BackupIn(BaseModel):
-    submissions: list[SubmissionIn] = Field(max_length=5000)
+    submissions: list[Any] = Field(max_length=5000)
 
 
 class BackupStored(BaseModel):
     stored: int
+    duplicates: int = 0
+    rejected: list[RejectedItem] = Field(default_factory=list)
+
+
+def split_valid(raw: list[Any]) -> tuple[list[SubmissionIn], list[RejectedItem]]:
+    """Tách lô thành (bài đúng cấu trúc, bài sai cấu trúc kèm lí do). Bài sai được trả về theo uid để client không gửi lại mãi."""
+    good: list[SubmissionIn] = []
+    bad: list[RejectedItem] = []
+    for item in raw:
+        try:
+            good.append(SubmissionIn.model_validate(item))
+        except ValidationError as exc:
+            uid = item.get("uid") if isinstance(item, dict) else None
+            fields = sorted({str(e["loc"][0]) if e["loc"] else "?" for e in exc.errors(include_url=False, include_input=False, include_context=False)})
+            bad.append(RejectedItem(uid=uid if isinstance(uid, str) else "", reasons=[f"Dữ liệu sai định dạng: {', '.join(fields)[:200]}."]))
+    return good, bad
 
 
 # ---------------------------- Đăng nhập -----------------------------

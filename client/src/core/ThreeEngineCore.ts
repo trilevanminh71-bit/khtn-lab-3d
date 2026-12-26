@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { PerfStats } from '../types/lab';
+import { AutoQuality, type QualityAction } from './autoQuality';
 import { EMERGENCY_PIXEL_RATIO, isMobileOrTouchDevice, pixelRatioFor } from './deviceTier';
 import type { SceneHandle, SlideSpec, SnapPoint } from '../engines/sceneKit';
 import { VrLabSession } from './xr/VrLabSession';
@@ -91,8 +92,8 @@ export class ThreeEngineCore {
   private envMap: THREE.Texture | null = null;
   private frames = 0;
   private fpsTimer = 0;
-  private lowStreak = 0;
-  private highStreak = 0;
+  /** Bộ quyết định tăng / hạ mức theo FPS (core/autoQuality.ts) */
+  private auto = new AutoQuality();
   /** Đang ở chế độ khẩn cấp (mức Thấp + độ phân giải 0,75) */
   private emergency = false;
   private disposed = false;
@@ -216,6 +217,7 @@ export class ThreeEngineCore {
     // Vật liệu của cảnh cũ đã giải phóng → không theo dõi để khôi phục nữa
     this.highlighted.clear();
     this.main = this.makeView(handle);
+    this.auto.settle();
     if (this.debug) this.attachDebug();
     if (this.vr) this.vr.onSceneChanged(keepCamera);
     else if (!keepCamera) this.resetCamera(true);
@@ -224,6 +226,7 @@ export class ThreeEngineCore {
   setCompareScene(handle: SceneHandle | null): void {
     if (this.compare) this.disposeView(this.compare);
     this.compare = handle ? this.makeView(handle) : null;
+    this.auto.settle();
     this.resize();
   }
 
@@ -331,7 +334,9 @@ export class ThreeEngineCore {
   }
 
   setQuality(level: number): void {
-    this.quality = Math.max(0, Math.min(2, Math.round(level)));
+    const next = Math.max(0, Math.min(2, Math.round(level)));
+    if (next !== this.quality) this.auto.settle();
+    this.quality = next;
     this.emergency = false;
     // Trong kính không đổi kích thước bộ đệm vẽ (WebXR quản lí) → áp lại khi thoát kính
     if (this.renderer.xr.isPresenting) return;
@@ -750,8 +755,7 @@ export class ThreeEngineCore {
     }
     this.controls.enabled = true;
     this.controls.update();
-    this.lowStreak = 0;
-    this.highStreak = 0;
+    this.auto.settle();
     if (!this.disposed) {
       this.setQuality(this.quality);
       this.clock.getDelta();
@@ -849,44 +853,33 @@ export class ThreeEngineCore {
     this.measureFps(dt, presenting);
   };
 
+  /** Thực hiện quyết định của bộ tự thích ứng chất lượng */
+  private applyQualityAction(action: QualityAction): void {
+    if (action === 'up' || action === 'down') {
+      this.setQuality(this.quality + (action === 'up' ? 1 : -1));
+      this.cb.onQualityChange(this.quality);
+    } else if (action === 'recover') this.setQuality(0);
+    else {
+      // Đã ở mức Thấp mà vẫn giật: vẽ ở độ phân giải thấp hơn nữa (máy rất yếu / màn hình rất lớn)
+      this.emergency = true;
+      this.renderer.setPixelRatio(Math.min(pixelRatioFor(0, screenDpr()), EMERGENCY_PIXEL_RATIO));
+      this.resize();
+    }
+  }
+
   /** Đo FPS & tự thích ứng chất lượng */
   private measureFps(dt: number, presenting = false): void {
+    // Kính VR có nhịp khung cố định và bộ đệm do WebXR quản lí → không tự đổi mức chất lượng
+    if (this.opts.autoAdaptive && !presenting) {
+      const action = this.auto.frame(dt, { level: this.quality, ceiling: this.opts.quality, minFps: this.opts.minFps, emergency: this.emergency });
+      if (action) this.applyQualityAction(action);
+    }
     this.frames++;
     this.fpsTimer += dt;
     if (this.fpsTimer < 1) return;
     const fps = this.frames / this.fpsTimer;
     this.frames = 0;
     this.fpsTimer = 0;
-    // Kính VR có nhịp khung cố định và bộ đệm do WebXR quản lí → không tự đổi mức chất lượng
-    if (this.opts.autoAdaptive && !presenting) {
-      if (fps < this.opts.minFps) {
-        this.lowStreak++;
-        this.highStreak = 0;
-        if (this.lowStreak >= 2 && this.quality > 0) {
-          this.setQuality(this.quality - 1);
-          this.cb.onQualityChange(this.quality);
-          this.lowStreak = 0;
-        } else if (this.lowStreak >= 3 && this.quality === 0 && !this.emergency) {
-          // Đã ở mức Thấp mà vẫn giật: vẽ ở độ phân giải thấp hơn nữa (máy rất yếu / màn hình rất lớn)
-          this.emergency = true;
-          this.renderer.setPixelRatio(Math.min(pixelRatioFor(0, screenDpr()), EMERGENCY_PIXEL_RATIO));
-          this.resize();
-          this.lowStreak = 0;
-        }
-      } else if (fps > 55) {
-        this.highStreak++;
-        this.lowStreak = 0;
-        if (this.highStreak >= 8 && this.emergency) {
-          // Máy rảnh trở lại → bỏ chế độ khẩn cấp trước, vẫn ở mức Thấp
-          this.setQuality(0);
-          this.highStreak = 0;
-        } else if (this.highStreak >= 8 && this.quality < this.opts.quality) {
-          this.setQuality(this.quality + 1);
-          this.cb.onQualityChange(this.quality);
-          this.highStreak = 0;
-        }
-      }
-    }
     const perfMem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
     const info = this.renderer.info;
     this.cb.onPerf({

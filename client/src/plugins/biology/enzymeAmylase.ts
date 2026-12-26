@@ -56,7 +56,7 @@ export const enzymeAmylasePlugin: LabPluginDef = {
     { name: 'Dung dịch iodine', formula: 'I₂/KI', concentration: '0,1%', hazards: ['Nhuộm màu', 'Kích ứng mắt'] },
     { name: 'Tinh bột', formula: '(C₆H₁₀O₅)n', concentration: '1%', hazards: ['Không độc'] }
   ],
-  incidents: [{ id: 'hot-water', title: 'Nước nóng > 80 °C', message: 'Bể nước rất nóng, có thể gây bỏng. Dùng kẹp gỗ, đeo găng tay chịu nhiệt.', severity: 'warning' }],
+  incidents: [{ id: 'hot-water', title: 'Nước nóng > 80 °C', message: 'Bể nước rất nóng, có thể gây bỏng. Dùng kẹp gỗ, đeo găng tay chịu nhiệt.', severity: 'info' }],
   preQuiz: [
     { id: 'q1', prompt: 'Tăng nhiệt độ từ 37 °C lên 80 °C thì hoạt tính amylase:', options: ['Tăng mạnh', 'Không đổi', 'Giảm mạnh do enzyme bị biến tính', 'Tăng gấp đôi'], correctIndex: 2, explanation: 'Quá nhiệt độ tối ưu, protein enzyme bị biến tính.', misconceptionId: 'bio-enzyme-higher-temp-better' },
     { id: 'q2', prompt: 'Bản chất hóa học của hầu hết enzyme là:', options: ['Lipid', 'Muối khoáng', 'Carbohydrate', 'Protein'], correctIndex: 3, explanation: 'Phần lớn enzyme là protein.', misconceptionId: 'bio-enzyme-alive' },

@@ -106,7 +106,7 @@ export const membraneTransportPlugin: LabPluginDef = {
   steps: exploreSteps({ observe: 'Chạm vào màng tế bào để quan sát lớp kép phospholipid và protein.', click: 'membrane', adjust: 'Chọn phương thức, loại tế bào và nồng độ bên ngoài.', measure: 'Chạm vào tế bào (hoặc nút Đo) để ghi số liệu.', trigger: 'cell', record: 'Đo ít nhất 5 lần thẩm thấu, xác định nồng độ đẳng trương từ biểu đồ.' }),
   ppeRequired: [],
   chemicals: [],
-  incidents: [{ id: 'cell-burst', title: 'Tế bào động vật bị vỡ', message: 'Môi trường quá nhược trương: tế bào động vật không có thành nên trương nước và vỡ (tan bào).', severity: 'warning' }],
+  incidents: [{ id: 'cell-burst', title: 'Tế bào động vật bị vỡ', message: 'Môi trường quá nhược trương: tế bào động vật không có thành nên trương nước và vỡ (tan bào).', severity: 'info' }],
   preQuiz: [
     quiz('q1', 'Trong dung dịch ưu trương, nước di chuyển:', ['Vào tế bào', 'Không di chuyển', 'Ra khỏi tế bào', 'Chất tan đi vào'], 2, 'Nước đi từ nơi thế nước cao đến nơi thế nước thấp.', 'bio-solute-moves'),
     quiz('q2', 'Vận chuyển chủ động khác khuếch tán ở chỗ:', ['Xuôi gradient', 'Chỉ vận chuyển nước', 'Không cần protein', 'Ngược gradient và tốn ATP'], 3, 'Cần protein bơm (vận chuyển) và tiêu tốn ATP.', 'bio-active-free'),
@@ -238,7 +238,7 @@ export const enzymeConditionsPlugin: LabPluginDef = {
     { name: 'Dung dịch kiềm (NaOH loãng)', formula: 'NaOH', concentration: '0,1 M', hazards: ['Kích ứng da, mắt'] },
     { name: 'Dung dịch iodine', formula: 'I₂/KI', concentration: '0,1%', hazards: ['Nhuộm màu', 'Kích ứng mắt'] }
   ],
-  incidents: [{ id: 'boiling', title: 'Nước sôi', message: 'Ống nghiệm và nước ở 100 °C có thể gây bỏng: dùng kẹp gỗ, hướng miệng ống ra xa người.', severity: 'warning' }],
+  incidents: [{ id: 'boiling', title: 'Nước sôi', message: 'Ống nghiệm và nước ở 100 °C có thể gây bỏng: dùng kẹp gỗ, hướng miệng ống ra xa người.', severity: 'info' }],
   preQuiz: [
     quiz('q1', 'Đun sôi dung dịch enzyme làm:', ['Enzyme biến tính, mất hoạt tính', 'Hoạt tính tăng mạnh', 'Không đổi', 'Enzyme nhân đôi'], 0, 'Protein bị biến tính.', 'bio-enzyme-higher-temp-better'),
     quiz('q2', 'Ướp lạnh enzyme rồi làm ấm lại, enzyme:', ['Mất hoạt tính vĩnh viễn', 'Hoạt động trở lại', 'Bị phân hủy', 'Biến thành lipid'], 1, 'Nhiệt độ thấp không gây biến tính.', 'bio-cold-denature'),

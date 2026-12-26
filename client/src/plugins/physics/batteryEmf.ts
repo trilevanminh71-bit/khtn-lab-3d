@@ -41,17 +41,18 @@ export const batteryEmfPlugin: LabPluginDef = {
   ],
   charts: [{ id: 'U-I', title: 'Đồ thị U theo I', kind: 'scatter', fit: 'linear', x: 'I', y: 'U', xLabel: 'I (A)', yLabel: 'U (V)' }],
   minTrials: 5,
-  result: { key: 'r', label: 'Điện trở trong r của pin', unit: 'Ω', tolerancePercent: 6, decimals: 2, hint: 'Đo ở ≥ 5 giá trị R khác nhau, vẽ U theo I; r = −ΔU/ΔI (hồi quy tuyến tính).' },
+  validity: { varyParam: { key: 'R', minDistinct: 5 } },
+  result: { key: 'r', label: 'Điện trở trong r của pin', unit: 'Ω', tolerancePercent: 6, decimals: 2, hint: 'Đo ở ≥ 5 giá trị R khác nhau, trải từ 20 Ω xuống 1–2 Ω, vẽ U theo I; r = −ΔU/ΔI (hồi quy tuyến tính).' },
   steps: [
     { id: 's1', title: 'Mắc vôn kế song song với pin', instruction: 'Kéo vôn kế vào hai cực của pin (điểm gắn phát sáng).', action: 'snap', trigger: 'voltmeter-slot' },
     { id: 's2', title: 'Kiểm tra ampe kế nối tiếp', instruction: 'Chạm vào ampe kế để kiểm tra đã mắc nối tiếp và đúng cực.', action: 'click', trigger: 'ammeter' },
     { id: 's3', title: 'Đặt biến trở', instruction: 'Đặt biến trở ở giá trị lớn trước khi đóng khóa K (an toàn).', action: 'adjust' },
     { id: 's4', title: 'Đóng khóa K – đọc I, U', instruction: 'Chạm vào khóa K (hoặc nút Đo) để đóng mạch và đọc số chỉ.', action: 'measure', trigger: 'switch' },
-    { id: 's5', title: 'Thay đổi R, ghi bảng, vẽ đồ thị', instruction: 'Đo ít nhất 5 cặp (I, U) với R khác nhau, tính E và r.', action: 'record' }
+    { id: 's5', title: 'Thay đổi R, ghi bảng, vẽ đồ thị', instruction: 'Đo ít nhất 5 cặp (I, U), giảm dần R từ 20 Ω xuống 1–2 Ω (R₀ giữ mạch an toàn), rồi tính E và r.', action: 'record' }
   ],
   ppeRequired: [],
   chemicals: [],
-  incidents: [{ id: 'short-circuit', title: 'Nguy cơ đoản mạch!', message: 'R + R₀ < 0,5 Ω: dòng điện quá lớn làm pin nóng, có thể phồng/chảy. Luôn mắc R₀ và để biến trở ở giá trị lớn.', severity: 'danger' }],
+  incidents: [{ id: 'short-circuit', title: 'Nguy cơ đoản mạch!', message: 'R + R₀ < 0,5 Ω: dòng điện quá lớn làm pin nóng, có thể phồng/chảy. Luôn mắc R₀ (từ 1 Ω) trước khi giảm biến trở R xuống nhỏ.', severity: 'danger' }],
   preQuiz: [
     { id: 'q1', prompt: 'Suất điện động của nguồn điện đặc trưng cho:', options: ['Khả năng thực hiện công của nguồn điện', 'Điện trở của dây nối', 'Khối lượng của pin', 'Nhiệt độ của pin'], correctIndex: 0, explanation: 'E đặc trưng cho khả năng thực hiện công của lực lạ bên trong nguồn.' },
     { id: 'q2', prompt: 'Khi có dòng điện chạy qua, hiệu điện thế giữa hai cực pin so với E:', options: ['Luôn bằng E', 'Nhỏ hơn E', 'Lớn hơn E', 'Bằng 0'], correctIndex: 1, explanation: 'U = E − I·r < E do sụt áp trên điện trở trong.', misconceptionId: 'phy-emf-equals-voltage' },

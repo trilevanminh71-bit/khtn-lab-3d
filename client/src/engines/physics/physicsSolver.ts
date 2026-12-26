@@ -8,9 +8,9 @@
  *  4) battery-emf     : Suất điện động & điện trở trong của pin: U = E − I·r, I = E / (R + R₀ + r + R_A)
  *
  * Quy ước: mọi đại lượng nhập vào dùng đơn vị hiển thị trên thanh trượt (cm, g...) và được đổi sang SI bên trong.
- * Nhiễu đo: Gaussian tương đối (σ ~ 0,5–1%) + lượng tử hóa theo độ chia nhỏ nhất của dụng cụ.
+ * Nhiễu đo: Gaussian tương đối (σ ~ 0,5–1%; riêng vôn kế số 0,05%) + lượng tử hóa theo độ chia nhỏ nhất của dụng cụ.
  */
-import type { LabSolver, SolveContext, TrialRecord } from '../../types/lab';
+import type { LabSolver, SolveContext, SummaryLine, TrialRecord } from '../../types/lab';
 import { gaussian, roundTo } from '../../utils/randomizer';
 import { linearRegression, mean } from '../statistics';
 
@@ -172,6 +172,14 @@ export function fitEmf(points: Array<{ I: number; U: number }>): { E: number; r:
   return { E: reg.intercept, r: -reg.slope, r2: reg.r2 };
 }
 
+/**
+ * Độ lệch chuẩn tương đối của vôn kế số. U chỉ đổi vài chục mV khi đổi R, nên nhiễu 0,3% (≈ 4,5 mV) sẽ lấn át độ dốc −r;
+ * 0,05% (≈ 0,75 mV) cùng cỡ với bước hiển thị 1 mV.
+ */
+const VOLTMETER_NOISE = 0.0005;
+/** I lớn nhất / I nhỏ nhất dưới mức này → các điểm U(I) dồn vào một chỗ, độ dốc r không đáng tin */
+const MIN_CURRENT_RATIO = 1.6;
+
 export const batterySolver: LabSolver = {
   id: 'battery-emf',
   description: 'U = E − I·r; hồi quy U(I) ⇒ E (giao trục U) và r (−độ dốc).',
@@ -181,7 +189,7 @@ export const batterySolver: LabSolver = {
     const I = circuitCurrent(E, r, p(ctx, 'R', 10), p(ctx, 'R0', 1));
     const U = terminalVoltage(E, r, I);
     const Im = quantize(I * (1 + 0.004 * gaussian(ctx.rng)), 0.001);
-    const Um = quantize(U * (1 + 0.003 * gaussian(ctx.rng)), 0.001);
+    const Um = quantize(U * (1 + VOLTMETER_NOISE * gaussian(ctx.rng)), 0.001);
     return {
       values: { I: roundTo(Im, 3), U: roundTo(Um, 3) },
       visual: { switchOn: true, current: Im, voltage: Um, rheostat: p(ctx, 'R', 10) / 20, readoutA: `${Im.toFixed(3)} A`, readoutV: `${Um.toFixed(3)} V`, danger: false }
@@ -201,6 +209,19 @@ export const batterySolver: LabSolver = {
   },
   incidents(ctx) {
     return p(ctx, 'R', 10) + p(ctx, 'R0', 1) < 0.5 ? ['short-circuit'] : [];
+  },
+  /** Nhận xét khoảng dòng điện đã đo (không nêu r): I phải trải rộng thì độ dốc của đồ thị mới xác định rõ */
+  summarize(trials) {
+    const Is = trials.map((t) => t.values.I).filter((I) => I > 0);
+    if (Is.length < 2) return [];
+    const [min, max] = [Math.min(...Is), Math.max(...Is)];
+    const range = `${min.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} – ${max.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} A`;
+    const label = 'Khoảng dòng điện đã đo';
+    const out: SummaryLine[] =
+      max < MIN_CURRENT_RATIO * min
+        ? [{ label, value: `${range}: quá hẹp`, status: 'warn', note: 'Các điểm trên đồ thị U(I) nằm sát nhau nên r tính được sai nhiều. Đo thêm với R nhỏ hơn, tới 1–2 Ω (R₀ giữ mạch an toàn).' }]
+        : [{ label, value: range, status: 'ok', note: 'Khoảng dòng điện đủ rộng để xác định độ dốc của đồ thị U(I)' }];
+    return out;
   }
 };
 

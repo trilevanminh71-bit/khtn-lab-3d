@@ -173,7 +173,7 @@ export const cellSignalPlugin: LabPluginDef = {
   ],
   postQuiz: [
     quiz('p1', 'Tế bào không có thụ thể với tín hiệu X sẽ:', ['Đáp ứng yếu', 'Đáp ứng mạnh', 'Không đáp ứng', 'Phân hủy X'], 2, 'Không tiếp nhận được tín hiệu.', 'bio-signal-all-cells'),
-    quiz('p2', 'Phương thức truyền tin nhanh nhất trong 4 phương thức là:', ['Nội tiết', 'Cận tiết', 'Qua synapse', 'Đều như nhau'], 2, 'Khe synapse rất hẹp.'),
+    quiz('p2', 'So với truyền tin nội tiết và cận tiết, phương thức truyền tin nhanh hơn là:', ['Nội tiết', 'Cận tiết', 'Qua synapse', 'Đều như nhau'], 2, 'Khe synapse rất hẹp nên chất dẫn truyền tới tế bào sau synapse rất nhanh.'),
     quiz('p3', 'L = 30 nM cho R = 50%. Kd bằng:', ['30 nM', '15 nM', '60 nM', '50 nM'], 0, 'R = 50% khi L = Kd.')
   ],
   meniscusSkill: false,

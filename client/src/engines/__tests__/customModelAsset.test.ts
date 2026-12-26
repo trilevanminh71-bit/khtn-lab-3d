@@ -1,5 +1,6 @@
 /**
  * Mô hình .glb do giáo viên tải lên:
+ *  - F10: GLTFLoader chỉ được nạp khi bài thật sự có mô hình (không đi kèm mọi cảnh).
  *  - F9: dọn dẹp giải phóng cả kết cấu (texture), không chỉ hình học và vật liệu.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,6 +30,11 @@ const plugin = { id: 'bai-thu' } as LabPluginDef;
 describe('Mô hình .glb tùy biến', () => {
   beforeEach(() => {
     state.hasGlb = false;
+  });
+
+  it('không có mô hình → không nạp GLTFLoader', async () => {
+    await applyAssetOverrides(handle(), plugin);
+    expect(state.loaderLoads).toBe(0);
   });
 
   it('có mô hình → thêm vào cảnh; dọn dẹp giải phóng hình học, vật liệu và mọi kết cấu', async () => {

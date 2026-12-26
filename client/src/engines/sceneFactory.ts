@@ -3,7 +3,6 @@
  * (ảnh tiêu bản / mô hình .glb) mà giáo viên đã tải lên IndexedDB.
  */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { LabPluginDef } from '../types/lab';
 import { disposeObject, makeBench, type SceneHandle } from './sceneKit';
 import { buildCircuitScene, buildTrackScene } from './physics/physicsSceneBuilder';
@@ -103,6 +102,8 @@ export async function applyAssetOverrides(handle: SceneHandle, plugin: LabPlugin
     }
     const glb = await getAsset(assetKey(plugin.id, 'glb'));
     if (glb) {
+      // Bộ đọc .glb chỉ tải khi bài có mô hình (vẫn nằm trong precache nên dùng được khi offline)
+      const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
       const buf = await glb.blob.arrayBuffer();
       const gltf = await new GLTFLoader().parseAsync(buf, '');
       const model = gltf.scene;

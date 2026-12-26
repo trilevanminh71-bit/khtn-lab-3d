@@ -5,11 +5,12 @@
  *           hoặc ngay khi tải lại trang nếu localStorage đã có hồ sơ `atomix_user_profile`.
  *  Khu vực giáo viên (TeacherApp) tách riêng hoàn toàn: không có Phòng Lab, chỉ có Cổng giáo viên. Vào từ tab
  *  "Giáo viên" của sảnh trang chính (cùng địa chỉ) hoặc mở thẳng /giao-vien.
- * Áp dụng giao diện Sáng/Tối cho cả hai tầng.
+ * Áp dụng giao diện Sáng/Tối và trợ năng (cỡ chữ, mù màu, tương phản cao, giảm chuyển động) trên <html> cho cả hai tầng.
  */
 import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useLabStore } from './store/useLabStore';
 import { useIsLight } from './utils/theme';
+import { accessibilityClasses, ACCESSIBILITY_CLASSES } from './utils/accessibilityClasses';
 import { Lobby } from './components/Lobby';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
 import { decodeScenario, scenarioCodeFrom } from './utils/sandboxScenario';
@@ -78,6 +79,7 @@ export default function Root() {
   const isTeacher = useLabStore((s) => s.profile?.role === 'teacher');
   const teacherArea = isTeacherPath(window.location.pathname);
   const light = useIsLight();
+  const settings = useLabStore((s) => s.settings);
   useEffect(() => {
     // Đánh thức máy chủ AI ngay từ Sảnh, trong lúc em đăng nhập
     warmUpServer();
@@ -89,6 +91,12 @@ export default function Root() {
     document.documentElement.classList.toggle('theme-light', light);
     document.documentElement.style.colorScheme = light ? 'light' : 'dark';
   }, [light]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const on = accessibilityClasses(settings);
+    for (const c of ACCESSIBILITY_CLASSES) root.classList.toggle(c, on.includes(c));
+    root.style.setProperty('--font-scale', String(settings.fontScale));
+  }, [settings]);
 
   // Giáo viên (đăng nhập ở tab "Giáo viên" của sảnh, hoặc mở /giao-vien) → Khu vực giáo viên ngay tại địa chỉ hiện tại;
   // không bao giờ thấy Phòng Lab của học sinh.

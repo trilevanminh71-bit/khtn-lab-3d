@@ -2,39 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Biến giao diện — đổi theo chế độ trợ năng (cỡ chữ, mù màu, tương phản cao) */
+/* Cỡ chữ theo Cài đặt. Màu trạng thái (--ok, --warn, --danger) cho từng chế độ nằm ở styles/theme.css */
 :root {
   --font-scale: 1;
-  --ok: #22c55e;
-  --warn: #f59e0b;
-  --danger: #ef4444;
-  --info: #38bdf8;
   font-size: calc(16px * var(--font-scale));
   color-scheme: dark;
-}
-/* Bảng màu an toàn cho người mù màu đỏ–lục: xanh dương / cam / vàng */
-.cb-deuteranopia,
-.cb-protanopia {
-  --ok: #0072b2;
-  --warn: #e69f00;
-  --danger: #d55e00;
-  --info: #56b4e9;
-}
-.cb-tritanopia {
-  --ok: #009e73;
-  --warn: #cc79a7;
-  --danger: #d55e00;
-  --info: #0072b2;
-}
-.high-contrast {
-  --ok: #00ff66;
-  --warn: #ffff00;
-  --danger: #ff3355;
-}
-.high-contrast .card,
-.high-contrast .panel {
-  background: #000 !important;
-  border-color: #fff !important;
 }
 .reduced-motion *,
 .reduced-motion *::before,
@@ -97,13 +69,13 @@ body {
     @apply btn border-lab-500 bg-lab-600 text-white hover:bg-lab-500;
   }
   .btn-danger {
-    @apply btn border-red-500 bg-red-600 text-white hover:bg-red-500;
+    @apply btn border-red-500 bg-red-600 text-white hover:bg-red-700;
   }
   .btn-emerald {
     @apply btn border-[#10B981] bg-[#10B981] font-semibold text-white hover:bg-emerald-600;
   }
   .btn-blue {
-    @apply btn border-[#3B82F6] bg-[#3B82F6] font-semibold text-white hover:bg-blue-600;
+    @apply btn border-blue-600 bg-blue-600 font-semibold text-white hover:bg-blue-700;
   }
   .btn-ghost {
     @apply btn border-transparent bg-transparent hover:bg-slate-800;
@@ -152,14 +124,14 @@ html.theme-light .hover\:bg-slate-800:hover,
 html.theme-light .hover\:bg-slate-700:hover { background-color: #e2e8f0 !important; }
 html.theme-light .text-slate-100,
 html.theme-light .text-slate-200,
-html.theme-light .text-white:not(.btn-primary):not(.bg-lab-700) { color: #0f172a !important; }
+html.theme-light .text-white { color: #0f172a !important; }
 html.theme-light .text-slate-300 { color: #334155 !important; }
 html.theme-light .text-slate-400 { color: #475569 !important; }
-html.theme-light .text-slate-500 { color: #64748b !important; }
+html.theme-light .text-slate-500 { color: #526075 !important; }
 html.theme-light .text-amber-200,
 html.theme-light .text-amber-100 { color: #92400e !important; }
 html.theme-light .text-sky-100 { color: #075985 !important; }
-html.theme-light .text-lab-400 { color: #0f766e !important; }
+html.theme-light .text-lab-400 { color: #115e59 !important; }
 html.theme-light .border-slate-800,
 html.theme-light .border-slate-700,
 html.theme-light .border-slate-700\/70,
@@ -173,8 +145,7 @@ html.theme-light .bg-slate-800\/60,
 html.theme-light .bg-slate-800\/70 { background-color: #f1f5f9 !important; }
 html.theme-light .bg-slate-900\/85,
 html.theme-light .bg-slate-950\/95 { background-color: #ffffff !important; }
-html.theme-light .text-amber-300 { color: #b45309 !important; }
-html.theme-light .text-emerald-200 { color: #047857 !important; }
+html.theme-light .text-emerald-200 { color: #065f46 !important; }
 html.theme-light .text-red-200 { color: #b91c1c !important; }
 html.theme-light .btn { background-color: #ffffff; color: #0f172a; border-color: #94a3b8; }
 html.theme-light .btn:hover { background-color: #e2e8f0; }
@@ -182,8 +153,8 @@ html.theme-light .btn-primary,
 html.theme-light .btn-primary:hover { background-color: #0d9488; color: #ffffff; border-color: #0f766e; }
 html.theme-light .btn-emerald { background-color: #10B981; border-color: #059669; color: #ffffff !important; }
 html.theme-light .btn-emerald:hover { background-color: #059669; }
-html.theme-light .btn-blue { background-color: #3B82F6; border-color: #2563EB; color: #ffffff !important; }
-html.theme-light .btn-blue:hover { background-color: #2563EB; }
+html.theme-light .btn-blue { background-color: #2563eb; border-color: #2563eb; color: #ffffff !important; }
+html.theme-light .btn-blue:hover { background-color: #1d4ed8; }
 html.theme-light .btn-emerald:disabled,
 html.theme-light .btn-blue:disabled { opacity: 0.45; }
 html.theme-light .btn-ghost { background-color: transparent; border-color: transparent; }
@@ -191,9 +162,10 @@ html.theme-light .btn.bg-lab-700 { background-color: #0f766e !important; color: 
 html.theme-light .card,
 html.theme-light .panel { background-color: rgba(255, 255, 255, 0.95) !important; border-color: #cbd5e1 !important; color: #0f172a; }
 html.theme-light .input { background-color: #ffffff; color: #0f172a; border-color: #94a3b8; }
-html.theme-light .input::placeholder { color: #94a3b8; }
+html.theme-light .input::placeholder { color: #64748b; }
 
 /* Giao diện sáng — bổ sung: nền tối trong suốt → nền nhạt cùng tông, chữ sáng → chữ đậm đủ tương phản (≥ 4,5 : 1) */
+html.theme-light .bg-slate-900\/30,
 html.theme-light .bg-slate-950\/40,
 html.theme-light .bg-slate-950\/60,
 html.theme-light .bg-slate-950\/70,
@@ -201,28 +173,32 @@ html.theme-light .bg-slate-950\/80,
 html.theme-light .bg-slate-900\/60 { background-color: #f1f5f9 !important; }
 html.theme-light .bg-emerald-900\/40,
 html.theme-light .bg-emerald-900\/50,
+html.theme-light .bg-emerald-900\/60,
+html.theme-light .hover\:bg-emerald-800:hover,
 html.theme-light .hover\:bg-emerald-900\/30:hover { background-color: #d1fae5 !important; }
 html.theme-light .bg-lab-900\/50 { background-color: #ccfbf1 !important; }
 html.theme-light .bg-amber-900\/40,
+html.theme-light .bg-amber-950\/40,
 html.theme-light .bg-amber-950\/60,
 html.theme-light .hover\:bg-amber-900\/30:hover,
 html.theme-light .hover\:bg-amber-900\/70:hover { background-color: #fef3c7 !important; }
 html.theme-light .bg-red-900\/40,
 html.theme-light .bg-red-900\/60,
+html.theme-light .hover\:bg-red-900\/50:hover,
 html.theme-light .bg-red-950\/50,
 html.theme-light .bg-red-950\/90,
 html.theme-light .bg-rose-900\/40 { background-color: #fee2e2 !important; }
 html.theme-light .bg-sky-900\/30,
 html.theme-light .hover\:bg-sky-900\/30:hover { background-color: #e0f2fe !important; }
 html.theme-light .text-emerald-100,
-html.theme-light .text-emerald-300 { color: #047857 !important; }
+html.theme-light .text-emerald-300 { color: #065f46 !important; }
 html.theme-light .text-red-100,
 html.theme-light .text-rose-100 { color: #b91c1c !important; }
-html.theme-light .text-red-400 { color: #dc2626 !important; }
-html.theme-light .text-amber-400 { color: #b45309 !important; }
+html.theme-light .text-red-300,
+html.theme-light .text-red-400 { color: #b91c1c !important; }
 html.theme-light .text-cyan-200,
 html.theme-light .text-cyan-300 { color: #0e7490 !important; }
-html.theme-light .text-emerald-500 { color: #047857 !important; }
+html.theme-light .text-emerald-500 { color: #065f46 !important; }
 html.theme-light .text-blue-500 { color: #1d4ed8 !important; }
 html.theme-light .hover\:text-slate-200:hover { color: #0f172a !important; }
 html.theme-light .border-slate-500 { border-color: #94a3b8 !important; }
@@ -248,7 +224,6 @@ html.theme-light .bg-emerald-950\/20 { background-color: #ecfdf5 !important; }
 /* Hộp thoại: nền ĐẶC (không để khung 3D / bảng bên dưới lộ ra gây xám nhòe) */
 .modal-card { background-color: #0f172a !important; }
 html.theme-light .modal-card { background-color: #ffffff !important; }
-.high-contrast .modal-card { background-color: #000 !important; }
 
 /*
  * In bằng Ctrl+P khi đang mở phiếu báo cáo A4 (#print-report): bỏ hẳn phần còn lại của trang và gỡ khung cuộn / vị trí cố định

@@ -51,13 +51,13 @@ export const forceCompositionPlugin: LabPluginDef = {
     { id: 'delta', title: 'Sai lệch δ theo lần đo', kind: 'bar', x: 'index', y: 'delta', xLabel: 'Lần đo', yLabel: 'δ (%)', refLine: { value: 5, label: 'mốc 5%' } }
   ],
   minTrials: 4,
-  result: { key: 'F', label: 'Độ lớn hợp lực F (theo thông số lần đo cuối)', unit: 'N', tolerancePercent: 5, decimals: 2, hint: 'Đồng quy: F = √(F₁² + F₂² + 2F₁F₂cosα). Song song cùng chiều: F = F₁ + F₂.' },
+  result: { key: 'F', label: 'Độ lớn hợp lực F đo được (trung bình các lần cùng thông số với lần đo cuối)', unit: 'N', tolerancePercent: 5, decimals: 2, hint: 'Nhập F đo được trung bình, sau đó so sánh với F lí thuyết bằng δ. F lí thuyết: đồng quy F = √(F₁² + F₂² + 2F₁F₂cosα); song song cùng chiều F = F₁ + F₂.' },
   steps: [
     { id: 's1', title: 'Móc lực kế vào hệ', instruction: 'Kéo lực kế vào điểm gắn phát sáng.', action: 'snap', trigger: 'scale-slot' },
     { id: 's2', title: 'Đánh dấu điểm đặt O', instruction: 'Chạm vào vòng dây để đánh dấu vị trí O.', action: 'click', trigger: 'ring' },
     { id: 's3', title: 'Chọn F₁, F₂ và góc α (hoặc AB)', instruction: 'Mỗi lần chỉ thay đổi một đại lượng.', action: 'adjust' },
     { id: 's4', title: 'Đo hợp lực', instruction: 'Chạm vào bảng (hoặc nút Đo): kéo một lực kế về đúng điểm O và đọc số chỉ.', action: 'measure', trigger: 'board' },
-    { id: 's5', title: 'So sánh lí thuyết – thực nghiệm', instruction: 'Đo ít nhất 4 lần, thử cả hai loại hệ lực; đánh giá δ ≤ 5%.', action: 'record' }
+    { id: 's5', title: 'So sánh lí thuyết – thực nghiệm', instruction: 'Đo ít nhất 4 lần, thử cả hai loại hệ lực; tính F đo được trung bình rồi so với F lí thuyết (δ ≤ 5%).', action: 'record' }
   ],
   ppeRequired: [],
   chemicals: [],

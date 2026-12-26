@@ -13,11 +13,11 @@ from collections import Counter
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_session, upsert
-from ..integrity import SKIPPED_POST_QUIZ, check_submission
+from ..integrity import SAMPLE_UID_PREFIX, SKIPPED_POST_QUIZ, check_submission, is_sample
 from ..models import RejectedSubmission, Submission, SubmissionEvent
 from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse, split_valid
 from .assignments import require_admin
@@ -88,9 +88,16 @@ def to_out(r: Submission) -> SubmissionOut:
 
 async def store_batch(session: AsyncSession, raw: list[Any], source: str) -> tuple[int, int, list[RejectedItem], int]:
     """Lưu lô bài nộp (JSON thô), trả về (số bài mới, số bài trùng, bài bị từ chối, số bài bị gắn cờ)."""
-    items, rejected = split_valid(raw)
+    parsed, rejected = split_valid(raw)
+    items: list[SubmissionIn] = []
+    for s in parsed:
+        # Không ghi vào bảng "bị từ chối": đây không phải bài của học sinh thật
+        if is_sample(s.uid, s.source, sanitize_code(s.class_code)):
+            rejected.append(RejectedItem(uid=s.uid, reasons=["Bài mẫu / bài xem thử không lưu trên máy chủ."]))
+        else:
+            items.append(s)
     if not items:
-        return 0, 0, rejected, 0
+        return 0, len(raw) - len(rejected), rejected, 0
     uids = [s.uid for s in items]
     existing = set((await session.execute(select(Submission.uid).where(Submission.uid.in_(uids)))).scalars().all())
     inserted = 0
@@ -105,7 +112,8 @@ async def store_batch(session: AsyncSession, raw: list[Any], source: str) -> tup
         seen.add(s.uid)
         cls = sanitize_code(s.class_code) or "TUDO"
         code = sanitize_code(s.student_code) or "KHACH"
-        reasons, flags = check_submission(s, cls, code)
+        from_qr = source == "backup" and s.source == "qr"
+        reasons, flags = check_submission(s, cls, code, from_qr)
         if reasons:
             rejected.append(RejectedItem(uid=s.uid, reasons=reasons))
             session.add(RejectedSubmission(uid=s.uid, class_code=cls, student_code=code, plugin_id=s.plugin_id, reasons=reasons))
@@ -125,7 +133,7 @@ async def store_batch(session: AsyncSession, raw: list[Any], source: str) -> tup
             if twin is not None:
                 flags.append("trung-ket-qua-ban-khac")
         stored = await session.execute(
-            upsert(Submission).values(**row_values(s, source, flags)).on_conflict_do_nothing(index_elements=["uid"]).returning(Submission.id)
+            upsert(Submission).values(**row_values(s, "qr" if from_qr else source, flags)).on_conflict_do_nothing(index_elements=["uid"]).returning(Submission.id)
         )
         if stored.first() is None:
             continue  # request khác vừa lưu đúng bài này → tính là trùng, không ghi nhật kí lần nữa
@@ -153,7 +161,9 @@ async def sync_submissions(body: SyncRequest, session: AsyncSession = Depends(ge
 @router.get("/analytics/class/{class_code}", response_model=ClassAnalytics)
 async def class_analytics(class_code: str, session: AsyncSession = Depends(get_session)) -> ClassAnalytics:
     code = sanitize_code(class_code)
-    rows = (await session.execute(select(Submission).where(Submission.class_code == code).order_by(Submission.created_at_ms.desc()))).scalars().all()
+    # Bài mẫu do bản cũ gửi nhầm lên vẫn có thể nằm trong CSDL → không tính (so khớp phân biệt hoa/thường trên mọi CSDL)
+    real = func.substr(Submission.uid, 1, len(SAMPLE_UID_PREFIX)) != SAMPLE_UID_PREFIX
+    rows = (await session.execute(select(Submission).where(Submission.class_code == code, real).order_by(Submission.created_at_ms.desc()))).scalars().all()
     scores = [r.score for r in rows]
     flagged = sum(1 for r in rows if r.flags)
     gains = [normalized_gain(r.pre_score, r.post_score, r.post_max) for r in rows if r.post_max > 0 and SKIPPED_POST_QUIZ not in (r.flags or [])]

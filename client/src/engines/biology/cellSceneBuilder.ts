@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import type { SceneVisualState } from '../../types/lab';
 import { Anim, box, cyl, disposeObject, makeBench, makeLabel, mat, setLabelText, sphere, tagObject, vis, type SceneHandle } from '../sceneKit';
+import { noteSceneMotion } from '../../core/sceneMotion';
 
 const ease = (a: number, b: number, dt: number): number => a + (b - a) * Math.min(1, dt * 5);
 
@@ -316,6 +317,8 @@ export function buildSignalScene(): SceneHandle {
     },
     tick(dt) {
       time += dt;
+      // Tế bào nhận đang đổi trạng thái → lõi 3D vẽ đủ nhịp
+      if (Math.abs(respTarget - resp) > 0.02) noteSceneMotion();
       resp = ease(resp, respTarget, dt * 0.6);
       const body = target.children[0] as THREE.Mesh;
       (body.material as THREE.MeshStandardMaterial).color.set('#f59e0b').lerp(new THREE.Color('#22c55e'), resp);

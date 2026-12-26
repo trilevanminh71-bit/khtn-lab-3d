@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import type { SceneOptions, SceneVisualState } from '../../types/lab';
 import { Anim, disposeObject, lerp, makeBench, makeBubbles, makeLabel, makeSnapMarker, setLabelText, tagObject, vis, type SceneHandle, type SnapPoint } from '../sceneKit';
 import { canvasText } from '../../core/canvasI18n';
+import { noteSceneMotion } from '../../core/sceneMotion';
 import {
   PourMotion,
   SoftPlace,
@@ -500,6 +501,8 @@ export function buildTitrationScene(options: SceneOptions): SceneHandle {
       bur.setValve(dripping ? 1 : 0);
     },
     tick(dt: number) {
+      // Đang lắc bình / giọt đang rơi → lõi 3D vẽ đủ nhịp
+      if (swirl > 0 || dropT >= 0) noteSceneMotion();
       t += dt;
       bur.tick(dt);
       settle.tick(dt);

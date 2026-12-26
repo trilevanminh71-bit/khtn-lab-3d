@@ -84,6 +84,6 @@ export const enthalpyZnCuSO4Plugin: LabPluginDef = {
   meniscusSkill: false,
   conclusionPrompt: 'Phân loại các quá trình tỏa nhiệt/thu nhiệt, ghi ΔrH đo được và so sánh với ΔrH°₂₉₈.',
   conclusionKeywords: ['tỏa nhiệt', 'thu nhiệt', 'enthalpy'],
-  tags: ['enthalpy', 'nhiệt lượng kế', 'tỏa nhiệt', 'thu nhiệt'],
+  tags: ['enthalpy', 'nhiệt lượng kế', 'tỏa nhiệt', 'thu nhiệt', 'kẽm', 'đồng'],
   source: 'builtin'
 };

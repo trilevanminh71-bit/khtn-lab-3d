@@ -192,7 +192,7 @@ export interface RedoxReaction {
 }
 
 export const REDOX_REACTIONS: RedoxReaction[] = [
-  { name: 'Zn + CuSO₄', left: [[1, 'Zn'], [1, 'CuSO4']], right: [[1, 'ZnSO4'], [1, 'Cu']], reducer: { species: 'Zn', element: 'Zn', from: 0, to: 2 }, oxidizer: { species: 'CuSO₄', element: 'Cu', from: 2, to: 0 }, multipliers: [1, 1], note: 'Kẽm đẩy đồng ra khỏi dung dịch copper(II) sulfate.' },
+  { name: 'Zn + CuSO₄', left: [[1, 'Zn'], [1, 'CuSO4']], right: [[1, 'ZnSO4'], [1, 'Cu']], reducer: { species: 'Zn', element: 'Zn', from: 0, to: 2 }, oxidizer: { species: 'CuSO₄', element: 'Cu', from: 2, to: 0 }, multipliers: [1, 1], note: 'Zinc đẩy copper ra khỏi dung dịch copper(II) sulfate.' },
   { name: 'Fe₂O₃ + CO', left: [[1, 'Fe2O3'], [3, 'CO']], right: [[2, 'Fe'], [3, 'CO2']], reducer: { species: 'CO', element: 'C', from: 2, to: 4 }, oxidizer: { species: 'Fe₂O₃', element: 'Fe', from: 3, to: 0 }, multipliers: [3, 2], note: 'Phản ứng luyện gang trong lò cao.' },
   { name: 'Cu + HNO₃ đặc', left: [[1, 'Cu'], [4, 'HNO3']], right: [[1, 'Cu(NO3)2'], [2, 'NO2'], [2, 'H2O']], reducer: { species: 'Cu', element: 'Cu', from: 0, to: 2 }, oxidizer: { species: 'HNO₃', element: 'N', from: 5, to: 4 }, multipliers: [1, 2], note: 'Khí NO₂ nâu đỏ, độc. Một phần HNO₃ làm môi trường tạo muối.' },
   { name: 'MnO₂ + HCl đặc', left: [[1, 'MnO2'], [4, 'HCl']], right: [[1, 'MnCl2'], [1, 'Cl2'], [2, 'H2O']], reducer: { species: 'HCl', element: 'Cl', from: -1, to: 0, diatomic: 'to' }, oxidizer: { species: 'MnO₂', element: 'Mn', from: 4, to: 2 }, multipliers: [2, 1], note: 'Điều chế chlorine trong phòng thí nghiệm.' },

@@ -126,7 +126,7 @@ export const redoxBalancePlugin: LabPluginDef = {
   meniscusSkill: false,
   conclusionPrompt: 'Trình bày cách nhận diện chất khử, chất oxi hóa và nguyên tắc thăng bằng electron.',
   conclusionKeywords: ['số oxi hóa', 'chất khử', 'chất oxi hóa', 'electron'],
-  tags: ['oxi hóa – khử', 'số oxi hóa', 'thăng bằng electron'],
+  tags: ['oxi hóa – khử', 'số oxi hóa', 'thăng bằng electron', 'kẽm', 'đồng'],
   source: 'builtin'
 };
 

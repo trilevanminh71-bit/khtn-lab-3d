@@ -86,7 +86,7 @@ export const microscopeSolver: LabSolver = {
 /** Hằng số khí dùng cho thế nước: R = 0,00831 L·MPa/(mol·K) */
 export const R_WATER = 0.00831;
 
-/** Thế thẩm thấu Ψs (MPa) của dung dịch đường saccharose nồng độ C (mol/L) ở T (°C) */
+/** Thế thẩm thấu Ψs (MPa) của dung dịch sucrose nồng độ C (mol/L) ở T (°C) */
 export function osmoticPotential(C: number, Tc = 25): number {
   return -C * R_WATER * (Tc + 273.15);
 }

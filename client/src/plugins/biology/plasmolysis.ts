@@ -1,7 +1,7 @@
 /**
  * Plugin Sinh học 10 — Thí nghiệm co nguyên sinh và phản co nguyên sinh
  * (SGK KNTT Sinh học 10, Bài 11: Thực hành: Thí nghiệm co và phản co nguyên sinh).
- * Bộ giải: plasmolysis. Thông số ẩn cIso: nồng độ saccharose đẳng trương với dịch bào (mol/L).
+ * Bộ giải: plasmolysis. Thông số ẩn cIso: nồng độ sucrose đẳng trương với dịch bào (mol/L).
  */
 import type { LabPluginDef } from '../../types/lab';
 
@@ -27,7 +27,7 @@ export const plasmolysisPlugin: LabPluginDef = {
   sceneOptions: { slideLabel: 'Biểu bì vảy hành tím', allowSpecimenSwitch: false },
   solverId: 'plasmolysis',
   params: [
-    { key: 'C', label: 'Nồng độ dung dịch saccharose (0 = nước cất)', unit: 'mol/L', min: 0, max: 0.8, step: 0.05, default: 0.3 },
+    { key: 'C', label: 'Nồng độ dung dịch sucrose (0 = nước cất)', unit: 'mol/L', min: 0, max: 0.8, step: 0.05, default: 0.3 },
     { key: 'time', label: 'Thời gian ngâm', unit: 'phút', min: 1, max: 15, step: 1, default: 10 }
   ],
   hidden: [{ key: 'cIso', label: 'Nồng độ đẳng trương', unit: 'mol/L', min: 0.28, max: 0.42, decimals: 3 }],
@@ -38,19 +38,19 @@ export const plasmolysisPlugin: LabPluginDef = {
   ],
   charts: [{ id: 'percent', title: 'Tỉ lệ co nguyên sinh theo nồng độ', kind: 'scatter', x: 'C', y: 'percent', xLabel: 'C (mol/L)', yLabel: 'Tỉ lệ (%)', refLine: { value: 50, label: '50%' } }],
   minTrials: 5,
-  result: { key: 'cIso', label: 'Nồng độ saccharose đẳng trương với dịch bào', unit: 'mol/L', tolerancePercent: 8, decimals: 2, hint: 'Ngâm ≥ 8 phút ở nhiều nồng độ; nồng độ làm khoảng 50% tế bào co nguyên sinh chính là nồng độ đẳng trương.' },
+  result: { key: 'cIso', label: 'Nồng độ sucrose đẳng trương với dịch bào', unit: 'mol/L', tolerancePercent: 8, decimals: 2, hint: 'Ngâm ≥ 8 phút ở nhiều nồng độ; nồng độ làm khoảng 50% tế bào co nguyên sinh chính là nồng độ đẳng trương.' },
   steps: [
     { id: 's1', title: 'Đặt tiêu bản biểu bì hành', instruction: 'Kéo lam kính có lớp biểu bì vảy hành tím lên bàn kính.', action: 'snap', trigger: 'stage-slot' },
     { id: 's2', title: 'Bật đèn, quan sát ở 10×', instruction: 'Chạm vào đèn, quan sát tế bào bình thường trong nước cất.', action: 'click', trigger: 'light' },
-    { id: 's3', title: 'Chọn nồng độ & thời gian', instruction: 'Chọn nồng độ saccharose và thời gian ngâm.', action: 'adjust' },
+    { id: 's3', title: 'Chọn nồng độ & thời gian', instruction: 'Chọn nồng độ sucrose và thời gian ngâm.', action: 'adjust' },
     { id: 's4', title: 'Nhỏ dung dịch – đếm tế bào', instruction: 'Chạm vào ống nhỏ giọt (hoặc nút Đo) và đếm số tế bào co nguyên sinh trong 50 tế bào.', action: 'measure', trigger: 'dropper' },
     { id: 's5', title: 'Phản co nguyên sinh & kết luận', instruction: 'Đo ≥ 5 nồng độ, thử lại với nước cất (C = 0) để quan sát phản co nguyên sinh.', action: 'record' }
   ],
   ppeRequired: ['gloves'],
   ppeNotes: {
-    gloves: 'Dung dịch saccharose không độc nhưng găng tay giữ cho tay sạch, tránh làm bẩn lam kính và mẫu biểu bì vảy hành.'
+    gloves: 'Dung dịch sucrose không độc nhưng găng tay giữ cho tay sạch, tránh làm bẩn lam kính và mẫu biểu bì vảy hành.'
   },
-  chemicals: [{ name: 'Saccharose', formula: 'C₁₂H₂₂O₁₁', concentration: '0–0,8 M', hazards: ['Không độc'] }],
+  chemicals: [{ name: 'Sucrose', formula: 'C₁₂H₂₂O₁₁', concentration: '0–0,8 M', hazards: ['Không độc'] }],
   incidents: [],
   preQuiz: [
     { id: 'q1', prompt: 'Trong dung dịch ưu trương, nước di chuyển:', options: ['Từ trong tế bào ra ngoài', 'Từ ngoài vào trong tế bào', 'Không di chuyển', 'Chất tan đi vào tế bào'], correctIndex: 0, explanation: 'Nước đi từ nơi thế nước cao (trong tế bào) ra nơi thế nước thấp (dung dịch ưu trương).', misconceptionId: 'bio-solute-moves' },
@@ -60,11 +60,11 @@ export const plasmolysisPlugin: LabPluginDef = {
   postQuiz: [
     { id: 'p1', prompt: 'Ở 0,30 M có 10% tế bào co nguyên sinh, ở 0,40 M có 90%. Nồng độ đẳng trương gần nhất:', options: ['0,90 M', '0,10 M', '0,60 M', '0,35 M'], correctIndex: 3, explanation: 'Khoảng 50% nằm giữa 0,30 và 0,40 M.' },
     { id: 'p2', prompt: 'Phản co nguyên sinh xảy ra khi:', options: ['Chuyển tế bào đã co sang nước cất', 'Tăng nồng độ đường', 'Đun nóng tiêu bản', 'Nhuộm màu'], correctIndex: 0, explanation: 'Môi trường nhược trương làm nước đi vào tế bào.', misconceptionId: 'bio-solute-moves' },
-    { id: 'p3', prompt: 'Thế thẩm thấu của dung dịch saccharose 0,4 M ở 25 °C ≈', options: ['+0,99 MPa', '−0,99 MPa', '−9,9 MPa', '0 MPa'], correctIndex: 1, explanation: 'Ψs = −0,4·0,00831·298 ≈ −0,99 MPa.' }
+    { id: 'p3', prompt: 'Thế thẩm thấu của dung dịch sucrose 0,4 M ở 25 °C ≈', options: ['+0,99 MPa', '−0,99 MPa', '−9,9 MPa', '0 MPa'], correctIndex: 1, explanation: 'Ψs = −0,4·0,00831·298 ≈ −0,99 MPa.' }
   ],
   meniscusSkill: false,
   conclusionPrompt: 'Giải thích hiện tượng co và phản co nguyên sinh, ghi nồng độ đẳng trương tìm được.',
   conclusionKeywords: ['ưu trương', 'nhược trương', 'thẩm thấu', 'đẳng trương'],
-  tags: ['co nguyên sinh', 'thẩm thấu', 'màng bán thấm'],
+  tags: ['co nguyên sinh', 'thẩm thấu', 'màng bán thấm', 'saccharose'],
   source: 'builtin'
 };

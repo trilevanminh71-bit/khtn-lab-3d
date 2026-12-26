@@ -32,7 +32,7 @@ describe('varyParam.sameParam', () => {
   it('đủ 4 điều kiện của một enzyme (bất kì) thì được, đo thêm enzyme kia không ảnh hưởng', () => {
     for (const e of [0, 1]) {
       const full = at([[e, 0], [e, 1], [e, 2], [e, 3]]);
-      for (const list of [full, [...at([[1 - e, 0]]), ...full]]) {
+      for (const list of [full, [...at([[1 - e, 0]]), ...full], [...full, ...at([[1 - e, 1]])]]) {
         expect(trialNeed(enzyme, list)).toEqual({ more: 0, varyMessage: null });
         expect(blockers(enzyme, list)).toEqual([]);
         expect(score(enzyme, list).earned).toBe(10);

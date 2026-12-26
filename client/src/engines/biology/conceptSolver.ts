@@ -194,10 +194,13 @@ export const enzymeConditionsSolver: LabSolver = {
   preview: (ctx) => ({ ...enzymeVisual(ctx), tubeColor: Math.round(p(ctx, 'enzyme')) === 0 ? '#ffffff' : '#312e81', tubeIndex: Math.round(p(ctx, 'cond')), animMs: 0, readout: '' }),
   trueResult: (ctx) => h(ctx, 'cold', 0.25) * 100,
   estimateFromTrials(trials) {
-    const last = trials[trials.length - 1];
-    if (!last) return Number.NaN;
-    const speed = (c: number): number => mean(trials.filter((t) => t.params.enzyme === last.params.enzyme && Math.round(t.params.cond) === c && t.values.degree < 99).map((t) => t.values.degree / t.params.time));
-    return (speed(3) / speed(0)) * 100;
+    // Enzyme của lần đo gần nhất; nếu enzyme đó chưa có đủ đối chứng và nước đá thì dùng enzyme kia (đáp án chung cho cả hai)
+    for (const enzyme of new Set(trials.map((t) => t.params.enzyme).reverse())) {
+      const speed = (c: number): number => mean(trials.filter((t) => t.params.enzyme === enzyme && Math.round(t.params.cond) === c && t.values.degree < 99).map((t) => t.values.degree / t.params.time));
+      const ratio = (speed(3) / speed(0)) * 100;
+      if (Number.isFinite(ratio)) return ratio;
+    }
+    return Number.NaN;
   },
   incidents: (ctx) => (Math.round(p(ctx, 'cond')) === 2 ? ['boiling'] : []),
   derive: (trial) => ({ speed: trial.values.degree / trial.params.time }),

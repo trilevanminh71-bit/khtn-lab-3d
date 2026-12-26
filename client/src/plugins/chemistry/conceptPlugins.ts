@@ -60,7 +60,7 @@ export const covalentBondPlugin: LabPluginDef = {
     quiz('p3', 'Phân tử C₂H₄ có số liên kết σ và π lần lượt là:', ['6 và 0', '4 và 2', '5 và 1', '3 và 2'], 2, '4 liên kết C–H và 1 liên kết σ C–C, 1 liên kết π.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Nêu mối liên hệ giữa |Δχ| và loại liên kết, vì sao có phân tử chứa liên kết phân cực nhưng không phân cực.',
+  conclusionPrompt: 'Nêu mối liên hệ giữa hiệu độ âm điện |Δχ|, sự lệch của cặp electron chung và loại liên kết; vì sao có phân tử chứa liên kết phân cực nhưng không phân cực.',
   conclusionKeywords: ['độ âm điện', 'phân cực', 'electron'],
   tags: ['liên kết cộng hóa trị', 'độ âm điện', 'sigma', 'pi'],
   source: 'builtin'
@@ -124,7 +124,7 @@ export const redoxBalancePlugin: LabPluginDef = {
     quiz('p3', 'Số oxi hóa của S trong H₂SO₄ là:', ['+4', '0', '−2', '+6'], 3, '2·1 + x + 4·(−2) = 0.', 'chem-ox-number-charge')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Trình bày cách nhận diện chất khử, chất oxi hóa và nguyên tắc thăng bằng electron.',
+  conclusionPrompt: 'Trình bày cách dùng số oxi hóa để nhận diện chất khử, chất oxi hóa và nguyên tắc thăng bằng electron.',
   conclusionKeywords: ['số oxi hóa', 'chất khử', 'chất oxi hóa', 'electron'],
   tags: ['oxi hóa – khử', 'số oxi hóa', 'thăng bằng electron', 'kẽm', 'đồng'],
   source: 'builtin'
@@ -206,7 +206,7 @@ export const rateFactorsPlugin: LabPluginDef = {
     quiz('p3', 'Với v = k[NO]²[O₂], tăng áp suất chung 2 lần thì tốc độ tăng:', ['2 lần', '4 lần', '8 lần', '16 lần'], 2, '2²·2 = 8.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Kết luận ảnh hưởng của từng yếu tố đã khảo sát, nêu bằng chứng từ số liệu.',
+  conclusionPrompt: 'Tốc độ phản ứng tăng hay giảm khi đổi từng yếu tố đã khảo sát (nồng độ, nhiệt độ, áp suất, diện tích bề mặt, xúc tác)? Nêu bằng chứng từ số liệu.',
   conclusionKeywords: ['tốc độ', 'nhiệt độ', 'nồng độ', 'tăng'],
   tags: ['tốc độ phản ứng', 'xúc tác', 'áp suất', 'diện tích bề mặt'],
   source: 'builtin'
@@ -271,7 +271,7 @@ export const halogenPlugin: LabPluginDef = {
     quiz('p3', 'Dung dịch nào KHÔNG tạo kết tủa với AgNO₃?', ['NaCl', 'NaF', 'NaBr', 'NaI'], 1, 'AgF tan tốt trong nước.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Nêu ion trong từng lọ kèm bằng chứng và xu hướng biến đổi tính chất từ F đến I.',
+  conclusionPrompt: 'Nêu ion trong từng lọ, lấy màu kết tủa làm bằng chứng, và xu hướng biến đổi tính chất của các halogen từ F đến I.',
   conclusionKeywords: ['kết tủa', 'halogen', 'lọ'],
   tags: ['halogen', 'AgNO₃', 'hydrogen halide'],
   source: 'builtin'

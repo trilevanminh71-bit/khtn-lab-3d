@@ -57,7 +57,7 @@ export const prokaryotePlugin: LabPluginDef = {
     quiz('p3', 'Plasmid thường mang:', ['Toàn bộ hệ gene', 'Protein màng', 'Một số gene như gene kháng kháng sinh', 'Ribosome'], 2, 'Plasmid là DNA vòng nhỏ, mang một số gene.', 'bio-prokaryote-no-dna')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Nêu đặc điểm cấu trúc tế bào nhân sơ và ý nghĩa của S/V lớn.',
+  conclusionPrompt: 'Nêu đặc điểm cấu trúc tế bào nhân sơ và ý nghĩa của S/V lớn đối với sự trao đổi chất.',
   conclusionKeywords: ['nhân sơ', 'S/V', 'trao đổi chất'],
   tags: ['vi khuẩn', 'peptidoglycan', 'Gram', 'plasmid'],
   source: 'builtin'
@@ -119,7 +119,7 @@ export const membraneTransportPlugin: LabPluginDef = {
     quiz('p3', 'Bạch cầu bắt vi khuẩn bằng:', ['Xuất bào', 'Khuếch tán', 'Thẩm thấu', 'Thực bào (nhập bào)'], 3, 'Màng biến dạng bao lấy vi khuẩn.', 'bio-active-free')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'So sánh các phương thức vận chuyển và hiện tượng ở tế bào thực vật, động vật trong ba loại môi trường.',
+  conclusionPrompt: 'So sánh các phương thức vận chuyển (có cần ATP hay không) và hiện tượng ở tế bào thực vật, động vật trong môi trường ưu trương, đẳng trương, nhược trương.',
   conclusionKeywords: ['ưu trương', 'nhược trương', 'đẳng trương', 'ATP'],
   tags: ['khuếch tán', 'thẩm thấu', 'vận chuyển chủ động', 'nhập bào'],
   source: 'builtin'
@@ -178,7 +178,7 @@ export const cellSignalPlugin: LabPluginDef = {
     quiz('p3', 'L = 30 nM cho R = 50%. Kd bằng:', ['30 nM', '15 nM', '60 nM', '50 nM'], 0, 'R = 50% khi L = Kd.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'So sánh 4 phương thức, nêu 3 giai đoạn và vai trò của thụ thể đối với tính đặc thù.',
+  conclusionPrompt: 'So sánh 4 phương thức, nêu 3 giai đoạn (tiếp nhận, truyền tin nội bào, đáp ứng) và vai trò của thụ thể đối với tính đặc thù.',
   conclusionKeywords: ['thụ thể', 'tiếp nhận', 'đáp ứng'],
   tags: ['truyền tin', 'thụ thể', 'hormone', 'synapse'],
   source: 'builtin'
@@ -252,7 +252,7 @@ export const enzymeConditionsPlugin: LabPluginDef = {
     quiz('p3', 'Vòng không bắt màu iodine trên đĩa thạch tinh bột cho biết:', ['Iodine hỏng', 'Tinh bột đã bị amylase thủy phân', 'Có protein', 'Thạch bị khô'], 1, 'Hết tinh bột nên không có màu xanh tím.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Giải thích kết quả ở 4 điều kiện và nêu một ứng dụng thực tiễn.',
+  conclusionPrompt: 'Giải thích hoạt tính enzyme ở 4 điều kiện (ảnh hưởng của nhiệt độ, của pH, khi nào enzyme bị biến tính) và nêu một ứng dụng thực tiễn.',
   conclusionKeywords: ['biến tính', 'hoạt tính', 'nhiệt độ', 'pH'],
   tags: ['enzyme', 'protease', 'amylase'],
   source: 'builtin'
@@ -321,7 +321,7 @@ export const microbeGrowthPlugin: LabPluginDef = {
     quiz('p3', 'Nội bào tử khác bào tử sinh sản ở chỗ:', ['Chỉ có ở nấm', 'Tạo nhiều cá thể mới', 'Giúp vi khuẩn chống chịu điều kiện bất lợi', 'Không có vỏ'], 2, 'Nội bào tử không làm tăng số lượng cá thể.', 'bio-endospore-reproduction')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Mô tả 4 pha trên đường cong của em, ghi g và so sánh nuôi cấy liên tục với không liên tục.',
+  conclusionPrompt: 'Mô tả 4 pha (tiềm phát, lũy thừa, cân bằng, suy vong) trên đường cong của em, ghi thời gian thế hệ g và so sánh nuôi cấy liên tục với không liên tục.',
   conclusionKeywords: ['lũy thừa', 'cân bằng', 'thế hệ'],
   tags: ['vi sinh vật', 'đường cong sinh trưởng', 'kháng sinh', 'nội bào tử'],
   source: 'builtin'

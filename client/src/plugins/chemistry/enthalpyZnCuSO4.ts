@@ -82,7 +82,7 @@ export const enthalpyZnCuSO4Plugin: LabPluginDef = {
     quiz('p3', 'ΔrH°₂₉₈ được tính bằng:', ['ΣΔfH°(sp) + ΣΔfH°(cđ)', 'ΣΔfH°(cđ) − ΣΔfH°(sp)', 'ΣΔfH°(sp) − ΣΔfH°(cđ)', 'm·c·ΔT'], 2, 'Sản phẩm trừ chất đầu.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Phân loại các quá trình tỏa nhiệt/thu nhiệt, ghi ΔrH đo được và so sánh với ΔrH°₂₉₈.',
+  conclusionPrompt: 'Phân loại các quá trình tỏa nhiệt/thu nhiệt, ghi biến thiên enthalpy ΔrH đo được và so sánh với ΔrH°₂₉₈.',
   conclusionKeywords: ['tỏa nhiệt', 'thu nhiệt', 'enthalpy'],
   tags: ['enthalpy', 'nhiệt lượng kế', 'tỏa nhiệt', 'thu nhiệt', 'kẽm', 'đồng'],
   source: 'builtin'

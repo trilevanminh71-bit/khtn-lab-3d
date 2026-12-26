@@ -92,7 +92,7 @@ export const mitosisIndexPlugin: LabPluginDef = {
     quiz('p3', 'Kết quả giảm phân từ một tế bào (2n) là:', ['4 tế bào n', '2 tế bào 2n', '2 tế bào n', '4 tế bào 2n'], 0, 'Hai lần phân bào, một lần nhân đôi DNA.')
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'So sánh hình ảnh nguyên phân và giảm phân, ghi tỉ lệ tế bào đang phân chia.',
+  conclusionPrompt: 'So sánh cách sắp xếp nhiễm sắc thể trong nguyên phân và giảm phân, ghi tỉ lệ tế bào đang phân chia.',
   conclusionKeywords: ['nguyên phân', 'giảm phân', 'nhiễm sắc thể'],
   tags: ['nguyên phân', 'giảm phân', 'Carnoy', 'acetocarmine'],
   source: 'builtin'

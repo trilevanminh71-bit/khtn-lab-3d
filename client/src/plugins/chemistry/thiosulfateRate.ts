@@ -71,7 +71,7 @@ export const thiosulfateRatePlugin: LabPluginDef = {
     { id: 'p3', prompt: 'Vì sao bảo quản thực phẩm trong tủ lạnh lâu hỏng hơn?', options: ['Nhiệt độ thấp làm giảm tốc độ phản ứng', 'Tủ lạnh có chất xúc tác', 'Ánh sáng tủ lạnh', 'Tủ lạnh tăng nồng độ'], correctIndex: 0, explanation: 'Nhiệt độ thấp làm chậm các phản ứng gây hỏng.', misconceptionId: 'chem-temp-no-effect-rate' }
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Nêu ảnh hưởng của nồng độ và nhiệt độ tới tốc độ phản ứng, ghi giá trị γ.',
+  conclusionPrompt: 'Khi tăng nồng độ hoặc tăng nhiệt độ, tốc độ phản ứng thay đổi thế nào? Ghi giá trị γ tìm được.',
   conclusionKeywords: ['nồng độ', 'nhiệt độ', 'tốc độ phản ứng', 'tăng'],
   tags: ['tốc độ phản ứng', "Van't Hoff", 'sodium thiosulfate'],
   source: 'builtin'

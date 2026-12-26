@@ -68,7 +68,7 @@ export const enzymeAmylasePlugin: LabPluginDef = {
     { id: 'p3', prompt: 'pH tối ưu của amylase nước bọt khoảng:', options: ['2', '6,8–7', '10', '12'], correctIndex: 1, explanation: 'Amylase nước bọt hoạt động tốt ở pH gần trung tính.' }
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Nêu nhiệt độ tối ưu tìm được và giải thích vì sao hoạt tính giảm khi nhiệt độ quá cao.',
+  conclusionPrompt: 'Nêu nhiệt độ tối ưu tìm được và giải thích vì sao hoạt tính giảm khi nhiệt độ quá cao (liên hệ với sự biến tính của enzyme).',
   conclusionKeywords: ['nhiệt độ tối ưu', 'biến tính', 'hoạt tính'],
   tags: ['enzyme', 'amylase', 'iodine'],
   source: 'builtin'

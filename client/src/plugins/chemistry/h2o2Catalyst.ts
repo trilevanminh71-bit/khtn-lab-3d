@@ -66,7 +66,7 @@ export const h2o2CatalystPlugin: LabPluginDef = {
     { id: 'p3', prompt: 'Thể tích mol khí ở điều kiện chuẩn (25 °C, 1 bar) là:', options: ['22,4 L', '12,4 L', '1 L', '24,79 L'], correctIndex: 3, explanation: 'SGK Hóa học 10 dùng 24,79 L/mol ở đkc.' }
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'So sánh tốc độ thoát khí với các xúc tác và nêu vai trò của chất xúc tác.',
+  conclusionPrompt: 'So sánh tốc độ thoát khí với các xúc tác, nêu vai trò của chất xúc tác và cho biết nó có bị tiêu hao sau phản ứng không.',
   conclusionKeywords: ['xúc tác', 'tốc độ', 'không bị tiêu hao'],
   tags: ['xúc tác', 'hydrogen peroxide', 'catalase'],
   source: 'builtin'

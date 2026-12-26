@@ -63,7 +63,7 @@ export const plasmolysisPlugin: LabPluginDef = {
     { id: 'p3', prompt: 'Thế thẩm thấu của dung dịch sucrose 0,4 M ở 25 °C ≈', options: ['+0,99 MPa', '−0,99 MPa', '−9,9 MPa', '0 MPa'], correctIndex: 1, explanation: 'Ψs = −0,4·0,00831·298 ≈ −0,99 MPa.' }
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'Giải thích hiện tượng co và phản co nguyên sinh, ghi nồng độ đẳng trương tìm được.',
+  conclusionPrompt: 'Dựa vào sự thẩm thấu, giải thích hiện tượng co nguyên sinh trong dung dịch ưu trương và phản co nguyên sinh trong dung dịch nhược trương; ghi nồng độ đẳng trương tìm được.',
   conclusionKeywords: ['ưu trương', 'nhược trương', 'thẩm thấu', 'đẳng trương'],
   tags: ['co nguyên sinh', 'thẩm thấu', 'màng bán thấm', 'saccharose'],
   source: 'builtin'

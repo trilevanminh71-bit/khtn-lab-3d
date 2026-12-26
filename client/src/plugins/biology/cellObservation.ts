@@ -74,7 +74,7 @@ export const cellObservationPlugin: LabPluginDef = {
     { id: 'p3', prompt: 'Vi khuẩn lactic trong sữa chua là tế bào:', options: ['Nhân thực', 'Nhân sơ', 'Thực vật', 'Động vật'], correctIndex: 1, explanation: 'Vi khuẩn thuộc nhóm nhân sơ.', misconceptionId: 'bio-prokaryote-no-dna' }
   ],
   meniscusSkill: false,
-  conclusionPrompt: 'So sánh kích thước, cấu tạo tế bào nhân sơ và nhân thực; ghi kích thước tế bào vảy hành.',
+  conclusionPrompt: 'So sánh kích thước, cấu tạo (có hay chưa có màng nhân) của tế bào nhân sơ và nhân thực; ghi kích thước tế bào vảy hành.',
   conclusionKeywords: ['nhân sơ', 'nhân thực', 'màng nhân', 'kích thước'],
   tags: ['kính hiển vi', 'tế bào nhân sơ', 'tế bào nhân thực'],
   source: 'builtin'

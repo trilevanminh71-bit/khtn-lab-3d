@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_session, upsert
-from ..integrity import SAMPLE_UID_PREFIX, SKIPPED_POST_QUIZ, check_submission, is_sample
+from ..integrity import SAMPLE_UID_PREFIX, SKIPPED_POST_QUIZ, SKIPPED_PRE_QUIZ, check_submission, is_sample
 from ..models import RejectedSubmission, Submission, SubmissionEvent
 from ..schemas import BackupIn, BackupStored, ClassAnalytics, RejectedItem, RejectedOut, SubmissionIn, SubmissionOut, SyncRequest, SyncResponse, split_valid
 from .assignments import require_admin
@@ -83,6 +83,7 @@ def to_out(r: Submission) -> SubmissionOut:
         source=r.source,
         valid_trials=r.valid_trials,
         # Suy từ cờ (không lưu cột riêng): sao lưu / khôi phục không biến "bỏ qua" thành 0 điểm. Không có cờ → không khẳng định
+        pre_answered=False if SKIPPED_PRE_QUIZ in (r.flags or []) else None,
         post_answered=False if SKIPPED_POST_QUIZ in (r.flags or []) else None,
         flags=list(r.flags or []),
     )
@@ -185,7 +186,7 @@ async def class_analytics(class_code: str, session: AsyncSession = Depends(get_s
     rows = drop_qr_copies(rows)
     scores = [r.score for r in rows]
     flagged = sum(1 for r in rows if r.flags)
-    gains = [normalized_gain(r.pre_score, r.post_score, r.post_max) for r in rows if r.post_max > 0 and SKIPPED_POST_QUIZ not in (r.flags or [])]
+    gains = [normalized_gain(r.pre_score, r.post_score, r.post_max) for r in rows if r.post_max > 0 and not {SKIPPED_PRE_QUIZ, SKIPPED_POST_QUIZ} & set(r.flags or [])]
     mis = Counter(m for r in rows for m in (r.misconceptions or []))
     return ClassAnalytics(
         class_code=code,

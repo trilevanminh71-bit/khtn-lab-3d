@@ -243,7 +243,8 @@ export default function LabReportModal() {
         pluginIndex: pluginIndexOf(rec.pluginId, s.plugins),
         score: rec.score,
         preScore: rec.preScore,
-        preMax: rec.preMax,
+        // Bỏ qua câu hỏi trước / sau → tối đa 0, để máy giáo viên quét mã không tính vào mức tăng trưởng
+        preMax: rec.preAnswered === false ? 0 : rec.preMax,
         postScore: rec.postScore,
         // Bỏ qua câu hỏi sau → tối đa 0, để máy giáo viên quét mã không tính thành 0 điểm
         postMax: rec.postAnswered === false ? 0 : rec.postMax,

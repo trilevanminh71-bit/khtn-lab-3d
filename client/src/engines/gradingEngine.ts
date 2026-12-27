@@ -12,6 +12,7 @@
  *  7. Đọc mặt khum (5đ, chỉ bài có burette/ống đong).
  */
 import type { GradeCriterion, GradeInput, GradeReport } from '../types/lab';
+import { KEYWORD_ENGLISH } from '../data/keywordEnglish';
 import { varyProgress } from '../utils/trialTable';
 
 const PPE_NAMES: Record<string, string> = { goggles: 'kính bảo hộ', gloves: 'găng tay', labelCheck: 'kiểm tra nhãn hóa chất' };
@@ -35,6 +36,12 @@ export function normalizeVi(s: string): string {
 
 /** Dạng so khớp từ khóa: như normalizeVi, và dấu phẩy thập phân thành dấu chấm ("9,8" ≡ "9.8") */
 const keywordForm = (s: string): string => normalizeVi(s).replace(/(\d),(?=\d)/g, '$1.');
+
+/** Bài viết có nhắc từ khóa không: đúng chữ tiếng Việt, hoặc một cách viết tiếng Anh (khớp từ đầu một từ) */
+function mentions(conc: string, keyword: string): boolean {
+  if (conc.includes(keywordForm(keyword))) return true;
+  return (KEYWORD_ENGLISH[keyword] ?? []).some((term) => new RegExp(`\\b${term.replace(/\./g, '\\.')}`).test(conc));
+}
 
 const pct = (x: number): string => x.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const fmt = (x: number): string => (Number.isFinite(x) ? x.toLocaleString('vi-VN', { maximumSignificantDigits: 4 }) : '—');
@@ -139,7 +146,7 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   // 6. Kết luận
   const conc = keywordForm(input.conclusion.trim());
   const kws = plugin.conclusionKeywords;
-  const hits = kws.filter((k) => conc.includes(keywordForm(k)));
+  const hits = kws.filter((k) => mentions(conc, k));
   const lenScore = conc.length >= 40 ? 4 : conc.length >= 15 ? 2 : 0;
   const kwScore = kws.length ? Math.round((hits.length / kws.length) * 6) : conc.length >= 40 ? 6 : 0;
   const missKw = kws.filter((k) => !hits.includes(k));

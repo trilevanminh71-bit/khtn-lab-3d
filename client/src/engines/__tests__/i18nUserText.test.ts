@@ -53,9 +53,9 @@ describe('nhận xét về kết luận', () => {
   it.each(BUILTIN_PLUGINS.map((p) => [p.id, p] as const))('bài %s: dịch khung câu, giữ nguyên từ khóa', (_id, p) => {
     const kws = p.conclusionKeywords;
     const list = kws.map((k) => `"${k}"`).join(', ');
-    expect(translateToEnglish(`chưa nêu các ý: ${list} → −6đ.`)).toBe(`ideas not found (marked by Vietnamese terms): ${list} → −6 pts.`);
+    expect(translateToEnglish(`chưa nêu các ý: ${list} → −6đ.`)).toBe(`ideas not found (write them in Vietnamese or English): ${list} → −6 pts.`);
     expect(translateToEnglish(`Kết luận quá ngắn (20 ký tự, cần ≥ 40) → −2đ; chưa nêu các ý: ${list} → −6đ.`)).toBe(
-      `The conclusion is too short (20 characters, at least 40 needed) → −2 pts; ideas not found (marked by Vietnamese terms): ${list} → −6 pts.`
+      `The conclusion is too short (20 characters, at least 40 needed) → −2 pts; ideas not found (write them in Vietnamese or English): ${list} → −6 pts.`
     );
   });
 

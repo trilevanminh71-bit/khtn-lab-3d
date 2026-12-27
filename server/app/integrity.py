@@ -24,6 +24,8 @@ MAX_DATA_DEVIATION_PERCENT = 50.0
 
 # Cờ: học sinh bấm "Bỏ qua" câu hỏi sau thí nghiệm → điểm sau = 0 không phản ánh việc học
 SKIPPED_POST_QUIZ = "bo-qua-cau-hoi-sau"
+# Cờ: bỏ qua câu hỏi trước → điểm trước = 0 làm mức tăng trưởng cao giả
+SKIPPED_PRE_QUIZ = "bo-qua-cau-hoi-truoc"
 
 SAMPLE_UID_PREFIX = "seed-"
 
@@ -68,7 +70,7 @@ def check_submission(s: SubmissionIn, class_code: str, student_code: str, from_q
     if s.duration_sec < MIN_DURATION_SEC:
         flags.append("thoi-gian-ngan")
     if s.pre_max > 0 and s.pre_answered is False:
-        flags.append("bo-qua-cau-hoi-truoc")
+        flags.append(SKIPPED_PRE_QUIZ)
     # Ứng dụng cho phép bỏ qua câu hỏi sau → vẫn lưu, nhưng không tính vào mức tăng trưởng (xem class_analytics)
     if s.post_max > 0 and s.post_answered is False:
         flags.append(SKIPPED_POST_QUIZ)

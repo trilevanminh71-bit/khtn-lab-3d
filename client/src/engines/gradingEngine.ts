@@ -4,6 +4,7 @@
  * Tiêu chí (tổng luôn = 100):
  *  1. Xử lí số liệu (30đ, hoặc 25đ nếu bài có kĩ năng đọc mặt khum): kết quả HS so với giá trị suy ra từ chính số liệu đo.
  *  2. Độ chính xác thực nghiệm (15đ): kết quả HS so với giá trị thực (ẩn) — trong sai số cho phép.
+ *     Đáp số đếm (result.exact): tiêu chí 1 và 2 chỉ có đúng tuyệt đối hoặc 0 điểm, không tính theo sai số phần trăm.
  *  3. Quy trình (20đ): tỉ lệ bước đã hoàn thành đúng thứ tự.
  *  4. Số lần đo (10đ): đủ số lần đo tối thiểu để tính trung bình; bài có validity.varyParam còn phải đủ số giá trị khác nhau.
  *  5. An toàn (15đ): trang bị bảo hộ (10đ) + không gây sự cố (5đ). Bỏ qua Bước 2 – PPE Gate (bài cần bảo hộ)
@@ -48,6 +49,10 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   const criteria: GradeCriterion[] = [];
   const calcMax = plugin.meniscusSkill ? 25 : 30;
 
+  // Đáp số đếm: chỉ chấp nhận đúng bằng (trừ sai số làm tròn của máy)
+  const exact = plugin.result.exact === true;
+  const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
+
   // 1. Xử lí số liệu
   const calcErr = relativeError(studentValue, dataEstimate);
   let calc = 0;
@@ -56,6 +61,8 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
     calcExp = `Chưa nhập kết quả ${plugin.result.label} → trừ ${calcMax} điểm.`;
   } else if (!Number.isFinite(dataEstimate)) {
     calcExp = `Số liệu chưa đủ để suy ra ${plugin.result.label} (${plugin.result.hint}) → trừ ${calcMax} điểm.`;
+  } else if (exact && !same(studentValue, dataEstimate)) {
+    calcExp = `Đáp số này phải đúng tuyệt đối: em nhập ${fmt(studentValue)}, từ số liệu của em suy ra ${fmt(dataEstimate)} → trừ ${calcMax} điểm. Gợi ý: ${plugin.result.hint}`;
   } else {
     calc = calcErr <= 1 ? calcMax : Math.max(0, Math.round(calcMax * (1 - (calcErr - 1) / 19)));
     calcExp =
@@ -69,7 +76,8 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   const relErr = relativeError(studentValue, trueValue);
   const tol = plugin.result.tolerancePercent;
   let acc = 0;
-  if (relErr <= tol) acc = 15;
+  if (exact) acc = same(studentValue, trueValue) ? 15 : 0;
+  else if (relErr <= tol) acc = 15;
   else if (relErr <= 2 * tol) acc = 10;
   else if (relErr <= 4 * tol) acc = 5;
   criteria.push({
@@ -77,8 +85,11 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
     label: 'Độ chính xác thực nghiệm',
     max: 15,
     earned: acc,
-    explanation:
-      acc === 15
+    explanation: exact
+      ? acc === 15
+        ? 'Đáp số đúng tuyệt đối.'
+        : 'Đáp số này phải đúng tuyệt đối, không tính theo sai số phần trăm → trừ 15 điểm.'
+      : acc === 15
         ? `Sai số tương đối ${pct(relErr)}% ≤ ${tol}% cho phép.`
         : Number.isFinite(relErr)
           ? `Sai số tương đối ${pct(relErr)}% vượt mức ${tol}% → trừ ${15 - acc} điểm. Nguyên nhân thường gặp: ít lần đo, đọc sai dụng cụ, chưa loại bỏ lần đo bất thường.`

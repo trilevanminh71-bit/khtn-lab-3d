@@ -5876,5 +5876,8 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "{0} max": "{0} max",
   "{0} step": "{0} step",
   "{0} default": "{0} default",
-  "thang 100": "out of 100"
+  "thang 100": "out of 100",
+  "Đáp số này phải đúng tuyệt đối: em nhập {0}, từ số liệu của em suy ra {1} → trừ {2} điểm. Gợi ý: {3}": "This answer must be exactly right: you entered {0}, your data gives {1} → {2} points deducted. Hint: {3}",
+  "Đáp số đúng tuyệt đối.": "The answer is exactly right.",
+  "Đáp số này phải đúng tuyệt đối, không tính theo sai số phần trăm → trừ 15 điểm.": "This answer must be exactly right; percentage error does not apply → 15 points deducted."
 };

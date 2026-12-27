@@ -304,7 +304,12 @@ export function OxidationTool() {
       {result && !result.ok && <p className="mt-1 text-warn">{result.error}</p>}
       {result?.ok && (
         <div className="mt-1">
-          <p className="font-mono text-amber-200">{Object.entries(result.states).map(([el, v]) => `${el}: ${formatOxidation(v)}`).join('   ')}</p>
+          <p className="font-mono text-amber-200">
+            {/* Mỗi nguyên tố một thẻ riêng để bộ dịch EN dịch được nhãn "N (trong NH₄⁺)" */}
+            {Object.entries(result.states).map(([el, v]) => (
+              <span key={el} className="mr-4 inline-block">{`${el}: ${formatOxidation(v)}`}</span>
+            ))}
+          </p>
           <ol className="list-decimal pl-4 text-slate-300">
             {result.steps.map((s) => (
               <li key={s}>{s}</li>

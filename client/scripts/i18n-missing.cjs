@@ -4,15 +4,19 @@
  * Đầu ra  : mỗi dòng "tệp<TAB>chuỗi" ra stdout, tổng số ra stderr.
  * Cách đọc: thực thể JSX (&amp;, &lt;…) được giải mã và chuỗi nối bằng dấu + được ghép lại, để khớp đúng chữ hiện trên màn hình;
  *           chỗ chèn ${…} thành {0}, {1}… như khóa của từ điển.
- * Số nền   : xem BASELINE — số chuỗi chưa dịch lúc mở rộng phạm vi quét (trước đó chỉ quét giao diện: 21); số mới không nên lớn hơn.
+ * Số nền   : xem BASELINE — số chuỗi còn lại, đều là loại không cần dịch; số mới không nên lớn hơn.
  */
 const ts = require('typescript');
 const fs = require('fs');
 const path = require('path');
 
 const SRC = path.join(__dirname, '..', 'src');
-/** Số chuỗi chưa dịch ngày 27/12/2026 (gồm cả từ khóa, mô tả nội bộ của bộ giải… không hiện trên màn hình) */
-const BASELINE = 46;
+/**
+ * Số chuỗi còn lại ngày 27/12/2026, đều không cần đưa vào từ điển: 3 đoạn câu lệnh gửi cho AI, 1 mã shader,
+ * 1 chuỗi dò phông chữ, 5 chữ canvas (đã dịch trong core/canvasI18n.ts), 2 tên ngôn ngữ, 2 thẻ tìm kiếm của bài học,
+ * và hậu tố "(mã từ bản cũ…)" của máy quét QR (dịch bằng mẫu cả câu).
+ */
+const BASELINE = 15;
 /** Thư mục không quét: kiểm thử và chính từ điển */
 const SKIP_DIRS = new Set(['__tests__']);
 const SKIP_FILES = new Set(['enDictionary.ts']);

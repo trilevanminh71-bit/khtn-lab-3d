@@ -60,15 +60,49 @@ patterns.sort((a, b) => b.literal - a.literal);
 const SHORT_LITERAL = 10;
 const cache = new Map<string, string>();
 
+/** Dịch từng phần của một dãy; còn phần tiếng Việt chưa dịch được thì trả null để giữ nguyên cả câu */
+function translateParts(parts: string[], sep: string, depth: number): string | null {
+  const out = parts.map((p) => translateCore(p, depth + 1) ?? (VI_LETTER.test(p) ? null : p));
+  return out.includes(null) ? null : out.join(sep);
+}
+
 function translateCore(text: string, depth: number): string | null {
   const hit = exact.get(text);
   if (hit !== undefined) return hit;
-  if (depth > 2) return null;
+  if (depth > 3) return null;
+  // Dòng chú thích "— …" và câu ghi thêm dấu chấm cuối: tra phần còn lại
+  if (text.startsWith('— ')) {
+    const rest = translateCore(text.slice(2), depth + 1);
+    if (rest !== null) return `— ${rest}`;
+  }
+  const noDot = text.endsWith('.') ? exact.get(text.slice(0, -1)) : undefined;
+  if (noDot !== undefined) return `${noDot}.`;
+  // Tên đại lượng viết thường giữa câu ("Chưa nhập điện trở trong r của pin.") → tra dạng viết hoa đầu câu
+  if (depth > 0) {
+    const up = exact.get(text.charAt(0).toLocaleUpperCase('vi-VN') + text.slice(1));
+    if (up !== undefined) return /^[A-Z][a-z]/.test(up) ? up.charAt(0).toLowerCase() + up.slice(1) : up;
+  }
+  // Danh sách trong ngoặc kép: "Bật bơm đệm khí", "Đặt cổng quang điện"
+  if (/^"[^"]+"(?:, "[^"]+")*$/.test(text)) {
+    const items = translateParts(text.slice(1, -1).split('", "'), '", "', depth);
+    if (items !== null) return `"${items}"`;
+  }
   // "Thời gian t (s)", "Bước 5/5 (chưa tới)": dịch riêng phần tên và phần trong ngoặc
   const paren = /^(.+?) \(([^()]+)\)$/.exec(text);
   if (paren) {
     const head = exact.get(paren[1]);
-    if (head !== undefined) return `${head} (${exact.get(paren[2]) ?? paren[2]})`;
+    if (head !== undefined) return `${head} (${translateCore(paren[2], depth + 1) ?? paren[2]})`;
+    // "S: +6 (trong gốc SO₄)": phần trước ngoặc chỉ là kí hiệu, số → giữ nguyên, dịch phần trong ngoặc
+    if (!VI_LETTER.test(paren[1])) {
+      const inner = translateCore(paren[2], depth + 1);
+      if (inner !== null) return `${paren[1]} (${inner})`;
+    }
+  }
+  // Nhiều ý ghép bằng "; " (nhận xét trên phiếu, tóm tắt số liệu): dịch từng ý khi mọi ý đều dịch được
+  if (text.includes('; ') && VI_LETTER.test(text)) {
+    const end = text.endsWith('.') ? '.' : '';
+    const joined = translateParts((end ? text.slice(0, -1) : text).split('; '), '; ', depth);
+    if (joined !== null) return joined + end;
   }
   for (const p of patterns) {
     if (!text.includes(p.anchor)) continue;
@@ -85,6 +119,8 @@ function translateCore(text: string, depth: number): string | null {
     if (!ok) continue;
     return p.en.replace(/\{(\d+)\}/g, (_s, n: string) => values[Number(n)] ?? '');
   }
+  // Danh sách tên ngắn: "kính bảo hộ, găng tay"
+  if (text.includes(', ') && VI_LETTER.test(text)) return translateParts(text.split(', '), ', ', depth);
   return null;
 }
 
@@ -98,7 +134,8 @@ export function translateToEnglish(raw: string): string {
   const lead = m?.[1] ?? '';
   const body = m?.[2] ?? raw;
   const tail = m?.[3] ?? '';
-  const done = translateCore(normalize(body), 0);
+  // Chú giải nhiều dòng (title ghép bằng xuống dòng) → dịch từng dòng; câu JSX bị ngắt dòng thì không dòng nào khớp, dịch cả câu
+  const done = (body.includes('\n') ? translateParts(body.split(/\s*\n\s*/), '\n', 0) : null) ?? translateCore(normalize(body), 0);
   const out = done === null ? raw : lead + done + tail;
   if (cache.size > 8000) cache.clear();
   cache.set(raw, out);

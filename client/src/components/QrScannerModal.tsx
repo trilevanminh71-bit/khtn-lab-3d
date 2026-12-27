@@ -19,7 +19,6 @@ import { soundEngine } from '../audio/soundEngine';
 import { vibrate } from '../utils/haptics';
 import { ModalShell } from './ModalShell';
 import type { LabPluginDef, QrPayload, SubmissionRecord } from '../types/lab';
-import { isolate, lessonText } from '../i18n/userText';
 
 /** Chuyển payload QR thành bài nộp đầy đủ */
 export function payloadToSubmission(p: QrPayload, pluginId: string): SubmissionRecord {
@@ -62,7 +61,7 @@ export async function collectQrCode(text: string, plugins: LabPluginDef[]): Prom
   const index = d.payload.pluginIndex;
   const plugin = pluginByIndex(index, plugins);
   const rec = payloadToSubmission(d.payload, plugin?.id ?? `bai-${index}`);
-  const who = isolate(`${rec.classCode}/${rec.studentCode}`);
+  const who = `${rec.classCode}/${rec.studentCode}`;
   let isNew = false;
   try {
     const known = await listSubmissionsOf(rec.studentCode);
@@ -71,7 +70,7 @@ export async function collectQrCode(text: string, plugins: LabPluginDef[]): Prom
     return { ok: false, retry: true, text: `CHƯA LƯU ĐƯỢC bài của ${who}: bộ nhớ trình duyệt đầy hoặc bị chặn. Hãy quét lại.` };
   }
   void audit('qr-scan', rec.uid);
-  let name = plugin ? lessonText(plugin, plugin.shortTitle) : 'Bài tự tạo chưa có trên máy này';
+  let name = plugin?.shortTitle ?? 'Bài tự tạo chưa có trên máy này';
   // Mã của bản cũ đánh số bài tự tạo theo từng máy nên có thể chỉ nhầm bài
   if (plugin && index >= CUSTOM_INDEX_BASE && index < CUSTOM_HASH_BASE) name += ' (mã từ bản cũ — kiểm tra lại tên bài)';
   return { ok: true, isNew, text: `${isNew ? 'Đã thu' : 'Trùng, bỏ qua'}: ${who} — ${name} — ${rec.score} điểm` };

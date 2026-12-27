@@ -13,7 +13,7 @@ import { ModalShell } from './ModalShell';
 import { groupBySubject } from '../utils/teachers';
 import type { CustomAssetRecord } from '../types/lab';
 import { LessonText } from '../i18n/LessonText';
-import { isolate, lessonMark, NO_I18N } from '../i18n/userText';
+import { lessonMark, NO_I18N } from '../i18n/userText';
 
 const LIMIT = { image: 3 * 1024 * 1024, glb: 8 * 1024 * 1024 };
 
@@ -90,7 +90,7 @@ export default function AssetOverrideModal() {
               <span className="flex-1 truncate">
                 <LessonText plugin={plugins.find((p) => p.id === a.pluginId)} text={plugins.find((p) => p.id === a.pluginId)?.shortTitle ?? a.pluginId} /> — <span {...NO_I18N}>{a.name}</span> ({(a.blob.size / 1024).toFixed(0)} KB)
               </span>
-              <button className="btn-danger min-h-0 px-2 py-1" onClick={() => void remove(a.key)} aria-label={`Xóa ${isolate(a.name)}`}>
+              <button className="btn-danger min-h-0 px-2 py-1" onClick={() => void remove(a.key)} aria-label={`Xóa ${a.name}`}>
                 <Trash2 size={14} />
               </button>
             </li>

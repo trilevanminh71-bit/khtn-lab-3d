@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useLabStore } from '../store/useLabStore';
 import { loadRecent, removeRecent, saveRecent } from '../utils/recentStudents';
 import type { StudentProfile } from '../utils/userProfile';
-import { nameMark, nameText, NO_I18N } from '../i18n/userText';
+import { nameMark, NO_I18N } from '../i18n/userText';
 
 const st = useLabStore.getState;
 
@@ -36,7 +36,7 @@ export function RecentAccounts() {
               <span className="truncate" {...nameMark(p.name)}>{p.name}</span>
               <span className="chip ml-auto shrink-0 border border-slate-600" {...NO_I18N}>{p.classCode}</span>
             </button>
-            <button type="button" className="btn-ghost min-h-[44px] px-1.5" onClick={() => forget(p)} aria-label={`Ẩn tài khoản ${nameText(p.name)}`} title="Ẩn khỏi danh sách này">
+            <button type="button" className="btn-ghost min-h-[44px] px-1.5" onClick={() => forget(p)} aria-label={`Ẩn tài khoản ${p.name}`} title="Ẩn khỏi danh sách này">
               <X size={15} />
             </button>
           </li>

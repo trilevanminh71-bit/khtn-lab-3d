@@ -32,7 +32,8 @@ import { MotionProbe, noteSceneMotion } from './sceneMotion';
 import type { LabPluginDef } from '../types/lab';
 import { detectXRSupport, registerVrEntry } from './xr/xrSupport';
 import { createLabVrBridge } from './xr/labVrBridge';
-import { lessonMark, lessonText } from '../i18n/userText';
+import { LessonText } from '../i18n/LessonText';
+import { lessonMark } from '../i18n/userText';
 
 // Đã hỏi "Máy đang chậm – chuyển sang Nhẹ?" trong phiên này chưa (chỉ hỏi một lần)
 let slowAsked = false;
@@ -447,7 +448,7 @@ export function LabCanvasHost({ onContextLost }: { onContextLost: () => void }) 
       {split && (
         <>
           <div className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 bg-white/40" aria-hidden="true" />
-          <span className="chip pointer-events-none absolute left-2 top-2 z-10 block max-w-[calc(50%-1rem)] truncate bg-slate-900/90 text-slate-100" title={lessonText(plugin, plugin.shortTitle)}>Bên trái: {lessonText(plugin, plugin.shortTitle)} (đang làm)</span>
+          <span className="chip pointer-events-none absolute left-2 top-2 z-10 block max-w-[calc(50%-1rem)] truncate bg-slate-900/90 text-slate-100" title={plugin.shortTitle}>Bên trái: <LessonText plugin={plugin} text={plugin.shortTitle} /> (đang làm)</span>
           <label className="absolute left-[calc(50%+0.5rem)] top-2 z-10 flex max-w-[calc(50%-1rem)] flex-col items-start gap-1 rounded-lg bg-slate-900/90 px-2 py-1 text-xs text-slate-100">
             <span className="whitespace-nowrap">Bên phải (chỉ xem):</span>
             <select className="input w-full max-w-[14rem] truncate py-0.5 text-xs" value={compareId ?? ''} onChange={(e) => useLabStore.getState().setSplitScreen(true, e.target.value)} aria-label="Chọn bài hiển thị bên phải">

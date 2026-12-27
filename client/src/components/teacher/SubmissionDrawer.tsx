@@ -12,7 +12,7 @@ import { printElement } from '../../utils/printSheet';
 import { useModalKeyboard } from '../ModalShell';
 import { TrialTable } from '../TrialTable';
 import type { LabPluginDef, SubmissionRecord } from '../../types/lab';
-import { lessonMark, lessonText, nameMark, nameText, NO_I18N } from '../../i18n/userText';
+import { lessonMark, nameMark, NO_I18N } from '../../i18n/userText';
 
 interface Props {
   record: SubmissionRecord;
@@ -38,7 +38,7 @@ export function SubmissionDrawer({ record: r, plugin, schoolName, onClose, onSho
 
   return (
     <div className="modal-backdrop fixed inset-0 z-[70] flex justify-end bg-black/60" onClick={onClose}>
-      <aside ref={drawerRef} tabIndex={-1} className="card modal-card flex h-full w-full max-w-2xl flex-col rounded-none outline-none" role="dialog" aria-modal="true" aria-label={`Bài của ${nameText(r.studentName || r.studentCode)}`} onClick={(e) => e.stopPropagation()}>
+      <aside ref={drawerRef} tabIndex={-1} className="card modal-card flex h-full w-full max-w-2xl flex-col rounded-none outline-none" role="dialog" aria-modal="true" aria-label={`Bài của ${r.studentName || r.studentCode}`} onClick={(e) => e.stopPropagation()}>
         <header className="flex items-center gap-2 border-b border-slate-700 px-4 py-3">
           <b className="min-w-0 flex-1 truncate" {...nameMark(r.studentName || r.studentCode)}>{r.studentName || r.studentCode} · {r.classCode}</b>
           {r.synced && r.source !== 'seed' && (
@@ -87,7 +87,7 @@ export function SubmissionDrawer({ record: r, plugin, schoolName, onClose, onSho
                       <tr key={c.id}>
                         <td className="border border-slate-400 p-1 font-semibold">{c.label}</td>
                         <td className="border border-slate-400 p-1 text-center">{c.earned}/{c.max}</td>
-                        <td className="border border-slate-400 p-1">{lessonText(plugin, c.explanation)}</td>
+                        <td className="border border-slate-400 p-1">{c.explanation}</td>
                       </tr>
                     ))}
                   </tbody>

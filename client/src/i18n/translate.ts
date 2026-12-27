@@ -4,19 +4,47 @@
  * Đầu ra: chuỗi tiếng Anh theo `EN_DICTIONARY`; không tìm thấy thì trả lại nguyên văn.
  * Cách khớp: (1) trùng khít sau khi chuẩn hóa khoảng trắng; (2) mẫu có chỗ trống {n} — phần điền vào
  *  được dịch tiếp nếu cũng có trong từ điển (ví dụ tên bài trong "Đã mở lại bài "{0}".").
- * Đoạn bọc bằng `isolate()` (chữ của người dùng) là một khối: giữ nguyên bên trong, chỉ dịch phần xung quanh.
+ * Chỗ trống chứa tên người, lớp, tên bàn thí nghiệm khai báo trong `VERBATIM_HOLES` thì giữ nguyên.
  */
 import { EN_DICTIONARY } from './enDictionary';
-import { ISOLATED } from './isolate';
+import { APP_NAMES } from './appNames';
 
 /** Có chữ cái tiếng Việt có dấu → chắc chắn là chữ tiếng Việt chưa dịch. */
 const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
 
-/** Mẫu có chỗ trống phải giữ nguyên tiếng Việt: từ khóa kết luận, vì bộ chấm so khớp chữ tiếng Việt học sinh viết */
-const VERBATIM_HOLES: Record<string, number[]> = { 'chưa nêu các ý: {0} → −{1}đ': [0] };
+/** Chỗ trống phải giữ nguyên: từ khóa kết luận (bộ chấm so khớp chữ tiếng Việt học sinh viết) và chữ người dùng tự đặt (tên, lớp, tên bàn) */
+const VERBATIM_HOLES: Record<string, number[]> = {
+  'chưa nêu các ý: {0} → −{1}đ': [0],
+  'Xem bài của {0}': [0],
+  'Bài của {0}': [0],
+  'Ẩn tài khoản {0}': [0],
+  'Xóa tài khoản {0}?': [0],
+  'Đã thêm tài khoản {0}.': [0],
+  'Đã cập nhật tài khoản {0}.': [0],
+  'Chào {0}! Đã mở Cổng giáo viên.': [0],
+  'Xin chào {0} ({1}, mã {2})! Mỗi em có bộ số liệu riêng, không trùng với bạn.': [0, 1, 2],
+  '{0} • Lớp {1} • Mã {2}': [0, 1, 2],
+  'Lớp {0} • Mã HS {1}': [0, 1],
+  'Lớp {0}': [0],
+  'lớp {0}': [0],
+  '{0} — {1}': [0],
+  'Mở bàn "{0}"?': [0],
+  'Mở bàn {0}': [0],
+  'Gửi bàn {0}': [0],
+  'Xóa bàn {0}': [0],
+  'Mã QR bàn {0}': [0],
+  'Xóa "{0}" khỏi máy này. Không thể hoàn tác (đường link đã gửi cho bạn vẫn mở được).': [0],
+  'Đã lưu bàn "{0}" — xem ở mục 2.': [0],
+  'Đã cập nhật bàn "{0}".': [0],
+  'Đã mở kịch bản "{0}" ({1} dụng cụ).': [0]
+};
 /** Mẫu mở đầu bằng từ thông dụng: chỉ nhận khi chỗ trống đúng dạng này, nếu không sẽ dịch lẫn vào câu học sinh viết
  *  ("Trong NO₃⁻: O: −2" là bước tính số oxi hóa; "Trong thí nghiệm này: …" là câu của học sinh) */
-const HOLE_SHAPES: Record<string, Record<number, RegExp>> = { 'Trong {0}: {1}': { 0: /^[A-Z([][A-Za-z0-9₀-₉⁰¹²³⁴-⁹⁺⁻()[\]·]*$/ } };
+const HOLE_SHAPES: Record<string, Record<number, RegExp>> = {
+  'Trong {0}: {1}': { 0: /^[A-Z([][A-Za-z0-9₀-₉⁰¹²³⁴-⁹⁺⁻()[\]·]*$/ },
+  // Ô chọn giáo viên: "Cô Lan — Vật lí, Hóa học"
+  '{0} — {1}': { 1: /^(Vật lí|Hóa học|Sinh học)(, (Vật lí|Hóa học|Sinh học))*$/ }
+};
 /** Từ đứng đầu bản dịch phải giữ chữ hoa khi nằm giữa câu */
 const PROPER = /^(Newton|Ohm|Hooke|Hake|Hess|Carnoy|Gram|Lugol|Archimedes|Stokes|Avogadro|Celsius|Kelvin|Vietnam|Vietnamese|English|Excel|Gemini)\b/;
 
@@ -62,7 +90,7 @@ for (const [vi, en] of Object.entries(EN_DICTIONARY)) {
     }
   }
   // Mẫu gần như chỉ toàn chỗ trống ("{0} {1}") sẽ khớp nhầm mọi câu → bỏ
-  if (literal < 2) continue;
+  if (literal < 2 && !HOLE_SHAPES[vi]) continue;
   patterns.push({ re: new RegExp(`${src}$`, 's'), en, order, literal, anchor, verbatim: VERBATIM_HOLES[vi] ?? [], shapes: HOLE_SHAPES[vi] ?? {}, wordOnly: !/[•·:()[\]/|–—"“”]/.test(vi.replace(/\{\d+\}/g, '')) });
 }
 patterns.sort((a, b) => b.literal - a.literal);
@@ -122,7 +150,7 @@ function translateCore(text: string, depth: number): string | null {
       const raw = m[i + 1];
       values[slot] = raw;
       if (p.shapes[slot] && !p.shapes[slot].test(raw)) ok = false;
-      if (!ok || p.verbatim.includes(slot)) return;
+      if (!ok || (p.verbatim.includes(slot) && !APP_NAMES.has(raw))) return;
       const inner = translateCore(normalize(raw), depth + 1);
       if (inner === null && p.literal < SHORT_LITERAL && (p.order.length === 1 || p.wordOnly) && VI_LETTER.test(raw)) ok = false;
       values[slot] = inner ?? raw;
@@ -164,11 +192,7 @@ export function translateToEnglish(raw: string): string {
   const lead = m?.[1] ?? '';
   const body = m?.[2] ?? raw;
   const tail = m?.[3] ?? '';
-  // Thay từng đoạn đã bọc bằng một kí tự giữ chỗ (vùng dùng riêng của Unicode) rồi đặt lại sau khi dịch
-  const kept: string[] = [];
-  const held = body.replace(ISOLATED, (s) => String.fromCharCode(0xe000 + kept.push(s) - 1));
-  const translated = translateBody(held);
-  const done = translated?.replace(/[\ue000-\uf8ff]/g, (c) => kept[c.charCodeAt(0) - 0xe000] ?? c) ?? null;
+  const done = translateBody(body);
   const out = done === null ? raw : lead + done + tail;
   if (cache.size > 8000) cache.clear();
   cache.set(raw, out);

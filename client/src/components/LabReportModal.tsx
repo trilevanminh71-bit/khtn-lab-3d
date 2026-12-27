@@ -35,7 +35,7 @@ import { guidedReportLine } from '../utils/guidedSteps';
 import { equipmentLinesFor } from '../data/equipmentNotes';
 import type { SubmissionRecord, SurveyRecord } from '../types/lab';
 import { LessonText } from '../i18n/LessonText';
-import { authoredMark, lessonMark, lessonText, nameMark, NO_I18N } from '../i18n/userText';
+import { authoredMark, lessonMark, nameMark, NO_I18N } from '../i18n/userText';
 
 const LIKERT_QUESTIONS = [
   'Thí nghiệm 3D giúp em hiểu bài rõ hơn',
@@ -321,7 +321,7 @@ export default function LabReportModal() {
 
   // Lí do nút "Xác nhận nộp bài" đang khóa (một dòng ngay trên nút, không bắt học sinh đoán)
   const likertMissing = likert.filter((x) => x === 0).length;
-  const blockReasons = [...check.blockers.map((b) => lessonText(s.plugin, b)), ...(likertMissing > 0 ? [`Còn ${likertMissing}/5 câu khảo sát chưa chấm sao (mục 4).`] : [])];
+  const blockReasons = [...check.blockers, ...(likertMissing > 0 ? [`Còn ${likertMissing}/5 câu khảo sát chưa chấm sao (mục 4).`] : [])];
   const fmtResult = (x: number): string => (Number.isFinite(x) ? fmtVi(x, s.plugin.result.decimals + 1) : 'chưa nhập');
 
   return (
@@ -431,7 +431,7 @@ export default function LabReportModal() {
                 <tr key={c.id} className={c.earned < c.max ? 'bg-amber-50' : ''}>
                   <td className="border border-slate-400 p-1 font-semibold">{c.label}</td>
                   <td className="border border-slate-400 p-1 text-center font-mono">{c.earned}/{c.max}</td>
-                  <td className="border border-slate-400 p-1">{lessonText(s.plugin, c.explanation)}</td>
+                  <td className="border border-slate-400 p-1">{c.explanation}</td>
                 </tr>
               ))}
             </tbody>

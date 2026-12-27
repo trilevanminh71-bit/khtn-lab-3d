@@ -23,7 +23,7 @@ import {
   validateStudentName
 } from '../utils/userProfile';
 import { loadTeachers, SUBJECT_LABEL } from '../utils/teachers';
-import { nameText, NO_I18N } from '../i18n/userText';
+import { NO_I18N } from '../i18n/userText';
 
 const st = useLabStore.getState;
 let pinFailures = 0;
@@ -68,7 +68,7 @@ export function StudentForm() {
       soundEngine.play('success');
       st().toast(
         'success',
-        `Xin chào ${nameText(p.name)} (${nameText(p.classCode)}, mã ${nameText(p.studentCode)})! Mỗi em có bộ số liệu riêng, không trùng với bạn.`
+        `Xin chào ${p.name} (${p.classCode}, mã ${p.studentCode})! Mỗi em có bộ số liệu riêng, không trùng với bạn.`
       );
     };
     const s = st().session;
@@ -223,7 +223,7 @@ export function TeacherForm() {
           ? { ...buildTeacherProfile(''), name: 'Quản trị' }
           : buildTeacherProfile(name);
       st().loginTeacher(p);
-      st().toast('success', `Chào ${nameText(p.name)}! Đã mở Cổng giáo viên.`);
+      st().toast('success', `Chào ${p.name}! Đã mở Cổng giáo viên.`);
       return;
     }
     pinFailures++;

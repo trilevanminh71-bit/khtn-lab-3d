@@ -8,7 +8,7 @@ import { BookOpen, DoorOpen, GraduationCap, LogIn, LogOut, UserRound } from 'luc
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { profileBadge } from '../utils/userProfile';
 import { useMenu } from './useMenu';
-import { nameMark, nameText } from '../i18n/userText';
+import { nameMark } from '../i18n/userText';
 
 const st = useLabStore.getState;
 
@@ -30,7 +30,7 @@ export function UserBadge() {
   }
 
   const teacher = profile.role === 'teacher';
-  const label = profileBadge(profile, nameText);
+  const label = profileBadge(profile);
   const toLobby = (): void => st().openLobby(teacher ? 'teacher' : 'student');
   const logout = (): void => {
     if (!teacher && hasUnsavedWork()) {
@@ -57,7 +57,7 @@ export function UserBadge() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Tài khoản: ${label}`}
-        title={teacher ? label : `${nameText(profile.name)} • Lớp ${nameText(profile.classCode)} • Mã ${nameText(profile.studentCode)}`}
+        title={teacher ? label : `${profile.name} • Lớp ${profile.classCode} • Mã ${profile.studentCode}`}
       >
         <span
           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${teacher ? 'bg-blue-600' : 'bg-emerald-700'}`}
@@ -65,7 +65,7 @@ export function UserBadge() {
         >
           {teacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
         </span>
-        <span className="hidden min-w-0 truncate text-xs font-semibold sm:inline" {...(teacher ? {} : nameMark(profile.name))}>{teacher ? label : profileBadge(profile)}</span>
+        <span className="hidden min-w-0 truncate text-xs font-semibold sm:inline" {...(teacher ? {} : nameMark(profile.name))}>{label}</span>
       </button>
       <button
         className="btn min-h-[44px] px-2.5"
@@ -78,9 +78,9 @@ export function UserBadge() {
       {open && (
         <div className="card absolute right-0 top-full z-40 mt-1 w-64 p-1.5" role="menu" ref={menuRef}>
           <div className="border-b border-slate-700 px-3 py-2">
-            <p className="truncate text-sm font-bold" {...(teacher ? {} : nameMark(profile.name))}>{teacher ? `GV: ${nameText(profile.name)}` : profile.name}</p>
+            <p className="truncate text-sm font-bold" {...(teacher ? {} : nameMark(profile.name))}>{teacher ? `GV: ${profile.name}` : profile.name}</p>
             <p className="text-xs text-slate-400">
-              {teacher ? 'Giáo viên' : `Lớp ${nameText(profile.classCode)} • Mã HS ${nameText(profile.studentCode)}`}
+              {teacher ? 'Giáo viên' : `Lớp ${profile.classCode} • Mã HS ${profile.studentCode}`}
             </p>
           </div>
           {items.map(({ label: l, Icon, run, danger }) => (

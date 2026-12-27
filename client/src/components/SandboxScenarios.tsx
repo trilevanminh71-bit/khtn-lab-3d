@@ -22,7 +22,7 @@ import {
   type SandboxScenario
 } from '../utils/sandboxScenario';
 import { accountIdOf } from '../utils/accountKey';
-import { isolate, NO_I18N } from '../i18n/userText';
+import { NO_I18N } from '../i18n/userText';
 
 const st = useLabStore.getState;
 
@@ -80,7 +80,7 @@ export function SandboxScenarios() {
     if (!saveScenario(account, sc)) return st().toast('warning', 'Trình duyệt chặn bộ nhớ (chế độ ẩn danh?) — hãy bấm "Gửi" để lấy đường link giữ lại.');
     setSaved(loadSavedScenarios(account));
     setName('');
-    st().toast('success', overwrite ? `Đã cập nhật bàn "${isolate(sc.name)}".` : `Đã lưu bàn "${isolate(sc.name)}" — xem ở mục 2.`);
+    st().toast('success', overwrite ? `Đã cập nhật bàn "${sc.name}".` : `Đã lưu bàn "${sc.name}" — xem ở mục 2.`);
   };
   const doShare = (sc: SandboxScenario): void => setShare({ sc, url: scenarioUrl(sc, window.location.href), img: '' });
   const load = (sc: SandboxScenario): void => {
@@ -91,7 +91,7 @@ export function SandboxScenarios() {
   const open = (sc: SandboxScenario): void => {
     if (empty) return load(sc);
     st().askConfirm({
-      title: `Mở bàn "${isolate(sc.name)}"?`,
+      title: `Mở bàn "${sc.name}"?`,
       message: `Dụng cụ đang bày trên bàn (${items.length} món) sẽ được cất vào tủ và thay bằng bàn này. Muốn giữ bàn hiện tại thì bấm Hủy rồi "Lưu vào máy" trước.`,
       confirmLabel: 'Mở bàn này',
       onConfirm: () => load(sc)
@@ -181,13 +181,13 @@ export function SandboxScenarios() {
           <ul className="space-y-1">
             {saved.map((sc) => (
               <li key={sc.name} className="flex items-center gap-1 rounded bg-slate-950/60 px-1.5 py-1">
-                <span className="min-w-0 flex-1 truncate" title={isolate(sc.name)}>
+                <span className="min-w-0 flex-1 truncate" title={sc.name}>
                   <b className="font-medium text-slate-100" {...NO_I18N}>{sc.name}</b> <span className="text-slate-400">· {sc.items.length} dụng cụ</span>
                 </span>
-                <button className="btn min-h-[30px] px-2 text-[11px]" onClick={() => open(sc)} aria-label={`Mở bàn ${isolate(sc.name)}`} title="Bày lại bàn này">
+                <button className="btn min-h-[30px] px-2 text-[11px]" onClick={() => open(sc)} aria-label={`Mở bàn ${sc.name}`} title="Bày lại bàn này">
                   <FolderOpen size={12} /> Mở
                 </button>
-                <button className="btn min-h-[30px] px-1.5 text-[11px]" onClick={() => doShare(sc)} aria-label={`Gửi bàn ${isolate(sc.name)}`} title="Gửi cho bạn (mã QR / đường link)">
+                <button className="btn min-h-[30px] px-1.5 text-[11px]" onClick={() => doShare(sc)} aria-label={`Gửi bàn ${sc.name}`} title="Gửi cho bạn (mã QR / đường link)">
                   <QrCode size={12} />
                 </button>
                 <button
@@ -195,7 +195,7 @@ export function SandboxScenarios() {
                   onClick={() =>
                     st().askConfirm({
                       title: 'Xóa bàn đã lưu?',
-                      message: `Xóa "${isolate(sc.name)}" khỏi máy này. Không thể hoàn tác (đường link đã gửi cho bạn vẫn mở được).`,
+                      message: `Xóa "${sc.name}" khỏi máy này. Không thể hoàn tác (đường link đã gửi cho bạn vẫn mở được).`,
                       confirmLabel: 'Xóa',
                       onConfirm: () => {
                         deleteScenario(account, sc.name);
@@ -203,7 +203,7 @@ export function SandboxScenarios() {
                       }
                     })
                   }
-                  aria-label={`Xóa bàn ${isolate(sc.name)}`}
+                  aria-label={`Xóa bàn ${sc.name}`}
                   title="Xóa"
                 >
                   <Trash2 size={12} />
@@ -261,7 +261,7 @@ export function SandboxScenarios() {
             <b>Cách 1:</b> bạn mở camera điện thoại, quét mã này.
           </p>
           {share.img ? (
-            <img src={share.img} alt={`Mã QR bàn ${isolate(share.sc.name)}`} className="mx-auto w-44 rounded bg-white p-1" />
+            <img src={share.img} alt={`Mã QR bàn ${share.sc.name}`} className="mx-auto w-44 rounded bg-white p-1" />
           ) : (
             <p className="py-6 text-center text-slate-400">Đang tạo mã QR…</p>
           )}

@@ -35,7 +35,6 @@ import { clearProfile, loadProfile, saveProfile, type StudentProfile, type Teach
 import { accountIdOf } from '../utils/accountKey';
 import { saveDraft } from '../offline/db';
 import { resolveQualityLevel } from '../core/deviceTier';
-import { isolate, lessonText } from '../i18n/userText';
 
 export type ModalId =
   | 'guide'
@@ -525,7 +524,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     logAction('sandbox-scenario', sc.name);
     set({ sandboxItems: items, sandboxWorld: world, sandboxSel: null });
     if (!get().sandboxOn) get().setSandbox(true);
-    return { ok: true, message: `Đã mở kịch bản "${isolate(sc.name)}" (${items.length} dụng cụ).` };
+    return { ok: true, message: `Đã mở kịch bản "${sc.name}" (${items.length} dụng cụ).` };
   },
   sandboxPlace(slot, x, y, z, forceHost = -1) {
     const st = get();
@@ -1158,12 +1157,11 @@ export const useLabStore = create<LabState>((set, get) => ({
   openModal: (m) => set({ modal: m }),
   openLessons: (s) => set({ modal: 'lessons', pickerSubject: s }),
   closeModal: () => set({ modal: null }),
-  // Hộp hỏi và thông báo nhắc tới chữ của bài đang mở: phần giáo viên viết được bọc lại để bản EN giữ nguyên
-  askConfirm: (c) => set({ confirm: { ...c, title: lessonText(get().plugin, c.title), message: lessonText(get().plugin, c.message) } }),
+  askConfirm: (c) => set({ confirm: c }),
   closeConfirm: () => set({ confirm: null }),
   toast(kind, text, action) {
     const id = toastId++;
-    set({ toasts: [...get().toasts.slice(-1), { id, kind, text: lessonText(get().plugin, text), action }] });
+    set({ toasts: [...get().toasts.slice(-1), { id, kind, text, action }] });
     // Điện thoại: tự ẩn nhanh hơn để không đè bảng điều khiển; thông báo có nút giữ lâu hơn để kịp bấm
     const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
     setTimeout(() => get().dismissToast(id), action ? 10000 : narrow ? 3000 : 4500);

@@ -18,7 +18,7 @@ import { ChartGrid } from './DataChart';
 import { ExtensionBadge } from './ExtensionBadge';
 import { equipmentLinesFor } from '../data/equipmentNotes';
 import { LessonText } from '../i18n/LessonText';
-import { authoredMark, lessonMark, lessonText, nameMark, NO_I18N } from '../i18n/userText';
+import { authoredMark, lessonMark, nameMark, NO_I18N } from '../i18n/userText';
 
 export default function WorksheetModal() {
   const plugin = useLabStore((s) => s.plugin);
@@ -114,7 +114,7 @@ export default function WorksheetModal() {
         {summary.length > 0 && (
           <section className="text-sm">
             <h2 className="font-bold">{no()}. Xử lí số liệu</h2>
-            <ul className="list-disc pl-5">{summary.map((l) => <li key={l.label}>{lessonText(plugin, l.label)}: <b>{lessonText(plugin, l.value)}</b>{l.note ? ` — ${lessonText(plugin, l.note)}` : ''}</li>)}</ul>
+            <ul className="list-disc pl-5">{summary.map((l) => <li key={l.label}>{l.label}: <b>{l.value}</b>{l.note ? ` — ${l.note}` : ''}</li>)}</ul>
           </section>
         )}
         {trials.length > 0 && (

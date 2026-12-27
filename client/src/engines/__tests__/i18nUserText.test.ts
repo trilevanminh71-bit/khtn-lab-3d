@@ -16,8 +16,9 @@ import { SubmissionDrawer } from '../../components/teacher/SubmissionDrawer';
 import { TrialTable } from '../../components/TrialTable';
 import { LessonText } from '../../i18n/LessonText';
 import { translateToEnglish } from '../../i18n/translate';
-import { isolate, lessonMark, lessonText, nameMark } from '../../i18n/userText';
+import { authoredMark, lessonMark, nameMark } from '../../i18n/userText';
 import { BUILTIN_PLUGINS } from '../../plugins/pluginRegistry';
+import { sheetHtml } from '../../utils/printSheet';
 import type { LabPluginDef, SubmissionRecord } from '../../types/lab';
 import { formatOxidation, oxidationStates } from '../chemistry/redox';
 import { ctxOf, gradeOf, lesson, measureAll } from './physicsTestKit';
@@ -99,12 +100,18 @@ describe('chữ của người dùng', () => {
     expect(translateToEnglish('Bài yêu cầu; MnO₂')).not.toContain('mnO₂');
   });
 
-  it('phần được bọc bằng isolate() giữ nguyên, phần còn lại vẫn dịch', () => {
-    const strip = (s: string): string => s.replace(/[\u2068\u2069]/g, '');
-    expect(strip(translateToEnglish(`Xem bài của ${isolate('Đạt')}`))).toBe("View Đạt's submission");
-    expect(strip(translateToEnglish(`Đã thu: ${isolate('10A1/01')} — ${isolate('Đạt')} — 80 điểm`))).toMatch(/— Đạt — 80 (pts|points)/);
-    expect(strip(translateToEnglish(`Đã thu: ${isolate('10A1/01')} — ${isolate('Trong nhà — Sáng: 5')} — 80 điểm`))).toContain('Trong nhà — Sáng: 5');
-    expect(translateToEnglish(isolate('Đạt'))).toBe(isolate('Đạt'));
+  it.each([
+    ['Xem bài của Đạt', "View Đạt's submission"],
+    ['Bài của Vàng', "Vàng's submission"],
+    ['Lớp Sáng • Mã HS Đạt', 'Class Sáng • Student ID Đạt'],
+    ['Đạt • Lớp Sáng • Mã Vàng', 'Đạt • Class Sáng • ID Vàng'],
+    ['Đã thêm tài khoản Đạt.', 'Added account Đạt.'],
+    ['Chào Đạt! Đã mở Cổng giáo viên.', 'Hello Đạt! Teacher Portal opened.'],
+    ['Đã lưu bàn "Đạt" — xem ở mục 2.', 'Saved bench "Đạt" — see section 2.'],
+    ['Đạt — Vật lí, Hóa học', 'Đạt — Physics, Chemistry'],
+    ['Khách dùng thử • Lớp DEMO • Mã DEMO', `${translateToEnglish('Khách dùng thử')} • Class DEMO • ID DEMO`]
+  ])('tên trong câu ghép giữ nguyên, khung câu vẫn dịch: %s', (vi, en) => {
+    expect(translateToEnglish(vi)).toBe(en);
   });
 
   it('nameMark: tên người được đánh dấu, tên có sẵn của ứng dụng thì vẫn dịch', () => {
@@ -125,12 +132,21 @@ describe('bài giáo viên soạn', () => {
     expect(lessonMark(edited, edited.title)).toEqual({});
   });
 
-  it('lessonText bọc chữ của giáo viên trong câu ghép, không bọc hai lần, bài mặc định giữ nguyên câu', () => {
-    const s = 'Chưa nhập Nhiệt độ.';
-    expect(lessonText(base, s)).toBe(s);
-    const once = lessonText(custom, s);
-    expect(once).toBe(`Chưa nhập ${isolate('Nhiệt độ')}.`);
-    expect(lessonText(custom, once)).toBe(once);
+  it('câu của ứng dụng trong bài tạo bằng Wizard vẫn dịch dù trùng từ khóa, chương, nhãn của bài', () => {
+    const wizard: LabPluginDef = { ...custom, source: 'wizard', chapter: 'Mở rộng', tags: ['tự tạo'], conclusionKeywords: ['Tốc độ', 'sai số'] };
+    const report = gradeOf(wizard, measureAll(base, [{}], 42), ctxOf(base, {}, 42), 6.4);
+    for (const c of report.criteria) {
+      const row = { uid: 'u', pluginId: wizard.id, studentName: 'A', studentCode: 'B', classCode: 'C', misconceptions: [], createdAt: 0, sheet: { conclusion: '', criteria: [c], trials: [] } } as unknown as SubmissionRecord;
+      const page = html(createElement(SubmissionDrawer, { record: row, plugin: wizard, schoolName: '', onClose: () => undefined, onShowEvents: () => undefined }));
+      expect(page).toContain(`<td class="border border-slate-400 p-1">${c.explanation.replace(/"/g, '&quot;')}</td>`);
+    }
+    for (const t of ['Sai số tương đối 2,5% ≤ 5% cho phép.', 'Mở rộng', 'sai số']) expect(authoredMark(wizard, t)).toEqual({});
+    expect(translateToEnglish('Sai số tương đối 2,5% ≤ 5% cho phép.')).not.toMatch(VI_WORD);
+  });
+
+  it('authoredMark chỉ nhận câu trùng khít, kể cả nhãn kèm đơn vị', () => {
+    expect(authoredMark(custom, 'Nhiệt độ (°C)')).toEqual({ 'data-no-i18n': '' });
+    expect(authoredMark(custom, 'Chưa nhập Nhiệt độ.')).toEqual({});
   });
 
   it('LessonText chỉ thêm thẻ span khi cần', () => {
@@ -141,10 +157,15 @@ describe('bài giáo viên soạn', () => {
 
 describe('mọi chỗ hiện chữ người dùng trong mã nguồn đều được đánh dấu', () => {
   const FIELD = /\b(studentName|studentCode|classCode|conclusion|notes|shortTitle|sgkRef|theory|equation|objectives|conclusionPrompt|prompt|explanation|hint|instruction|role|purpose|caution)\b/;
-  const MARK = /NO_I18N|Mark\(|nameText\(|lessonText\(|LessonText|isolate\(/;
-  /** Câu có sẵn của ứng dụng: mô tả bước (ProcessStepper), gợi ý của trợ lý, chú thích cài đặt, phương trình trong sổ phản ứng */
-  const APP_TEXT = new Set(['b.hint', 'e.hint', 'hint', 'r.equation']);
+  const MARK = /NO_I18N|Mark\(|LessonText/;
+  /** Câu có sẵn của ứng dụng: nhận xét của bộ chấm, mô tả bước (ProcessStepper), gợi ý của trợ lý, chú thích cài đặt, phương trình trong sổ phản ứng */
+  const APP_TEXT = new Set(['b.hint', 'e.hint', 'hint', 'r.equation', 'c.explanation']);
   const files = ['src/components', 'src/core'].flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx')).map((f) => join(d, f)));
+
+  it('không chèn kí tự cách li vô hình vào chữ (sẽ lọt vào phiếu in, file xuất, ô chọn)', () => {
+    const src = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__')).map((f) => join('src', f));
+    expect(src.filter((f) => /[\u2066-\u2069]|\\u206[6-9]/.test(readFileSync(f, 'utf8')))).toEqual([]);
+  });
 
   it('không còn {x.studentName}, {plugin.shortTitle}… đặt trần trong JSX', () => {
     const bare: string[] = [];
@@ -169,13 +190,22 @@ describe('màn hình giáo viên hiển thị chữ của học sinh', () => {
   it('bảng bài nộp', () => {
     const out = translatable(html(createElement(SubmissionTable, { rows: [record], lessonName: () => 'Đạt', onOpen: () => undefined })));
     for (const t of ['>Vàng<', '>Trắng<', '>Xanh<', '>Đạt<']) expect(out).not.toContain(t);
-    expect(out).toContain(`Xem bài của ${isolate('Vàng')}`);
+    expect(out).toContain('Xem bài của Vàng');
   });
 
   it('phiếu chi tiết', () => {
     const out = translatable(html(createElement(SubmissionDrawer, { record, plugin: custom, schoolName: 'Vàng', onClose: () => undefined, onShowEvents: () => undefined })));
     for (const t of [conclusion, 'Vàng ', '>Vàng', 'Trắng', 'Xanh', '>Nồng độ<', '>Sáng<']) expect(out).not.toContain(t);
     expect(out).toContain('Kết luận của học sinh');
+  });
+
+  it('phiếu in / file .html xuất ra không có kí tự vô hình', () => {
+    const outerHTML = html(createElement(SubmissionDrawer, { record: { ...record, sheet: { ...record.sheet, criteria: [{ id: 'x', label: 'x', earned: 0, max: 1, explanation: 'Chưa nhập Nhiệt độ.' }] } } as unknown as SubmissionRecord, plugin: custom, schoolName: 'Vàng', onClose: () => undefined, onShowEvents: () => undefined }));
+    vi.stubGlobal('document', { styleSheets: [] });
+    const out = sheetHtml({ cloneNode: () => ({ querySelectorAll: () => [], outerHTML }) } as unknown as HTMLElement, 'Phiếu – Đạt');
+    vi.unstubAllGlobals();
+    expect(out).toContain('Chưa nhập Nhiệt độ.');
+    expect(out).not.toMatch(/[\u2066-\u2069]/);
   });
 
   it('tiêu đề cột của bảng số liệu', () => {

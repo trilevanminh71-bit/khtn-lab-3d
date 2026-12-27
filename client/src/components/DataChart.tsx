@@ -9,7 +9,7 @@ import type { ChartDef, LabPluginDef, TrialRecord } from '../types/lab';
 import { buildColumns, cellNumber, derivedValues, matchShowIf, optionLabel } from '../utils/trialTable';
 import { linearRegression } from '../engines/statistics';
 import { useIsLight } from '../utils/theme';
-import { lessonMark, lessonText } from '../i18n/userText';
+import { authoredMark, lessonMark } from '../i18n/userText';
 
 const THEME = {
   screen: { series: ['#3987e5', '#d95926', '#199e70'], ink: '#e2e8f0', muted: '#94a3b8', grid: '#1e293b', axis: '#475569', surface: '#0f172a' },
@@ -157,8 +157,8 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
 
   return (
     <figure className="m-0">
-      <figcaption className="text-xs font-semibold" style={{ color: C.ink }}>
-        {lessonText(plugin, def.title)}
+      <figcaption className="text-xs font-semibold" style={{ color: C.ink }} {...authoredMark(plugin, def.title)}>
+        {def.title}
       </figcaption>
       {series.length > 1 && (
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]" style={{ color: C.muted }}>
@@ -172,7 +172,7 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
           ))}
         </div>
       )}
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="group" aria-label={`${lessonText(plugin, def.title)}: ${all.length} điểm dữ liệu`} style={{ background: C.surface, borderRadius: 8, maxWidth: 560 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="group" aria-label={`${def.title}: ${all.length} điểm dữ liệu`} style={{ background: C.surface, borderRadius: 8, maxWidth: 560 }}>
         {yT.map((v) => (
           <g key={v}>
             <line x1={M.l} x2={W - M.r} y1={sy(v)} y2={sy(v)} stroke={C.grid} strokeWidth={1} />
@@ -199,11 +199,11 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
               )
             )}
         <line x1={M.l} x2={W - M.r} y1={sy(bar ? Math.max(y0, 0) : y0)} y2={sy(bar ? Math.max(y0, 0) : y0)} stroke={C.axis} strokeWidth={1} />
-        <text x={M.l + plotW / 2} y={H - 6} textAnchor="middle" fontSize="10.5" fill={C.muted}>
-          {lessonText(plugin, def.xLabel)}
+        <text x={M.l + plotW / 2} y={H - 6} textAnchor="middle" fontSize="10.5" fill={C.muted} {...authoredMark(plugin, def.xLabel)}>
+          {def.xLabel}
         </text>
-        <text x={12} y={M.t + (H - M.t - M.b) / 2} textAnchor="middle" fontSize="10.5" fill={C.muted} transform={`rotate(-90 12 ${M.t + (H - M.t - M.b) / 2})`}>
-          {lessonText(plugin, def.yLabel)}
+        <text x={12} y={M.t + (H - M.t - M.b) / 2} textAnchor="middle" fontSize="10.5" fill={C.muted} transform={`rotate(-90 12 ${M.t + (H - M.t - M.b) / 2})`} {...authoredMark(plugin, def.yLabel)}>
+          {def.yLabel}
         </text>
         {bar &&
           bars.map((b) => {
@@ -218,7 +218,7 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
               ? `M${x} ${yTop + h} V${yTop + r} Q${x} ${yTop} ${x + r} ${yTop} H${x + barW - r} Q${x + barW} ${yTop} ${x + barW} ${yTop + r} V${yTop + h} Z`
               : `M${x} ${yTop} V${yTop + h - r} Q${x} ${yTop + h} ${x + r} ${yTop + h} H${x + barW - r} Q${x + barW} ${yTop + h} ${x + barW} ${yTop + h - r} V${yTop} Z`;
             return (
-              <g key={`${b.si}-${b.x}`} {...interact(b.si, b.i, lessonText(plugin, `${series[b.si].name}, ${b.xText}: ${fmt(b.y)}`))} style={{ outline: 'none' }}>
+              <g key={`${b.si}-${b.x}`} {...interact(b.si, b.i, `${series[b.si].name}, ${b.xText}: ${fmt(b.y)}`)} style={{ outline: 'none' }}>
                 <rect x={sx(b.x) - band / 2} y={M.t} width={band} height={H - M.t - M.b} fill="transparent" pointerEvents={series.length > 1 ? 'none' : 'all'} />
                 <path d={path} fill={C.series[series[b.si].slot]} opacity={active && !(active.s === b.si && active.i === b.i) ? 0.55 : 1} />
                 {(mode === 'print' || bars.length <= 6) && (
@@ -247,7 +247,7 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
               <g key={s.name}>
                 {def.kind === 'line' && sorted.length > 1 && <polyline points={sorted.map((q) => `${sx(q.x)},${sy(q.y)}`).join(' ')} fill="none" stroke={C.series[s.slot]} strokeWidth={2} strokeLinejoin="round" />}
                 {s.points.map((q, i) => (
-                  <g key={q.trial} {...interact(si, i, lessonText(plugin, `${s.name}, lần đo ${q.trial}: ${def.xLabel} ${q.xText}, ${def.yLabel} ${fmt(q.y)}`))} style={{ outline: 'none' }}>
+                  <g key={q.trial} {...interact(si, i, `${s.name}, lần đo ${q.trial}: ${def.xLabel} ${q.xText}, ${def.yLabel} ${fmt(q.y)}`)} style={{ outline: 'none' }}>
                     <circle cx={sx(q.x)} cy={sy(q.y)} r={13} fill="transparent" />
                     <Marker slot={s.slot} cx={sx(q.x)} cy={sy(q.y)} color={C.series[s.slot]} surface={C.surface} />
                   </g>

@@ -26,7 +26,7 @@ import { SubmissionDrawer } from './teacher/SubmissionDrawer';
 import { GrowthView, MistakesView } from './teacher/AnalysisViews';
 import { KhktView } from './teacher/KhktView';
 import { classCards, groupBySubject, inTeacherScope, loadTeachers, matchStudent, SUBJECT_LABEL, type SubjectOf } from '../utils/teachers';
-import { lessonMark, nameText, NO_I18N } from '../i18n/userText';
+import { lessonMark, NO_I18N } from '../i18n/userText';
 
 
 type Tab = 'overview' | 'mistakes' | 'growth' | 'data' | 'lessons' | 'account';
@@ -322,7 +322,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       {tab === 'overview' && <input className="input w-full sm:w-64" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tên hoặc mã HS" aria-label="Tìm học sinh" />}
       <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
         <select className="input w-full min-w-0 sm:w-auto" value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Lọc theo lớp">
-          {classes.map((c) => <option key={c} value={c}>{c === 'Tất cả' ? 'Tất cả lớp' : `Lớp ${nameText(c)}`}</option>)}
+          {classes.map((c) => <option key={c} value={c}>{c === 'Tất cả' ? 'Tất cả lớp' : `Lớp ${c}`}</option>)}
         </select>
         <select className="input w-full min-w-0 sm:w-auto" value={subject ?? ''} onChange={(e) => { setSubject((e.target.value || null) as SubjectId | null); setPluginFilter('Tất cả'); }} aria-label="Lọc theo môn">
           <option value="">Tất cả môn</option>
@@ -383,7 +383,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
             {isAdmin && teachers.length > 0 && tab !== 'account' && tab !== 'lessons' && (
               <select className="input w-auto" value={viewAs} onChange={(e) => { setViewAs(e.target.value); clearFilters(); }} aria-label="Xem theo giáo viên">
                 <option value="">Tất cả giáo viên</option>
-                {teachers.map((t) => <option key={t.id} value={t.id}>{nameText(t.name)} — {t.subjects.map((x) => SUBJECT_LABEL[x]).join(', ')}</option>)}
+                {teachers.map((t) => <option key={t.id} value={t.id}>{`${t.name} — ${t.subjects.map((x) => SUBJECT_LABEL[x]).join(', ')}`}</option>)}
               </select>
             )}
           </div>

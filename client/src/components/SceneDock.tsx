@@ -10,7 +10,6 @@ import { useLabStore } from '../store/useLabStore';
 import { fmtVi } from '../services/appServices';
 import { matchShowIf } from '../utils/trialTable';
 import { LessonText } from '../i18n/LessonText';
-import { lessonText } from '../i18n/userText';
 
 export function SceneDock() {
   const plugin = useLabStore((s) => s.plugin);
@@ -54,7 +53,7 @@ export function SceneDock() {
         const value = params[p.key] ?? p.default;
         const lock = locked.includes(p.key);
         return (
-          <label key={p.key} className="block rounded text-xs" title={p.description && lessonText(plugin, p.description)} data-guide={`param-${p.key}`}>
+          <label key={p.key} className="block rounded text-xs" title={p.description} data-guide={`param-${p.key}`}>
             <span className="flex justify-between gap-2">
               <span className="truncate">
                 <LessonText plugin={plugin} text={p.label} />

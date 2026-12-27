@@ -9,7 +9,7 @@ import { flagLabel, FLAG_LABELS } from '../../utils/integrityFlags';
 import { isFlagged, PASS_SCORE, sortRows, summarize, type SortDir, type SortKey } from '../../utils/teacherStats';
 import type { SubmissionRecord } from '../../types/lab';
 import { useLabStore } from '../../store/useLabStore';
-import { lessonNameMark, nameMark, nameText, NO_I18N } from '../../i18n/userText';
+import { lessonNameMark, nameMark, NO_I18N } from '../../i18n/userText';
 
 const SOURCE = { local: 'Máy này', qr: 'QR', lan: 'LAN', seed: 'Mẫu' } as const;
 
@@ -78,7 +78,7 @@ export function SubmissionTable({ rows, lessonName, onOpen }: Props) {
               <td className="p-2" {...NO_I18N}>{r.classCode}</td>
               <td className="p-2" {...NO_I18N}>{r.studentCode}</td>
               <td className="p-2">
-                <button type="button" className="font-semibold underline-offset-2 hover:underline" aria-label={`Xem bài của ${nameText(r.studentName || r.studentCode)}`}>
+                <button type="button" className="font-semibold underline-offset-2 hover:underline" aria-label={`Xem bài của ${r.studentName || r.studentCode}`}>
                   <span {...nameMark(r.studentName || r.studentCode)}>{r.studentName || r.studentCode}</span>
                 </button>
               </td>

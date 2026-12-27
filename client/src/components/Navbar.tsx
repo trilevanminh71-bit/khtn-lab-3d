@@ -14,7 +14,7 @@ import { useMenu } from './useMenu';
 import { UserBadge } from './UserBadge';
 import { SaveStatusChip } from './SaveStatusChip';
 import type { SubjectId } from '../types/lab';
-import { lessonMark, nameMark, nameText } from '../i18n/userText';
+import { lessonMark, nameMark } from '../i18n/userText';
 
 const QUALITY_LABEL = ['Thấp', 'Trung bình', 'Cao'];
 
@@ -130,9 +130,9 @@ export function Navbar() {
                       {isTeacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold" {...(isTeacher ? {} : nameMark(profile.name))}>{profileBadge(profile, isTeacher ? nameText : undefined)}</p>
+                      <p className="truncate text-sm font-bold" {...(isTeacher ? {} : nameMark(profile.name))}>{profileBadge(profile)}</p>
                       <p className="truncate text-xs text-slate-400">
-                        {isTeacher ? 'Giáo viên' : `Lớp ${nameText(profile.classCode)} • Mã HS ${nameText(profile.studentCode)}`}
+                        {isTeacher ? 'Giáo viên' : `Lớp ${profile.classCode} • Mã HS ${profile.studentCode}`}
                       </p>
                     </div>
                   </div>

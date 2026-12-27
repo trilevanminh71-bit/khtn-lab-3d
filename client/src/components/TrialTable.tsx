@@ -14,7 +14,7 @@ import { buildColumns, cellText, columnTitle, derivedValues, exampleTrial, match
 import { parseViNumber } from '../services/appServices';
 import { useLabStore } from '../store/useLabStore';
 import { LessonText } from '../i18n/LessonText';
-import { lessonMark, lessonText } from '../i18n/userText';
+import { authoredMark, lessonMark } from '../i18n/userText';
 
 interface Props {
   plugin: LabPluginDef;
@@ -46,7 +46,7 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
           <span>Thông số giữ nguyên:</span>
           {constant.map((c) => (
             <span key={c.key}>
-              <span {...lessonMark(plugin, columnTitle(c))}>{columnTitle(c)}</span> = <b className="font-mono text-slate-200">{lessonText(plugin, cellText(c, rows[0], {}))}</b>
+              <span {...lessonMark(plugin, columnTitle(c))}>{columnTitle(c)}</span> = <b className="font-mono text-slate-200" {...authoredMark(plugin, cellText(c, rows[0], {}))}>{cellText(c, rows[0], {})}</b>
             </span>
           ))}
         </p>
@@ -75,13 +75,13 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
                   <td className={`${cell} whitespace-nowrap`}>{isSample ? 'Ví dụ' : t.index}
                 {!isSample && t.manual && <PencilLine size={12} className="ml-1 inline align-[-1px]" aria-label="nhập tay" />}</td>
                   {cols.map((c) => (
-                    <td key={`${c.kind}-${c.key}`} className={`${cell} whitespace-nowrap ${print || isSample ? '' : 'font-mono'} ${c.kind === 'derived' && !isSample ? tone.derived : ''}`}>
-                      {lessonText(plugin, cellText(c, t, d))}
+                    <td key={`${c.kind}-${c.key}`} className={`${cell} whitespace-nowrap ${print || isSample ? '' : 'font-mono'} ${c.kind === 'derived' && !isSample ? tone.derived : ''}`} {...authoredMark(plugin, cellText(c, t, d))}>
+                      {cellText(c, t, d)}
                     </td>
                   ))}
                   {showStatus && (
                   <td className={`${cell} whitespace-nowrap no-underline`} style={{ textDecoration: 'none' }}>
-                    {isSample ? '' : issue ? <span className={print ? '' : 'rounded bg-amber-900/50 px-1 text-[11px] text-amber-200'} title="Không tính vào trung bình và kết quả">Loại: {lessonText(plugin, issue)}</span> : <span className={print ? '' : 'text-ok'}>Hợp lệ</span>}
+                    {isSample ? '' : issue ? <span className={print ? '' : 'rounded bg-amber-900/50 px-1 text-[11px] text-amber-200'} title="Không tính vào trung bình và kết quả">Loại: {issue}</span> : <span className={print ? '' : 'text-ok'}>Hợp lệ</span>}
                   </td>
                   )}
                   {onDelete && (
@@ -158,7 +158,7 @@ export function ManualRowForm() {
         <label key={m.key} className="block text-sm">
           <LessonText plugin={plugin} text={m.label} />
           {m.unit ? ` (${m.unit})` : ''}
-          {m.valueLabels && <span className="text-xs text-slate-400"> — mã: {lessonText(plugin, Object.entries(m.valueLabels).map(([k, v]) => `${k} = ${v}`).join('; '))}</span>}
+          {m.valueLabels && <span className="text-xs text-slate-400"> — mã: {Object.entries(m.valueLabels).map(([k, v]) => `${k} = ${v}`).join('; ')}</span>}
           <input className="input mt-0.5 font-mono" inputMode="decimal" value={text[m.key] ?? ''} onChange={(e) => setText({ ...text, [m.key]: e.target.value })} />
         </label>
       ))}

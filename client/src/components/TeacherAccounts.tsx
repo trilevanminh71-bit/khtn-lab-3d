@@ -8,7 +8,7 @@ import { useLabStore } from '../store/useLabStore';
 import { audit } from '../offline/db';
 import { isValidPinFormat, sha256Hex } from '../utils/cryptoPin';
 import { parseClasses, saveTeachers, SUBJECT_IDS, SUBJECT_LABEL, validateTeacher, type TeacherAccount, type TeacherInput } from '../utils/teachers';
-import { nameText, NO_I18N } from '../i18n/userText';
+import { NO_I18N } from '../i18n/userText';
 
 const EMPTY: TeacherInput = { name: '', pin: '', subjects: [], classes: '' };
 
@@ -47,13 +47,13 @@ export function TeacherAccounts({ teachers, onChange }: { teachers: TeacherAccou
     };
     if (!commit(old ? teachers.map((t) => (t.id === old.id ? next : t)) : [...teachers, next])) return;
     void audit(old ? 'teacher-edit' : 'teacher-add', next.name);
-    useLabStore.getState().toast('success', old ? `Đã cập nhật ${nameText(next.name)}.` : `Đã thêm ${nameText(next.name)}.`);
+    useLabStore.getState().toast('success', old ? `Đã cập nhật tài khoản ${next.name}.` : `Đã thêm tài khoản ${next.name}.`);
     reset();
   };
 
   const remove = (t: TeacherAccount): void =>
     useLabStore.getState().askConfirm({
-      title: `Xóa tài khoản ${nameText(t.name)}?`,
+      title: `Xóa tài khoản ${t.name}?`,
       message: 'Chỉ xóa tài khoản đăng nhập. Bài nộp của học sinh vẫn còn.',
       confirmLabel: 'Xóa tài khoản',
       onConfirm: () => {
@@ -80,7 +80,7 @@ export function TeacherAccounts({ teachers, onChange }: { teachers: TeacherAccou
             <span className="min-w-0 flex-1">
               <b {...NO_I18N}>{t.name}</b>
               <span className="block text-xs text-slate-400">
-                {t.subjects.map((s) => SUBJECT_LABEL[s]).join(', ')} · {t.classes.length ? `lớp ${nameText(t.classes.join(', '))}` : 'mọi lớp'}
+                {t.subjects.map((s) => SUBJECT_LABEL[s]).join(', ')} · {t.classes.length ? `lớp ${t.classes.join(', ')}` : 'mọi lớp'}
               </span>
             </span>
             <button className="btn text-xs" onClick={() => edit(t)}><Pencil size={14} /> Sửa</button>

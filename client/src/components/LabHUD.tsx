@@ -40,7 +40,7 @@ import { conclusionProgress, FULL_CONCLUSION_CHARS } from '../utils/conclusionPr
 import type { QuizQuestion } from '../types/lab';
 import { ExtensionBadge } from './ExtensionBadge';
 import { LessonText } from '../i18n/LessonText';
-import { lessonMark, lessonText } from '../i18n/userText';
+import { lessonMark } from '../i18n/userText';
 
 const MEASURE_GUARD_MS = 700;
 const measureGuard = createGuard(MEASURE_GUARD_MS);
@@ -496,7 +496,7 @@ export function LabHUD() {
       ) : (
       <>
       <div className={`flex gap-1.5 px-2 pt-2 ${phone && expanded ? 'sticky top-0 z-10 bg-slate-900 pb-1.5' : ''}`}>
-          <button className="btn min-h-[44px] min-w-0 flex-1 justify-between text-left" onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${lessonText(plugin, plugin.shortTitle)}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
+          <button className="btn min-h-[44px] min-w-0 flex-1 justify-between text-left" onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${plugin.shortTitle}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
             {/* Bảng đầy đủ trên điện thoại có thêm 2 nút → nhường chỗ cho tên bài (nhãn "Đổi bài" vẫn ở aria-label) */}
             <span className="flex min-w-0 items-center gap-1.5"><span className={phone && expanded ? 'line-clamp-2 text-xs font-semibold leading-tight' : 'truncate font-semibold'} data-testid="hud-lesson-title" {...lessonMark(plugin, plugin.shortTitle)}>{plugin.shortTitle}</span>{!(phone && expanded) && <ExtensionBadge plugin={plugin} />}</span>
             {!(phone && expanded) && <span className="shrink-0 text-xs text-lab-400">Đổi bài</span>}
@@ -559,7 +559,7 @@ export function LabHUD() {
         {quizOpen &&
           !blockedByOverlay &&
           createPortal(
-            <ModalShell center title={`Bước 1/5 · Kiểm tra đầu giờ — ${lessonText(plugin, plugin.title)}`} icon={<ClipboardCheck size={18} className="text-lab-400" />} onClose={() => setQuizOpen(false)}>
+            <ModalShell center title={`Bước 1/5 · Kiểm tra đầu giờ — ${plugin.title}`} icon={<ClipboardCheck size={18} className="text-lab-400" />} onClose={() => setQuizOpen(false)}>
               <QuizPanel phase="pre" questions={plugin.preQuiz} onDone={() => setQuizOpen(false)} />
             </ModalShell>,
             document.body
@@ -604,7 +604,7 @@ export function LabHUD() {
               {pending && session && !pendingReady && <p className="mt-1.5 animate-pulse rounded bg-slate-800 p-1.5 text-sm text-slate-200" role="status"><Timer size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" />Đang đo – nhìn vật chuyển động và đồng hồ trong khung 3D…</p>}
               {pending && session && pendingReady && (
                 <p className="mt-1.5 rounded bg-slate-800 p-1.5 font-mono text-sm text-amber-200" role="status">
-                  Số đo vừa có: {lessonText(plugin, Object.entries(pending.values).map(([k, v]) => { const m = plugin.measurements.find((x) => x.key === k); return `${m?.label ?? k} = ${m?.valueLabels?.[String(v)] ?? fmtVi(v, m?.decimals ?? 3)}${m?.unit ? ` ${m.unit}` : ''}`; }).join('; '))}
+                  Số đo vừa có: {Object.entries(pending.values).map(([k, v]) => { const m = plugin.measurements.find((x) => x.key === k); return `${m?.label ?? k} = ${m?.valueLabels?.[String(v)] ?? fmtVi(v, m?.decimals ?? 3)}${m?.unit ? ` ${m.unit}` : ''}`; }).join('; ')}
                 </p>
               )}
               {/* Bảng gọn: thanh trượt nằm trong bảng đầy đủ */}
@@ -799,7 +799,7 @@ export function LabHUD() {
               <label className="mb-1 block text-sm font-semibold" htmlFor="conclusion">
                 Em rút ra được gì?
               </label>
-              <textarea id="conclusion" data-guide="conclusion" className="input min-h-[90px]" value={conclusion} onChange={(e) => st().setConclusion(e.target.value)} placeholder={lessonText(plugin, plugin.conclusionPrompt)} disabled={submitted} aria-describedby="conclusion-help" />
+              <textarea id="conclusion" data-guide="conclusion" className="input min-h-[90px]" value={conclusion} onChange={(e) => st().setConclusion(e.target.value)} placeholder={plugin.conclusionPrompt} disabled={submitted} aria-describedby="conclusion-help" />
               {!submitted && (
                 <div id="conclusion-help" className="mt-1 space-y-1 text-xs text-slate-300">
                   <p className={conc.status === 'ok' ? 'text-ok' : 'text-warn'} data-testid="conclusion-count">
@@ -823,12 +823,12 @@ export function LabHUD() {
                 {check.blockers.length > 0 && (
                   <ul className="list-disc rounded border border-amber-500/60 bg-amber-900/30 py-1 pl-6 pr-2 text-amber-100">
                     {check.blockers.map((b) => (
-                      <li key={b}>{lessonText(plugin, b)}</li>
+                      <li key={b}>{b}</li>
                     ))}
                   </ul>
                 )}
                 {check.blockers.length === 0 && check.warnings.map((w) => (
-                  <p key={w} className="text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{lessonText(plugin, w)}</p>
+                  <p key={w} className="text-xs text-amber-200"><TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{w}</p>
                 ))}
               </div>
             )}

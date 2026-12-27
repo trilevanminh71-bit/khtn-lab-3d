@@ -9,7 +9,7 @@
  *  4. Số lần đo (10đ): đủ số lần đo tối thiểu để tính trung bình; bài có validity.varyParam còn phải đủ số giá trị khác nhau.
  *  5. An toàn (15đ): trang bị bảo hộ (10đ) + không gây sự cố (5đ). Bỏ qua Bước 2 – PPE Gate (bài cần bảo hộ)
  *     → phần bảo hộ tối đa 5/10đ, dù sau đó có đeo bổ sung.
- *  6. Kết luận (10đ): độ dài tối thiểu + từ khóa khoa học.
+ *  6. Kết luận (10đ): độ dài tối thiểu + từ khóa khoa học (tiếng Việt hoặc cách nói tiếng Anh tương đương).
  *  7. Đọc mặt khum (5đ, chỉ bài có burette/ống đong).
  */
 import type { GradeCriterion, GradeInput, GradeReport } from '../types/lab';
@@ -40,6 +40,78 @@ const keywordForm = (s: string): string =>
     .replace(/(\d),(?=\d)/g, '$1.')
     .replace(/\bty\b/g, 'ti')
     .replace(/\boxy hoa\b/g, 'oxi hoa');
+
+/**
+ * Cách nói tiếng Anh tương đương của từng từ khóa kết luận (biểu thức chính quy, khớp trọn từ).
+ * Giữ đúng nghĩa: "tỉ lệ thuận" không nhận "inversely proportional"; "không bị tiêu hao" phải có ý phủ định.
+ * Từ viết giống nhau ở hai thứ tiếng (ATP, pH, S/V, electron, enthalpy, halogen, 9.8) khớp sẵn, không cần liệt kê.
+ */
+export const KEYWORD_EN: Record<string, string> = {
+  'nhân sơ': 'prokaryot(?:e|es|ic)',
+  'nhân thực': 'eukaryot(?:e|es|ic)',
+  'màng nhân': 'nuclear (?:membrane|envelope)',
+  'kích thước': 'sizes?|sized|dimensions?|larger|smaller|bigger',
+  'trao đổi chất': 'exchang(?:e|es|ed|ing) (?:of )?(?:substances|materials|matter)|(?:substance|material) exchange|metaboli(?:sm|c)',
+  'ưu trương': 'hypertonic',
+  'nhược trương': 'hypotonic',
+  'đẳng trương': 'isotonic',
+  'thẩm thấu': 'osmosis|osmotic',
+  'thụ thể': 'receptors?',
+  'tiếp nhận': 'reception|receiv(?:e|es|ed|ing)',
+  'đáp ứng': 'respons(?:e|es)|respond(?:s|ed|ing)?',
+  'biến tính': 'denatur(?:e|es|ed|ing|ation)',
+  'hoạt tính': 'activity|activities',
+  'nhiệt độ': 'temperatures?',
+  'nhiệt độ tối ưu': 'optim(?:um|al) temperature|temperature optimum',
+  'lũy thừa': 'exponential|logarithmic|log phase',
+  'cân bằng': 'stationary|equilibrium',
+  'thế hệ': 'generations?|doubling time',
+  'nguyên phân': 'mitosis|mitotic',
+  'giảm phân': 'meiosis|meiotic',
+  'nhiễm sắc thể': 'chromosomes?',
+  'độ âm điện': 'electronegativit(?:y|ies)',
+  'phân cực': 'polar|polarity|polari[sz]ed',
+  'số oxi hóa': 'oxidation (?:numbers?|states?)',
+  'chất khử': 'reducing agents?|reductants?',
+  'chất oxi hóa': 'oxidi[sz]ing agents?|oxidants?',
+  'tốc độ': 'speeds?|rates?|velocity|velocities',
+  'tốc độ phản ứng': 'reaction rates?|rates? of (?:the |this )?reactions?',
+  'nồng độ': 'concentrations?',
+  'tăng': 'increas(?:e|es|ed|ing)|faster|higher|ris(?:e|es|ing)|rose|goes up',
+  'kết tủa': 'precipitat(?:e|es|ed|ion)',
+  'lọ': 'bottles?|jars?|vials?',
+  'điểm cuối': 'end[ -]?points?',
+  'tỏa nhiệt': 'exothermic|releas(?:e|es|ed|ing) heat',
+  'thu nhiệt': 'endothermic|absorb(?:s|ed|ing)? heat',
+  'xúc tác': 'catalys(?:t|ts|is|e|es|ed|ing)|catalytic|catalyz(?:e|es|ed|ing)',
+  'không bị tiêu hao': "(?:not|never|n't) (?:(?:being|been|get|gets|got) )?(?:used up|consumed)|unchanged",
+  'suất điện động': 'electromotive force|e\\.?m\\.?f',
+  'điện trở trong': 'internal resistance',
+  'đồ thị': 'graphs?|plots?|plotted',
+  'lực cản': 'drag|resistive forces?|resistance forces?|(?:air|fluid|water) resistance',
+  'tốc độ giới hạn': 'terminal (?:speed|velocity)',
+  'lực nâng': 'lift|upthrust|buoyan(?:cy|t)',
+  'hợp lực': 'resultant|net force',
+  'hình bình hành': 'parallelogram',
+  'sai lệch': 'deviations?|differences?|differs?|discrepanc(?:y|ies)',
+  'gia tốc': 'accelerat(?:e|es|ed|ing|ion)',
+  'sai số': 'errors?|uncertaint(?:y|ies)',
+  'trung bình': 'average[ds]?|mean (?:value|speed|time|of)|the mean',
+  'động lượng': 'momentum|momenta',
+  'bảo toàn': 'conserv(?:e|es|ed|ing|ation)',
+  'va chạm': 'collisions?|collid(?:e|es|ed|ing)',
+  'tỉ lệ thuận': '(?:directly|linearly) proportional|direct(?:ly)? proportion',
+  'tỉ lệ nghịch': 'inversely proportional|inverse(?:ly)? proportion',
+  'khối lượng': 'mass|masses'
+};
+
+/** Kết luận (tiếng Việt hoặc tiếng Anh) có nêu từ khóa này không */
+export function keywordHit(keyword: string, conclusion: string): boolean {
+  const conc = keywordForm(conclusion);
+  if (conc.includes(keywordForm(keyword))) return true;
+  const en = KEYWORD_EN[keyword];
+  return !!en && new RegExp(`(?<![a-z])(?:${en})(?![a-z])`).test(conc);
+}
 
 const pct = (x: number): string => x.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const fmt = (x: number): string => (Number.isFinite(x) ? x.toLocaleString('vi-VN', { maximumSignificantDigits: 4 }) : '—');
@@ -152,7 +224,7 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   // 6. Kết luận
   const conc = keywordForm(input.conclusion.trim());
   const kws = plugin.conclusionKeywords;
-  const hits = kws.filter((k) => conc.includes(keywordForm(k)));
+  const hits = kws.filter((k) => keywordHit(k, input.conclusion));
   const lenScore = conc.length >= 40 ? 4 : conc.length >= 15 ? 2 : 0;
   const kwScore = kws.length ? Math.round((hits.length / kws.length) * 6) : conc.length >= 40 ? 6 : 0;
   const missKw = kws.filter((k) => !hits.includes(k));

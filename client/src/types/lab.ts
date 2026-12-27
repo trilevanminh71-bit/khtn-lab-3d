@@ -397,6 +397,11 @@ export interface LabSolver {
    * Trả null → dùng thông báo chung. Không được để lộ thông số ẩn hay đáp số.
    */
   rejectionReason?(trial: TrialRecord, ctx: SolveContext): string | null;
+  /**
+   * Các lần đo hợp lệ đã đủ số lượng nhưng thiếu loại phép đo cần để tính kết quả → câu nói rõ còn thiếu gì (khóa nút Nộp bài);
+   * null = không thiếu.
+   */
+  missingData?(trials: TrialRecord[]): string | null;
   /** Danh sách id sự cố đang xảy ra với thông số hiện tại */
   incidents(ctx: SolveContext): string[];
   /** Giá trị các cột tự tính của một lần đo (all: toàn bộ các lần đo, dùng cho độ lệch so với trung bình) */

@@ -321,6 +321,23 @@ html.theme-light.high-contrast .border-slate-800 {
   border-color: #000000 !important;
 }
 
+/* ---------- Bề mặt đậm: đặt SAU mọi luật màu chữ ở trên (kể cả tương phản cao) và có độ ưu tiên không kém ---------- */
+/* Mục đang chọn nền xanh cổ vịt: mọi chữ bên trong màu trắng, ở cả hai giao diện (nhãn "(đã sửa)", số bài nghi vấn…) */
+html .bg-lab-700.bg-lab-700.bg-lab-700 * {
+  color: #ffffff !important;
+}
+/* Bảng thông số KHKT và khung dữ liệu gỡ lỗi: giao diện sáng đổi thành nền nhạt đặc, hợp với chữ đậm của giao diện sáng */
+html.theme-light .bg-black\/80.text-amber-100 {
+  background-color: #fffbeb !important;
+}
+html.theme-light .bg-black\/60.text-emerald-200 {
+  background-color: #ecfdf5 !important;
+}
+/* Khung camera quét QR luôn nền đen */
+html.theme-light .bg-black.bg-black .text-slate-400 {
+  color: #cbd5e1 !important;
+}
+
 /* ---------- Phiếu A4 luôn là giấy trắng chữ đen, ở mọi giao diện ---------- */
 #print-report {
   --ok: #166534;

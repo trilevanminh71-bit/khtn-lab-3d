@@ -50,6 +50,20 @@ describe.each(MODES)('Tương phản — %s', (_name, html) => {
     expect(failing(texts.flatMap((t) => [`card > ${t}`, `card > bg-slate-800 > ${t}`]))).toEqual([]);
   });
 
+  it('bề mặt đậm: bảng thông số KHKT, khung gỡ lỗi, khung camera, mục đang chọn', () => {
+    const khkt = 'bg-black/80 text-amber-100';
+    const texts = ['text-slate-300', 'text-slate-400', 'text-slate-500', 'text-lab-400', 'text-amber-200', 'text-amber-300', 'text-red-400', 'text-ok', 'text-warn', 'text-danger'];
+    expect(
+      failing([
+        khkt,
+        ...['text-amber-300', 'text-slate-400', 'text-ok', 'text-warn', 'text-danger', 'bg-slate-700', 'bg-amber-500 text-black', 'bg-red-700 text-white'].map((t) => `${khkt} > ${t}`),
+        'bg-slate-950/95 > bg-black/60 text-emerald-200',
+        'bg-black > text-slate-400',
+        ...texts.map((t) => `card > bg-lab-700 > ${t}`) // nhãn "(đã sửa)" ở danh sách bài, số bài nghi vấn ở thẻ lớp
+      ])
+    ).toEqual([]);
+  });
+
   it('chữ trắng trên nền màu đậm, số đếm trong nút chính (Q10)', () => {
     expect(
       failing([

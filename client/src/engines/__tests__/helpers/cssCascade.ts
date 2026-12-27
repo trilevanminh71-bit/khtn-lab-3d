@@ -45,7 +45,6 @@ export class CssCascade {
     const t = /^[a-z]+/.exec(part)?.[0];
     if (t && t !== tag) return false;
     if (part.startsWith(':root') && tag !== 'html') return false;
-    if (part.startsWith('*')) return false;
     const names = (s: string): string[] => [...s.matchAll(/\.((?:\\.|[\w-])+)/g)].map((m) => m[1].replace(/\\/g, ''));
     const nots = [...part.matchAll(/:not\(([^)]*)\)/g)].flatMap((m) => names(m[1]));
     return names(part.replace(/:not\([^)]*\)/g, '')).every((n) => classes.includes(n)) && !nots.some((n) => classes.includes(n));

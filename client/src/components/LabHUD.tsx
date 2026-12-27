@@ -815,7 +815,7 @@ export function LabHUD() {
                     {conc.count}/{FULL_CONCLUSION_CHARS} kí tự{conc.status === 'ok' ? ' – đủ dài' : ' – viết thêm để không bị trừ điểm'}
                   </p>
                   {conclusion.trim() !== '' && <p {...lessonMark(plugin, plugin.conclusionPrompt)}>{plugin.conclusionPrompt}</p>}
-                  {/* Không dịch các từ khóa: bộ chấm so khớp đúng chữ tiếng Việt trong bài viết */}
+                  {/* Không dịch các từ khóa: bộ chấm so khớp đúng các từ này (hoặc cách nói tiếng Anh trong KEYWORD_EN) */}
                   {plugin.conclusionKeywords.length > 0 && (
                     <p>
                       Các ý cần nhắc tới: <b data-no-i18n>{plugin.conclusionKeywords.join(', ')}</b>

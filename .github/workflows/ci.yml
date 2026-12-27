@@ -54,7 +54,8 @@ jobs:
 
   server:
     name: Máy chủ (py_compile, pytest)
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) không còn bản Python 3.12.4
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

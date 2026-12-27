@@ -246,7 +246,7 @@ export function Lobby() {
             {profile && (
               <div className="mb-4 rounded-xl border border-slate-700 p-3">
                 <p className="text-xs text-slate-400">Đang đăng nhập</p>
-                <p className="truncate font-semibold" {...(profile.role === 'teacher' ? {} : nameMark(profile.name))}>{profileBadge(profile, nameText)}</p>
+                <p className="truncate font-semibold" {...(profile.role === 'teacher' ? {} : nameMark(profile.name))}>{profileBadge(profile, profile.role === 'teacher' ? nameText : undefined)}</p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <button
                     className={`${profile.role === 'teacher' ? 'btn-blue' : 'btn-emerald'} min-h-[44px]`}

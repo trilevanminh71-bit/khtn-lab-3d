@@ -65,7 +65,7 @@ export function UserBadge() {
         >
           {teacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
         </span>
-        <span className="hidden min-w-0 truncate text-xs font-semibold sm:inline" {...(teacher ? {} : nameMark(profile.name))}>{label}</span>
+        <span className="hidden min-w-0 truncate text-xs font-semibold sm:inline" {...(teacher ? {} : nameMark(profile.name))}>{teacher ? label : profileBadge(profile)}</span>
       </button>
       <button
         className="btn min-h-[44px] px-2.5"

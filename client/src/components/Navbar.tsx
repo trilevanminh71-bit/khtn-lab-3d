@@ -130,7 +130,7 @@ export function Navbar() {
                       {isTeacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold" {...(isTeacher ? {} : nameMark(profile.name))}>{profileBadge(profile, nameText)}</p>
+                      <p className="truncate text-sm font-bold" {...(isTeacher ? {} : nameMark(profile.name))}>{profileBadge(profile, isTeacher ? nameText : undefined)}</p>
                       <p className="truncate text-xs text-slate-400">
                         {isTeacher ? 'Giáo viên' : `Lớp ${nameText(profile.classCode)} • Mã HS ${nameText(profile.studentCode)}`}
                       </p>

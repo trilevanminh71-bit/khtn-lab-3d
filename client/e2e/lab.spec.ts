@@ -93,8 +93,16 @@ test('Cổng bảo hộ: hiện tiến độ và bấm "Chỉ cho em" làm thanh
   await enterExercise(page, { subject: 'Sinh học', title: 'Bài 18 – Nguyên phân, giảm phân' });
   const banner = page.getByRole('status').filter({ hasText: /Bảo hộ 0\/\d/ });
   await expect(banner).toBeVisible();
+  // Hiệu ứng tự gỡ sau 2,2 s nên máy tải nặng có thể dò trễ: ghi lại ngay lúc lớp được gắn, theo dõi từ TRƯỚC khi bấm
+  const bar = page.locator('[data-tour="ppe"]');
+  await expect(bar).not.toHaveClass(/ppe-flash/);
+  await bar.evaluate((el) => {
+    new MutationObserver(() => {
+      if (el.classList.contains('ppe-flash')) el.setAttribute('data-flashed', '1');
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
   await banner.click();
-  await expect(page.locator('[data-tour="ppe"]')).toHaveClass(/ppe-flash/);
+  await expect(bar).toHaveAttribute('data-flashed', '1');
 });
 
 test('Thí nghiệm tự do: mở kịch bản qua link, rót hóa chất thấy phản ứng mất màu và sổ phản ứng', async ({ page }) => {

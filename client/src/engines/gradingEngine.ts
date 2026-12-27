@@ -43,6 +43,8 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   const { plugin, trials, studentValue, trueValue } = input;
   const criteria: GradeCriterion[] = [];
   const calcMax = plugin.meniscusSkill ? 25 : 30;
+  /** Đơn vị kèm dấu cách; đại lượng không có đơn vị thì bỏ trống */
+  const unit = plugin.result.unit ? ` ${plugin.result.unit}` : '';
 
   // 1. Xử lí số liệu
   const calcErr = relativeError(studentValue, dataEstimate);
@@ -56,8 +58,8 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
     calc = calcErr <= 1 ? calcMax : Math.max(0, Math.round(calcMax * (1 - (calcErr - 1) / 19)));
     calcExp =
       calc === calcMax
-        ? `Tính đúng từ số liệu (${fmt(studentValue)} ≈ ${fmt(dataEstimate)} ${plugin.result.unit}).`
-        : `Kết quả ${fmt(studentValue)} lệch ${pct(calcErr)}% so với giá trị suy ra từ chính số liệu của em (${fmt(dataEstimate)} ${plugin.result.unit}) → trừ ${calcMax - calc} điểm. Gợi ý: ${plugin.result.hint}`;
+        ? `Tính đúng từ số liệu (${fmt(studentValue)} ≈ ${fmt(dataEstimate)}${unit}).`
+        : `Kết quả ${fmt(studentValue)} lệch ${pct(calcErr)}% so với giá trị suy ra từ chính số liệu của em (${fmt(dataEstimate)}${unit}) → trừ ${calcMax - calc} điểm. Gợi ý: ${plugin.result.hint}`;
   }
   criteria.push({ id: 'calc', label: 'Xử lí số liệu', max: calcMax, earned: calc, explanation: calcExp });
 
@@ -170,8 +172,8 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
         e === null
           ? 'Chưa luyện tập đọc mặt khum chất lỏng → trừ 5 điểm.'
           : m === 5
-            ? `Đọc chính xác (sai lệch ${e.toFixed(2)} mL), mắt đặt ngang đáy mặt khum.`
-            : `Sai lệch ${e.toFixed(2)} mL do sai số thị sai (mắt chưa ngang đáy mặt khum) → trừ ${5 - m} điểm.`
+            ? `Đọc chính xác (sai lệch ${e.toFixed(2)} mL): mắt đặt ngang đáy mặt khum của chất lỏng không màu trong bài luyện.`
+            : `Sai lệch ${e.toFixed(2)} mL do sai số thị sai (ở bài luyện với chất lỏng không màu, mắt chưa ngang đáy mặt khum) → trừ ${5 - m} điểm.`
     });
   }
 

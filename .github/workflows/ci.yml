@@ -8,6 +8,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Chỉ cần đọc mã nguồn
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -49,16 +53,24 @@ jobs:
           retention-days: 7
 
   server:
-    name: Máy chủ (py_compile)
+    name: Máy chủ (py_compile, pytest)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          # Trùng PYTHON_VERSION trong server/render.yaml
+          python-version: '3.12.4'
+          cache: pip
+          cache-dependency-path: server/requirements*.txt
       - name: Biên dịch thử mã máy chủ
         run: >
           python -m py_compile server/app/main.py server/app/database.py server/app/models.py
           server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py
           server/app/api/submissions.py server/app/api/tutor.py
+      - name: Cài đúng các phiên bản thư viện đã ghim
+        run: pip install -r server/requirements-dev.txt
+      - name: Kiểm thử máy chủ (pytest, SQLite tạm)
+        working-directory: server
+        run: python -m pytest

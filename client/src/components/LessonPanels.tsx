@@ -7,7 +7,7 @@
  *  - Mc964Console, OxidationTool: công cụ riêng của bài.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Check, History, Lightbulb, Lock, RotateCcw, Sigma, TriangleAlert } from 'lucide-react';
+import { Check, History, Lightbulb, Lock, Minus, Plus, RotateCcw, Sigma, TriangleAlert } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { clearDraft, listDrafts } from '../offline/db';
 import { accountIdOf } from '../utils/accountKey';
@@ -141,6 +141,23 @@ function OptionParam({ p, value }: { p: ParamDef; value: number }) {
   );
 }
 
+/** Giá trị sau khi bấm − / + một nấc: nằm trong [min, max], đúng vạch chia, không lẫn sai số dấu phẩy động */
+export function stepParam(p: Pick<ParamDef, 'min' | 'max' | 'step'>, value: number, dir: 1 | -1): number {
+  const n = Math.round((value - p.min) / p.step) + dir;
+  return Math.min(p.max, Math.max(p.min, Number((p.min + n * p.step).toFixed(6))));
+}
+
+/** Nút − / + cạnh thanh trượt (màn hình cảm ứng): kéo bằng ngón tay không đặt được đúng từng nấc nhỏ, ví dụ 0,05 mL */
+function StepButton({ p, value, dir, locked }: { p: ParamDef; value: number; dir: 1 | -1; locked: boolean }) {
+  const next = stepParam(p, value, dir);
+  const Icon = dir > 0 ? Plus : Minus;
+  return (
+    <button type="button" className="btn min-h-[44px] min-w-[44px] shrink-0 px-0 lg:hidden" disabled={locked || next === value} onClick={() => useLabStore.getState().setParam(p.key, next)} aria-label={dir > 0 ? `Tăng một nấc: ${p.label}` : `Giảm một nấc: ${p.label}`}>
+      <Icon size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function ParamControls() {
   const plugin = useLabStore((s) => s.plugin);
   const params = useLabStore((s) => s.params);
@@ -165,7 +182,11 @@ export function ParamControls() {
                   {fmtVi(value, 3)} {p.unit}
                 </b>
               </label>
-              <input id={`param-${p.key}`} type="range" className="w-full disabled:cursor-not-allowed disabled:opacity-40" disabled={locked} min={p.min} max={p.max} step={p.step} value={value} onChange={(e) => useLabStore.getState().setParam(p.key, Number(e.target.value))} aria-valuetext={`${value} ${p.unit}`} />
+              <div className="flex items-center gap-2">
+              <StepButton p={p} value={value} dir={-1} locked={locked} />
+              <input id={`param-${p.key}`} type="range" className="w-full min-w-0 disabled:cursor-not-allowed disabled:opacity-40" disabled={locked} min={p.min} max={p.max} step={p.step} value={value} onChange={(e) => useLabStore.getState().setParam(p.key, Number(e.target.value))} aria-valuetext={`${value} ${p.unit}`} />
+              <StepButton p={p} value={value} dir={1} locked={locked} />
+              </div>
             </div>
           );
         })}

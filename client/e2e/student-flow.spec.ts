@@ -301,6 +301,15 @@ test('làm lại bài đã nộp (nút "Làm lại bài này", rồi tải lại
   await attempt();
   await expectStored(1);
 
+  // Chọn lại đúng bài vừa nộp trong danh sách: hỏi có làm lại không, bấm Hủy thì bài vẫn ở trạng thái đã nộp
+  await hud(page).getByRole('button', { name: /^Đổi bài/ }).click();
+  const picker = page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' });
+  await picker.getByText(TITRATION, { exact: true }).last().click();
+  const redo = page.getByRole('dialog', { name: 'Làm lại bài này?' });
+  await expect(redo).toBeVisible();
+  await redo.getByRole('button', { name: 'Hủy' }).click();
+  await picker.getByRole('button', { name: /Đóng/ }).first().click();
+
   await hud(page).getByRole('button', { name: 'Làm lại bài này' }).click();
   await page.getByRole('dialog', { name: 'Làm lại bài này?' }).getByRole('button', { name: 'Làm lượt mới' }).click();
   await attempt();

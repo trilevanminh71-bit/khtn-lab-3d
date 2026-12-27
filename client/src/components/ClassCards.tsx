@@ -6,6 +6,7 @@ import { TriangleAlert } from 'lucide-react';
 import { fmtVi } from '../services/appServices';
 import { SUBJECT_LABEL, type ClassCard } from '../utils/teachers';
 import type { SubjectId } from '../types/lab';
+import { NO_I18N } from '../i18n/userText';
 
 interface Props {
   groups: Array<{ subject: SubjectId; cards: ClassCard[] }>;
@@ -32,7 +33,7 @@ export function ClassCards({ groups, selected, onPick }: Props) {
                   className={`rounded-xl border-2 p-2 text-left transition ${on ? 'border-lab-400 bg-lab-700' : 'border-slate-700 hover:border-lab-400'}`}
                   onClick={() => onPick(g.subject, c.classCode)}
                 >
-                  <b className="block text-base">{c.classCode}</b>
+                  <b className="block text-base" {...NO_I18N}>{c.classCode}</b>
                   <span className="block text-xs">{c.count ? `${c.count} bài · TB ${fmtVi(c.average ?? 0, 0)}` : 'Chưa có bài'}</span>
                   {c.flagged > 0 && (
                     <span className="block text-xs text-warn">

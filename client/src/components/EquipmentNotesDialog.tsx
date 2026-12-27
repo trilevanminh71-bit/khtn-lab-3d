@@ -10,6 +10,7 @@ import { equipmentLinesFor } from '../data/equipmentNotes';
 import { useLabStore } from '../store/useLabStore';
 import { ModalShell } from './ModalShell';
 import { PpeInfoBody } from './PpeInfoButton';
+import { authoredMark } from '../i18n/userText';
 
 /** Bài này có chú thích hoặc đồ bảo hộ để hiển thị không (quyết định có hiện nút mở hộp thoại) */
 export function useHasEquipmentNotes(): boolean {
@@ -54,19 +55,19 @@ export function EquipmentNotesDialog({ onClose }: { onClose: () => void }) {
             <ul className="space-y-2">
               {lines.map((l) => (
                 <li key={l.name} className="break-words rounded-lg border border-slate-700 p-2.5">
-                  <p className="font-semibold text-slate-100">{l.name}</p>
+                  <p className="font-semibold text-slate-100" {...authoredMark(plugin, l.name)}>{l.name}</p>
                   <p>
-                    <b>Chức năng:</b> {l.role}
+                    <b>Chức năng:</b> <span {...authoredMark(plugin, l.role)}>{l.role}</span>
                   </p>
                   {l.purpose && (
                     <p>
-                      <b>Tác dụng:</b> {l.purpose}
+                      <b>Tác dụng:</b> <span {...authoredMark(plugin, l.purpose)}>{l.purpose}</span>
                     </p>
                   )}
                   {l.caution && (
                     <p className="text-amber-200">
                       <TriangleAlert size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" />
-                      <b>Lưu ý:</b> {l.caution}
+                      <b>Lưu ý:</b> <span {...authoredMark(plugin, l.caution)}>{l.caution}</span>
                     </p>
                   )}
                   {l.ppe.length > 0 && <p className="text-xs text-slate-400">Nên có: {l.ppe.map((k) => PPE_INFO[k].name.toLowerCase()).join(', ')}.</p>}

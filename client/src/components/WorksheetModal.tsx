@@ -17,6 +17,8 @@ import { TrialTable } from './TrialTable';
 import { ChartGrid } from './DataChart';
 import { ExtensionBadge } from './ExtensionBadge';
 import { equipmentLinesFor } from '../data/equipmentNotes';
+import { LessonText } from '../i18n/LessonText';
+import { authoredMark, lessonMark, lessonText, nameMark, NO_I18N } from '../i18n/userText';
 
 export default function WorksheetModal() {
   const plugin = useLabStore((s) => s.plugin);
@@ -81,28 +83,28 @@ export default function WorksheetModal() {
       </label>
       <div ref={ref} id="print-report" className="mx-auto max-w-[210mm] space-y-3 bg-white p-4 text-slate-900 sm:p-6">
         <header className="border-b-2 border-slate-800 pb-2 text-center">
-          <p className="text-xs uppercase">{school.trim() || 'Trường: ……………………………………'}</p>
+          <p className="text-xs uppercase" {...(school.trim() ? NO_I18N : {})}>{school.trim() || 'Trường: ……………………………………'}</p>
           <h1 className="text-lg font-bold uppercase">{sheetHeading('Phiếu thí nghiệm', plugin)}</h1>
           <p className="text-sm font-semibold">
-            {plugin.title} <ExtensionBadge plugin={plugin} className="align-middle !text-amber-700" />
+            <LessonText plugin={plugin} text={plugin.title} /> <ExtensionBadge plugin={plugin} className="align-middle !text-amber-700" />
           </p>
-          <p className="text-xs">{plugin.sgkRef}</p>
+          <p className="text-xs" {...lessonMark(plugin, plugin.sgkRef)}>{plugin.sgkRef}</p>
         </header>
         <section className="grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">
-          <div><b>Học sinh:</b> {session?.studentName ?? '………………'}</div>
-          <div><b>Mã HS:</b> {session?.studentCode ?? '………'}</div>
-          <div><b>Lớp:</b> {session?.classCode ?? '………'}</div>
+          <div><b>Học sinh:</b> <span {...nameMark(session?.studentName ?? 'Khách')}>{session?.studentName ?? '………………'}</span></div>
+          <div><b>Mã HS:</b> <span {...NO_I18N}>{session?.studentCode ?? '………'}</span></div>
+          <div><b>Lớp:</b> <span {...NO_I18N}>{session?.classCode ?? '………'}</span></div>
           <div><b>Ngày:</b> {new Date().toLocaleDateString('vi-VN')}</div>
         </section>
         <section className="text-sm">
           <h2 className="font-bold">{no()}. Mục tiêu</h2>
-          <ul className="list-disc pl-5">{plugin.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
-          {plugin.equation && <p className="mt-1">Công thức: <b>{plugin.equation}</b></p>}
+          <ul className="list-disc pl-5">{plugin.objectives.map((o) => <li key={o} {...lessonMark(plugin, o)}>{o}</li>)}</ul>
+          {plugin.equation && <p className="mt-1">Công thức: <b {...lessonMark(plugin, plugin.equation)}>{plugin.equation}</b></p>}
         </section>
         {equipment.length > 0 && (
           <section className="text-sm">
             <h2 className="font-bold">{no()}. Dụng cụ</h2>
-            <ul className="list-disc pl-5">{equipment.map((l) => <li key={l.name}><b>{l.name}:</b> {l.role}</li>)}</ul>
+            <ul className="list-disc pl-5">{equipment.map((l) => <li key={l.name}><b {...authoredMark(plugin, l.name)}>{l.name}:</b> <span {...authoredMark(plugin, l.role)}>{l.role}</span></li>)}</ul>
           </section>
         )}
         <section>
@@ -112,7 +114,7 @@ export default function WorksheetModal() {
         {summary.length > 0 && (
           <section className="text-sm">
             <h2 className="font-bold">{no()}. Xử lí số liệu</h2>
-            <ul className="list-disc pl-5">{summary.map((l) => <li key={l.label}>{l.label}: <b>{l.value}</b>{l.note ? ` — ${l.note}` : ''}</li>)}</ul>
+            <ul className="list-disc pl-5">{summary.map((l) => <li key={l.label}>{lessonText(plugin, l.label)}: <b>{lessonText(plugin, l.value)}</b>{l.note ? ` — ${lessonText(plugin, l.note)}` : ''}</li>)}</ul>
           </section>
         )}
         {trials.length > 0 && (
@@ -123,9 +125,9 @@ export default function WorksheetModal() {
         )}
         <section className="text-sm">
           <h2 className="font-bold">{no()}. Kết quả và kết luận</h2>
-          <p>{plugin.result.label}: <b>{studentValue.trim() || '…………'}</b> {plugin.result.unit}</p>
-          <p className="mt-1 min-h-[3rem] whitespace-pre-wrap rounded border border-slate-300 p-2">{conclusion || '(Chưa viết kết luận)'}</p>
-          {notes.trim() && <p className="mt-1 whitespace-pre-wrap"><b>Ghi chép:</b> {notes}</p>}
+          <p><LessonText plugin={plugin} text={plugin.result.label} />: <b {...NO_I18N}>{studentValue.trim() || '…………'}</b> {plugin.result.unit}</p>
+          <p className="mt-1 min-h-[3rem] whitespace-pre-wrap rounded border border-slate-300 p-2" {...(conclusion ? NO_I18N : {})}>{conclusion || '(Chưa viết kết luận)'}</p>
+          {notes.trim() && <p className="mt-1 whitespace-pre-wrap"><b>Ghi chép:</b> <span {...NO_I18N}>{notes}</span></p>}
         </section>
         <section className="text-sm">
           <h2 className="font-bold">{no()}. Kiểm tra và nhận xét</h2>

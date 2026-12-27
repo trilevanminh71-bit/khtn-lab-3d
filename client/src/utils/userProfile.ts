@@ -138,7 +138,7 @@ export function clearProfile(): void {
 }
 
 /** Nhãn huy hiệu trên thanh trên cùng */
-export function profileBadge(p: UserProfile | null): string {
+export function profileBadge(p: UserProfile | null, wrap: (s: string) => string = (s) => s): string {
   if (!p) return 'Đăng nhập';
-  return p.role === 'teacher' ? `GV: ${p.name}` : `${p.name} • ${p.classCode}`;
+  return p.role === 'teacher' ? `GV: ${wrap(p.name)}` : `${wrap(p.name)} • ${wrap(p.classCode)}`;
 }

@@ -11,6 +11,7 @@ import { useLabStore } from '../store/useLabStore';
 import { downloadBugSnapshot } from '../utils/bugSnapshot';
 import { computeResult } from '../utils/trialTable';
 import { LEVEL_TIER, type QualitySetting } from '../core/deviceTier';
+import { lessonText } from '../i18n/userText';
 
 const QUALITY_NAME: Record<QualitySetting, string> = { auto: 'Tự động', low: 'Thấp', medium: 'Trung bình', high: 'Cao' };
 
@@ -36,7 +37,7 @@ export function DevDebugPanel() {
           )}
           <div className="flex flex-wrap gap-1">
             {s.plugin.steps.map((st, i) => (
-              <button key={st.id} className="rounded bg-slate-700 px-1.5 py-0.5 hover:bg-slate-600" onClick={() => s.jumpToStep(i)} title={st.title}>
+              <button key={st.id} className="rounded bg-slate-700 px-1.5 py-0.5 hover:bg-slate-600" onClick={() => s.jumpToStep(i)} title={lessonText(s.plugin, st.title)}>
                 → B{i + 1}
               </button>
             ))}

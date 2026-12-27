@@ -5,17 +5,21 @@
 import { getMisconception } from '../../data/misconceptionKB';
 import { fmtVi } from '../../services/appServices';
 import { growthByClass, misconceptionsByLesson } from '../../utils/teacherStats';
-import type { SubmissionRecord } from '../../types/lab';
+import { useLabStore } from '../../store/useLabStore';
+import type { LabPluginDef, SubmissionRecord } from '../../types/lab';
+import { lessonNameMark, lessonText, NO_I18N } from '../../i18n/userText';
 
 export function MistakesView({ rows, lessonName }: { rows: SubmissionRecord[]; lessonName: (id: string) => string }) {
+  const plugins = useLabStore((s) => s.plugins);
+  const pluginOf = (id: string): LabPluginDef | undefined => plugins.find((p) => p.id === id);
   const lessons = misconceptionsByLesson(rows);
   if (lessons.length === 0) return <p className="text-sm text-slate-400">Chưa phát hiện ngộ nhận nào trong dữ liệu đã chọn.</p>;
   return (
     <div className="grid gap-3 xl:grid-cols-2">
       {lessons.map((lesson) => (
-        <section key={lesson.pluginId} className="card p-3" aria-label={lessonName(lesson.pluginId)}>
+        <section key={lesson.pluginId} className="card p-3" aria-label={lessonText(pluginOf(lesson.pluginId), lessonName(lesson.pluginId))}>
           <h3 className="mb-2 font-bold">
-            {lessonName(lesson.pluginId)} <span className="text-xs font-normal text-slate-400">· {lesson.total} bài nộp</span>
+            <span {...lessonNameMark(plugins, lesson.pluginId)}>{lessonName(lesson.pluginId)}</span> <span className="text-xs font-normal text-slate-400">· {lesson.total} bài nộp</span>
           </h3>
           <ul className="space-y-3">
             {lesson.items.map(({ id, count }) => {
@@ -66,7 +70,7 @@ export function GrowthView({ rows }: { rows: SubmissionRecord[] }) {
                   </div>
                 ))}
               </div>
-              <b className="text-sm">{c.classCode}</b>
+              <b className="text-sm" {...NO_I18N}>{c.classCode}</b>
             </div>
           ))}
         </div>
@@ -81,7 +85,7 @@ export function GrowthView({ rows }: { rows: SubmissionRecord[] }) {
           <tbody>
             {classes.map((c) => (
               <tr key={c.classCode} className="border-b border-slate-800">
-                <td className="p-2 font-semibold">{c.classCode}</td>
+                <td className="p-2 font-semibold" {...NO_I18N}>{c.classCode}</td>
                 <td className="p-2">{c.count}</td>
                 <td className="p-2">{fmtVi(c.pre, 1)}%</td>
                 <td className="p-2">{fmtVi(c.post, 1)}%</td>

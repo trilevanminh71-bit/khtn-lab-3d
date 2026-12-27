@@ -4,11 +4,21 @@
  * Đầu ra: chuỗi tiếng Anh theo `EN_DICTIONARY`; không tìm thấy thì trả lại nguyên văn.
  * Cách khớp: (1) trùng khít sau khi chuẩn hóa khoảng trắng; (2) mẫu có chỗ trống {n} — phần điền vào
  *  được dịch tiếp nếu cũng có trong từ điển (ví dụ tên bài trong "Đã mở lại bài "{0}".").
+ * Đoạn bọc bằng `isolate()` (chữ của người dùng) là một khối: giữ nguyên bên trong, chỉ dịch phần xung quanh.
  */
 import { EN_DICTIONARY } from './enDictionary';
+import { ISOLATED } from './isolate';
 
 /** Có chữ cái tiếng Việt có dấu → chắc chắn là chữ tiếng Việt chưa dịch. */
 const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+
+/** Mẫu có chỗ trống phải giữ nguyên tiếng Việt: từ khóa kết luận, vì bộ chấm so khớp chữ tiếng Việt học sinh viết */
+const VERBATIM_HOLES: Record<string, number[]> = { 'chưa nêu các ý: {0} → −{1}đ': [0] };
+/** Mẫu mở đầu bằng từ thông dụng: chỉ nhận khi chỗ trống đúng dạng này, nếu không sẽ dịch lẫn vào câu học sinh viết
+ *  ("Trong NO₃⁻: O: −2" là bước tính số oxi hóa; "Trong thí nghiệm này: …" là câu của học sinh) */
+const HOLE_SHAPES: Record<string, Record<number, RegExp>> = { 'Trong {0}: {1}': { 0: /^[A-Z([][A-Za-z0-9₀-₉⁰¹²³⁴-⁹⁺⁻()[\]·]*$/ } };
+/** Từ đứng đầu bản dịch phải giữ chữ hoa khi nằm giữa câu */
+const PROPER = /^(Newton|Ohm|Hooke|Hake|Hess|Carnoy|Gram|Lugol|Archimedes|Stokes|Avogadro|Celsius|Kelvin|Vietnam|Vietnamese|English|Excel|Gemini)\b/;
 
 interface Pattern {
   re: RegExp;
@@ -21,6 +31,8 @@ interface Pattern {
   wordOnly: boolean;
   /** Đoạn cố định dài nhất — câu không chứa đoạn này thì khỏi chạy regex (nhanh hơn nhiều khi từ điển lớn). */
   anchor: string;
+  verbatim: number[];
+  shapes: Record<number, RegExp>;
 }
 
 const normalize = (s: string): string => s.replace(/\s+/g, ' ').trim();
@@ -51,7 +63,7 @@ for (const [vi, en] of Object.entries(EN_DICTIONARY)) {
   }
   // Mẫu gần như chỉ toàn chỗ trống ("{0} {1}") sẽ khớp nhầm mọi câu → bỏ
   if (literal < 2) continue;
-  patterns.push({ re: new RegExp(`${src}$`, 's'), en, order, literal, anchor, wordOnly: !/[•·:()[\]/|–—"“”]/.test(vi.replace(/\{\d+\}/g, '')) });
+  patterns.push({ re: new RegExp(`${src}$`, 's'), en, order, literal, anchor, verbatim: VERBATIM_HOLES[vi] ?? [], shapes: HOLE_SHAPES[vi] ?? {}, wordOnly: !/[•·:()[\]/|–—"“”]/.test(vi.replace(/\{\d+\}/g, '')) });
 }
 patterns.sort((a, b) => b.literal - a.literal);
 
@@ -80,7 +92,8 @@ function translateCore(text: string, depth: number): string | null {
   // Tên đại lượng viết thường giữa câu ("Chưa nhập điện trở trong r của pin.") → tra dạng viết hoa đầu câu
   if (depth > 0) {
     const up = exact.get(text.charAt(0).toLocaleUpperCase('vi-VN') + text.slice(1));
-    if (up !== undefined) return /^[A-Z][a-z]/.test(up) ? up.charAt(0).toLowerCase() + up.slice(1) : up;
+    // Kí hiệu (MnO₂, pH) và tên riêng (Newton's…) không viết thường
+    if (up !== undefined) return /^[A-Z][a-z]+(?![A-Za-z0-9₀-₉'’])/.test(up) && !PROPER.test(up) ? up.charAt(0).toLowerCase() + up.slice(1) : up;
   }
   // Danh sách trong ngoặc kép: "Bật bơm đệm khí", "Đặt cổng quang điện"
   if (/^"[^"]+"(?:, "[^"]+")*$/.test(text)) {
@@ -92,11 +105,6 @@ function translateCore(text: string, depth: number): string | null {
   if (paren) {
     const head = exact.get(paren[1]);
     if (head !== undefined) return `${head} (${translateCore(paren[2], depth + 1) ?? paren[2]})`;
-    // "S: +6 (trong gốc SO₄)": phần trước ngoặc chỉ là kí hiệu, số → giữ nguyên, dịch phần trong ngoặc
-    if (!VI_LETTER.test(paren[1])) {
-      const inner = translateCore(paren[2], depth + 1);
-      if (inner !== null) return `${paren[1]} (${inner})`;
-    }
   }
   // Nhiều ý ghép bằng "; " (nhận xét trên phiếu, tóm tắt số liệu): dịch từng ý khi mọi ý đều dịch được
   if (text.includes('; ') && VI_LETTER.test(text)) {
@@ -112,6 +120,9 @@ function translateCore(text: string, depth: number): string | null {
     let ok = true;
     p.order.forEach((slot, i) => {
       const raw = m[i + 1];
+      values[slot] = raw;
+      if (p.shapes[slot] && !p.shapes[slot].test(raw)) ok = false;
+      if (!ok || p.verbatim.includes(slot)) return;
       const inner = translateCore(normalize(raw), depth + 1);
       if (inner === null && p.literal < SHORT_LITERAL && (p.order.length === 1 || p.wordOnly) && VI_LETTER.test(raw)) ok = false;
       values[slot] = inner ?? raw;
@@ -119,10 +130,29 @@ function translateCore(text: string, depth: number): string | null {
     if (!ok) continue;
     return p.en.replace(/\{(\d+)\}/g, (_s, n: string) => values[Number(n)] ?? '');
   }
-  // Danh sách tên ngắn: "kính bảo hộ, găng tay"
-  if (text.includes(', ') && VI_LETTER.test(text)) return translateParts(text.split(', '), ', ', depth);
+  // "S: +6 (trong gốc SO₄)": phần trước ngoặc chỉ là kí hiệu, số → giữ nguyên, dịch phần trong ngoặc.
+  // Đứng sau các mẫu vì phần trước có thể là từ tiếng Việt không dấu ("Trong NO₃⁻: O: −2 (…)")
+  if (paren && !VI_LETTER.test(paren[1])) {
+    const inner = translateCore(paren[2], depth + 1);
+    if (inner !== null) return `${translateCore(paren[1], depth + 1) ?? paren[1]} (${inner})`;
+  }
+  // Câu ghép kết thúc bằng dấu chấm trong khi mẫu không có: "Kết luận quá ngắn (…) → −2đ."
+  if (text.endsWith('.')) {
+    const rest = translateCore(text.slice(0, -1), depth + 1);
+    if (rest !== null) return `${rest}.`;
+  }
+  // Danh sách tên ngắn nằm trong câu: "thiếu kính bảo hộ, găng tay". Cả chuỗi chỉ là danh sách thì có thể là chữ học sinh viết
+  // ("nhiệt độ, nồng độ", "Đạt, 10A1") → chỉ nhận khi mọi mục là nhãn nhiều từ viết hoa của giao diện ("Vật lí, Hóa học")
+  if (text.includes(', ') && VI_LETTER.test(text)) {
+    const parts = text.split(', ');
+    if (depth > 0 || parts.every((p) => /^\p{Lu}.* /u.test(p) && exact.has(p))) return translateParts(parts, ', ', depth);
+  }
   return null;
 }
+
+/** Chú giải nhiều dòng (title ghép bằng xuống dòng) → dịch từng dòng; câu JSX bị ngắt dòng thì không dòng nào khớp, dịch cả câu */
+const translateBody = (body: string): string | null =>
+  (body.includes('\n') ? translateParts(body.split(/\s*\n\s*/), '\n', 0) : null) ?? translateCore(normalize(body), 0);
 
 /** Dịch một chuỗi sang tiếng Anh, giữ nguyên khoảng trắng đầu/cuối. Không có bản dịch → trả nguyên văn. */
 export function translateToEnglish(raw: string): string {
@@ -134,8 +164,11 @@ export function translateToEnglish(raw: string): string {
   const lead = m?.[1] ?? '';
   const body = m?.[2] ?? raw;
   const tail = m?.[3] ?? '';
-  // Chú giải nhiều dòng (title ghép bằng xuống dòng) → dịch từng dòng; câu JSX bị ngắt dòng thì không dòng nào khớp, dịch cả câu
-  const done = (body.includes('\n') ? translateParts(body.split(/\s*\n\s*/), '\n', 0) : null) ?? translateCore(normalize(body), 0);
+  // Thay từng đoạn đã bọc bằng một kí tự giữ chỗ (vùng dùng riêng của Unicode) rồi đặt lại sau khi dịch
+  const kept: string[] = [];
+  const held = body.replace(ISOLATED, (s) => String.fromCharCode(0xe000 + kept.push(s) - 1));
+  const translated = translateBody(held);
+  const done = translated?.replace(/[\ue000-\uf8ff]/g, (c) => kept[c.charCodeAt(0) - 0xe000] ?? c) ?? null;
   const out = done === null ? raw : lead + done + tail;
   if (cache.size > 8000) cache.clear();
   cache.set(raw, out);

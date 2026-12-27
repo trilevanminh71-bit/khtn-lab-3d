@@ -16,6 +16,8 @@ import { getSolver } from '../engines/solverRegistry';
 import { formatOxidation, oxidationStates } from '../engines/chemistry/redox';
 import { changedParams, matchShowIf, optionLabel, safeSummary } from '../utils/trialTable';
 import type { DraftRecord, InsightBlock, ParamDef } from '../types/lab';
+import { LessonText } from '../i18n/LessonText';
+import { lessonMark, lessonText } from '../i18n/userText';
 
 /* ------------------------------ Nguyên tắc ------------------------------ */
 export function PrincipleBox() {
@@ -29,7 +31,7 @@ export function PrincipleBox() {
         <Lightbulb size={14} className="mt-0.5 shrink-0" />
         <span>
           Mẹo: mỗi lần chỉ đổi <b>một</b> thứ, giữ nguyên các thứ khác – như vậy mới biết cái gì làm kết quả thay đổi.
-          {many && <b> Em vừa đổi cùng lúc {changed.length} thứ: {changed.join(', ')}.</b>}
+          {many && <b> Em vừa đổi cùng lúc {changed.length} thứ: {lessonText(plugin, changed.join(', '))}.</b>}
         </span>
       </p>
     </div>
@@ -76,7 +78,7 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
         <History size={18} /> Làm bài
       </h3>
       <p className="mt-0.5 text-sm text-slate-200">
-        <b>{p.shortTitle}</b> · thao tác {Math.min(draft.completedSteps.length + 1, p.steps.length)}/{p.steps.length} · {draft.trials.length} lần đo
+        <b {...lessonMark(p, p.shortTitle)}>{p.shortTitle}</b> · thao tác {Math.min(draft.completedSteps.length + 1, p.steps.length)}/{p.steps.length} · {draft.trials.length} lần đo
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         <button
@@ -96,7 +98,7 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
           onClick={() =>
             st().askConfirm({
               title: 'Xóa bản nháp?',
-              message: `Xóa bài làm dở "${p.shortTitle}"? Không lấy lại được.`,
+              message: `Xóa bài làm dở "${lessonText(p, p.shortTitle)}"? Không lấy lại được.`,
               confirmLabel: 'Xóa nháp',
               onConfirm: () => void clearDraft(account, draft.pluginId).then(() => setDraft(null)).catch(() => undefined)
             })
@@ -112,14 +114,15 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
 /* ------------------------------- Tham số -------------------------------- */
 function OptionParam({ p, value }: { p: ParamDef; value: number }) {
   const options = p.options ?? [];
+  const plugin = useLabStore((s) => s.plugin);
   const set = (v: number): void => useLabStore.getState().setParam(p.key, v);
   if (options.length > 5) {
     return (
       <label className="block rounded text-xs" data-guide={`param-${p.key}`}>
-        {p.label}
+        <LessonText plugin={plugin} text={p.label} />
         <select id={`param-${p.key}`} className="input mt-0.5 py-1.5 text-xs" value={value} onChange={(e) => set(Number(e.target.value))}>
           {options.map((o) => (
-            <option key={o.value} value={o.value}>
+            <option key={o.value} value={o.value} {...lessonMark(plugin, o.label)}>
               {o.label}
             </option>
           ))}
@@ -129,10 +132,10 @@ function OptionParam({ p, value }: { p: ParamDef; value: number }) {
   }
   return (
     <div className="rounded text-xs" data-guide={`param-${p.key}`}>
-      <div className="mb-0.5">{p.label}</div>
-      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={p.label}>
+      <div className="mb-0.5" {...lessonMark(plugin, p.label)}>{p.label}</div>
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={lessonText(plugin, p.label)}>
         {options.map((o) => (
-          <button key={o.value} role="radio" aria-checked={value === o.value} className={`btn min-h-[34px] flex-1 px-2 py-1 text-xs ${value === o.value ? 'border-lab-400 bg-lab-700 text-white' : ''}`} onClick={() => set(o.value)}>
+          <button key={o.value} role="radio" aria-checked={value === o.value} className={`btn min-h-[34px] flex-1 px-2 py-1 text-xs ${value === o.value ? 'border-lab-400 bg-lab-700 text-white' : ''}`} onClick={() => set(o.value)} {...lessonMark(plugin, o.label)}>
             {o.label}
           </button>
         ))}
@@ -151,8 +154,9 @@ export function stepParam(p: Pick<ParamDef, 'min' | 'max' | 'step'>, value: numb
 function StepButton({ p, value, dir, locked }: { p: ParamDef; value: number; dir: 1 | -1; locked: boolean }) {
   const next = stepParam(p, value, dir);
   const Icon = dir > 0 ? Plus : Minus;
+  const label = lessonText(useLabStore((s) => s.plugin), p.label);
   return (
-    <button type="button" className="btn min-h-[44px] min-w-[44px] shrink-0 px-0 lg:hidden" disabled={locked || next === value} onClick={() => useLabStore.getState().setParam(p.key, next)} aria-label={dir > 0 ? `Tăng một nấc: ${p.label}` : `Giảm một nấc: ${p.label}`}>
+    <button type="button" className="btn min-h-[44px] min-w-[44px] shrink-0 px-0 lg:hidden" disabled={locked || next === value} onClick={() => useLabStore.getState().setParam(p.key, next)} aria-label={dir > 0 ? `Tăng một nấc: ${label}` : `Giảm một nấc: ${label}`}>
       <Icon size={16} aria-hidden="true" />
     </button>
   );
@@ -173,9 +177,9 @@ export function ParamControls() {
           if (p.options) return <OptionParam key={p.key} p={p} value={value} />;
           return (
             <div key={p.key} className="rounded" data-guide={`param-${p.key}`}>
-              <label className="flex justify-between text-xs" htmlFor={`param-${p.key}`} title={p.description}>
+              <label className="flex justify-between text-xs" htmlFor={`param-${p.key}`} title={p.description && lessonText(plugin, p.description)}>
                 <span>
-                  {p.label}
+                  <LessonText plugin={plugin} text={p.label} />
                   {locked && <span className="ml-1 text-slate-400"><Lock size={11} className="mr-0.5 inline align-[-1px]" aria-hidden="true" />giữ nguyên</span>}
                 </span>
                 <b className="font-mono text-amber-200">
@@ -214,10 +218,10 @@ export function InsightPanel() {
         <div className="space-y-1.5">
           {blocks.map((b) => (
             <div key={b.title} className={`rounded-lg border-l-4 bg-slate-800/70 p-2 text-sm ${TONE[b.tone]}`}>
-              <b>{b.title}</b>
+              <b>{lessonText(plugin, b.title)}</b>
               <ul className="mt-0.5 space-y-0.5 text-slate-300">
                 {b.lines.map((l) => (
-                  <li key={l}>{l}</li>
+                  <li key={l}>{lessonText(plugin, l)}</li>
                 ))}
               </ul>
             </div>
@@ -240,12 +244,12 @@ export function SummaryPanel() {
       <dl className="space-y-1">
         {lines.map((l) => (
           <div key={l.label}>
-            <dt className="inline text-slate-400">{l.label}: </dt>
+            <dt className="inline text-slate-400">{lessonText(plugin, l.label)}: </dt>
             <dd className={`inline font-semibold ${l.status === 'warn' ? 'text-warn' : l.status === 'ok' ? 'text-ok' : ''}`}>
               {l.status === 'ok' ? <Check size={14} className="mr-0.5 inline align-[-2px]" aria-hidden="true" /> : l.status === 'warn' ? <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" /> : null}
-              {l.value}
+              {lessonText(plugin, l.value)}
             </dd>
-            {l.note && <div className="text-slate-400">{l.note}</div>}
+            {l.note && <div className="text-slate-400">{lessonText(plugin, l.note)}</div>}
           </div>
         ))}
       </dl>

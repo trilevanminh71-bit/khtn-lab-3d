@@ -16,6 +16,7 @@ import { reloadPlugins, fmtVi } from '../services/appServices';
 import { SUBJECT_LABELS } from '../config/appConfig';
 import { ModalShell } from './ModalShell';
 import type { LabPluginDef, ParamDef, QuizQuestion, StepDef, SubjectId } from '../types/lab';
+import { lessonText } from '../i18n/userText';
 
 /** Chuyển tiêu đề tiếng Việt thành mã bài (slug) */
 export function slugify(s: string): string {
@@ -158,7 +159,7 @@ export default function NoCodeLessonWizard() {
     const st = useLabStore.getState();
     st.setSubject(v.plugin.subject);
     st.loadPlugin(v.plugin.id);
-    st.toast('success', `Đã tạo bài "${v.plugin.shortTitle}" — có thể mở ngay trong danh sách bài.`);
+    st.toast('success', `Đã tạo bài "${lessonText(v.plugin, v.plugin.shortTitle)}" — có thể mở ngay trong danh sách bài.`);
     st.closeModal();
   };
 

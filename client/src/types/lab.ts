@@ -398,8 +398,8 @@ export interface LabSolver {
    */
   rejectionReason?(trial: TrialRecord, ctx: SolveContext): string | null;
   /**
-   * Các lần đo hợp lệ đã đủ số lượng nhưng thiếu loại phép đo cần để tính kết quả → câu nói rõ còn thiếu gì (khóa nút Nộp bài);
-   * null = không thiếu.
+   * Trong các lần đo hợp lệ đang có còn thiếu loại phép đo nào cần để tính kết quả → câu nói rõ còn thiếu gì (khóa nút Nộp bài);
+   * null = không thiếu. Được gọi với số lần đo bất kì, kể cả khi chưa có lần nào hoặc chưa đủ `minTrials`.
    */
   missingData?(trials: TrialRecord[]): string | null;
   /** Danh sách id sự cố đang xảy ra với thông số hiện tại */

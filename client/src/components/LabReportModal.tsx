@@ -34,6 +34,8 @@ import { currentGuidedSnapshot } from '../store/useGuidedStore';
 import { guidedReportLine } from '../utils/guidedSteps';
 import { equipmentLinesFor } from '../data/equipmentNotes';
 import type { SubmissionRecord, SurveyRecord } from '../types/lab';
+import { LessonText } from '../i18n/LessonText';
+import { authoredMark, lessonMark, lessonText, nameMark, NO_I18N } from '../i18n/userText';
 
 const LIKERT_QUESTIONS = [
   'Thí nghiệm 3D giúp em hiểu bài rõ hơn',
@@ -319,7 +321,7 @@ export default function LabReportModal() {
 
   // Lí do nút "Xác nhận nộp bài" đang khóa (một dòng ngay trên nút, không bắt học sinh đoán)
   const likertMissing = likert.filter((x) => x === 0).length;
-  const blockReasons = [...check.blockers, ...(likertMissing > 0 ? [`Còn ${likertMissing}/5 câu khảo sát chưa chấm sao (mục 4).`] : [])];
+  const blockReasons = [...check.blockers.map((b) => lessonText(s.plugin, b)), ...(likertMissing > 0 ? [`Còn ${likertMissing}/5 câu khảo sát chưa chấm sao (mục 4).`] : [])];
   const fmtResult = (x: number): string => (Number.isFinite(x) ? fmtVi(x, s.plugin.result.decimals + 1) : 'chưa nhập');
 
   return (
@@ -357,17 +359,17 @@ export default function LabReportModal() {
       </div>
       <div ref={sheetRef} id="print-report" className="mx-auto max-w-[210mm] space-y-3 bg-white p-4 text-slate-900 sm:p-6">
         <header className="border-b-2 border-slate-800 pb-2 text-center">
-          <p className="text-xs uppercase">{s.schoolName?.trim() || 'Trường: ……………………………………'}</p>
+          <p className="text-xs uppercase" {...(s.schoolName?.trim() ? NO_I18N : {})}>{s.schoolName?.trim() || 'Trường: ……………………………………'}</p>
           <h1 className="text-lg font-bold uppercase">{sheetHeading('Phiếu báo cáo thí nghiệm', s.plugin)}</h1>
           <p className="text-sm font-semibold">
-            {s.plugin.title} <ExtensionBadge plugin={s.plugin} className="align-middle !text-amber-700" />
+            <LessonText plugin={s.plugin} text={s.plugin.title} /> <ExtensionBadge plugin={s.plugin} className="align-middle !text-amber-700" />
           </p>
-          <p className="text-xs">{s.plugin.sgkRef}</p>
+          <p className="text-xs" {...lessonMark(s.plugin, s.plugin.sgkRef)}>{s.plugin.sgkRef}</p>
         </header>
         <section className="grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">
-          <div><b>Học sinh:</b> {session?.studentName ?? 'Khách'}</div>
-          <div><b>Mã HS:</b> {session?.studentCode ?? '—'}</div>
-          <div><b>Lớp:</b> {session?.classCode ?? '—'}</div>
+          <div><b>Học sinh:</b> <span {...nameMark(session?.studentName ?? 'Khách')}>{session?.studentName ?? 'Khách'}</span></div>
+          <div><b>Mã HS:</b> <span {...NO_I18N}>{session?.studentCode ?? '—'}</span></div>
+          <div><b>Lớp:</b> <span {...NO_I18N}>{session?.classCode ?? '—'}</span></div>
           <div><b>Ngày:</b> {new Date().toLocaleDateString('vi-VN')}</div>
         </section>
         <section>
@@ -380,19 +382,19 @@ export default function LabReportModal() {
         <section className="text-sm">
           <h2 className="font-bold">2. Kết quả & kết luận</h2>
           <p>
-            {s.plugin.result.label}: <b>{fmtResult(report.studentValue)}</b> {s.plugin.result.unit}
+            <LessonText plugin={s.plugin} text={s.plugin.result.label} />: <b>{fmtResult(report.studentValue)}</b> {s.plugin.result.unit}
             {(saved || s.submitted) && (
               <>
                 {' '}— Giá trị thực (ẩn) của em: <b>{Number.isFinite(report.trueValue) ? fmtVi(report.trueValue, s.plugin.result.decimals + 1) : 'không tính được (công thức bài lỗi)'}</b> {s.plugin.result.unit}; sai số tương đối: <b>{report.relativeErrorPercent >= 999 ? '—' : `${fmtVi(report.relativeErrorPercent, 1)}%`}</b>
               </>
             )}
           </p>
-          <p className="mt-1 whitespace-pre-wrap rounded border border-slate-300 p-2">{s.conclusion || '(Chưa viết kết luận)'}</p>
+          <p className="mt-1 whitespace-pre-wrap rounded border border-slate-300 p-2" {...(s.conclusion ? NO_I18N : {})}>{s.conclusion || '(Chưa viết kết luận)'}</p>
         </section>
         {equipmentLinesFor(s.plugin).length > 0 && (
           <section className="text-sm">
             <h2 className="font-bold">Dụng cụ</h2>
-            <ul className="list-disc pl-5 text-xs">{equipmentLinesFor(s.plugin).map((l) => <li key={l.name}><b>{l.name}:</b> {l.role}</li>)}</ul>
+            <ul className="list-disc pl-5 text-xs">{equipmentLinesFor(s.plugin).map((l) => <li key={l.name}><b {...authoredMark(s.plugin, l.name)}>{l.name}:</b> <span {...authoredMark(s.plugin, l.role)}>{l.role}</span></li>)}</ul>
           </section>
         )}
         <section className="text-sm">
@@ -429,7 +431,7 @@ export default function LabReportModal() {
                 <tr key={c.id} className={c.earned < c.max ? 'bg-amber-50' : ''}>
                   <td className="border border-slate-400 p-1 font-semibold">{c.label}</td>
                   <td className="border border-slate-400 p-1 text-center font-mono">{c.earned}/{c.max}</td>
-                  <td className="border border-slate-400 p-1">{c.explanation}</td>
+                  <td className="border border-slate-400 p-1">{lessonText(s.plugin, c.explanation)}</td>
                 </tr>
               ))}
             </tbody>
@@ -450,11 +452,11 @@ export default function LabReportModal() {
               <ol className="list-decimal pl-4">
                 {wrongPost.map(({ q, chosen }) => (
                   <li key={q.id} className="mt-0.5">
-                    {q.prompt}
+                    <LessonText plugin={s.plugin} text={q.prompt} />
                     <span className="block">
-                      Em chọn: <i>{chosen >= 0 ? q.options[chosen] : 'chưa trả lời'}</i> · Đáp án đúng: <b>{q.options[q.correctIndex]}</b>
+                      Em chọn: <i {...(chosen >= 0 ? lessonMark(s.plugin, q.options[chosen]) : {})}>{chosen >= 0 ? q.options[chosen] : 'chưa trả lời'}</i> · Đáp án đúng: <b {...lessonMark(s.plugin, q.options[q.correctIndex])}>{q.options[q.correctIndex]}</b>
                     </span>
-                    <span className="block text-slate-600">Vì sao: {q.explanation}</span>
+                    <span className="block text-slate-600">Vì sao: <LessonText plugin={s.plugin} text={q.explanation} /></span>
                   </li>
                 ))}
               </ol>

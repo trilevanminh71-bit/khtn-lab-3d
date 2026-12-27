@@ -251,8 +251,8 @@ test.describe('Điện thoại 390 × 844', () => {
   });
 });
 
-test('làm lại bài đã nộp (nút "Làm lại bài này", rồi tải lại trang) → mỗi lượt một bài nộp, đều nằm trong hàng đợi', async ({ page }) => {
-  test.setTimeout(400_000);
+test('làm lại bài đã nộp (chọn lại trong danh sách, nút "Làm lại bài này", rồi tải lại trang) → mỗi lượt một bài nộp, đều nằm trong hàng đợi', async ({ page }) => {
+  test.setTimeout(540_000);
   await openAsStudent(page);
   await enterLesson(page, SUBJECT, TITRATION);
   let volume = '';
@@ -308,17 +308,27 @@ test('làm lại bài đã nộp (nút "Làm lại bài này", rồi tải lại
   const redo = page.getByRole('dialog', { name: 'Làm lại bài này?' });
   await expect(redo).toBeVisible();
   await redo.getByRole('button', { name: 'Hủy' }).click();
-  await picker.getByRole('button', { name: /Đóng/ }).first().click();
+  await expect(redo).toHaveCount(0);
+  await expect(picker).toBeVisible();
+  await expectStored(1);
+  // Lần này đồng ý ngay trong danh sách: danh sách đóng lại, bảng số liệu trống, làm và nộp thành bài thứ hai
+  await picker.getByText(TITRATION, { exact: true }).last().click();
+  await redo.getByRole('button', { name: 'Làm lượt mới' }).click();
+  await expect(redo).toHaveCount(0);
+  await expect(picker).toHaveCount(0);
+  await expect(hud(page).getByRole('button', { name: 'Làm lại bài này' })).toHaveCount(0);
+  await attempt();
+  await expectStored(2);
 
   await hud(page).getByRole('button', { name: 'Làm lại bài này' }).click();
   await page.getByRole('dialog', { name: 'Làm lại bài này?' }).getByRole('button', { name: 'Làm lượt mới' }).click();
   await attempt();
-  await expectStored(2);
+  await expectStored(3);
 
   await page.reload();
   await enterLesson(page, SUBJECT, TITRATION);
   await attempt();
-  await expectStored(3);
+  await expectStored(4);
 });
 
 test('bật rồi tắt KHKT khi bảng số liệu đang mở: form nhập tay hiện / ẩn, giao diện không sập', async ({ page }) => {

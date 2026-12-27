@@ -18,6 +18,7 @@ import { LangToggle } from '../i18n/LangToggle';
 import { profileBadge } from '../utils/userProfile';
 import { StudentForm, TeacherForm } from './LoginForms';
 import { RecentAccounts } from './RecentAccounts';
+import { nameMark, nameText } from '../i18n/userText';
 const st = useLabStore.getState;
 
 /** Bài mở khi bấm "Xem thử": mô hình tế bào vi khuẩn 3D — đẹp ngay khi mở, không có hóa chất nên không phải đeo bảo hộ */
@@ -245,7 +246,7 @@ export function Lobby() {
             {profile && (
               <div className="mb-4 rounded-xl border border-slate-700 p-3">
                 <p className="text-xs text-slate-400">Đang đăng nhập</p>
-                <p className="truncate font-semibold">{profileBadge(profile)}</p>
+                <p className="truncate font-semibold" {...(profile.role === 'teacher' ? {} : nameMark(profile.name))}>{profileBadge(profile, nameText)}</p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <button
                     className={`${profile.role === 'teacher' ? 'btn-blue' : 'btn-emerald'} min-h-[44px]`}

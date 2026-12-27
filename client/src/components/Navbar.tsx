@@ -14,6 +14,7 @@ import { useMenu } from './useMenu';
 import { UserBadge } from './UserBadge';
 import { SaveStatusChip } from './SaveStatusChip';
 import type { SubjectId } from '../types/lab';
+import { lessonMark, nameMark, nameText } from '../i18n/userText';
 
 const QUALITY_LABEL = ['Thấp', 'Trung bình', 'Cao'];
 
@@ -83,7 +84,7 @@ export function Navbar() {
         </>
       ) : (
         <>
-          <span className="min-w-0 flex-1 truncate text-xs font-semibold md:hidden">{lessonPicked ? plugin.shortTitle : SUBJECT_LABELS[subject]}</span>
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold md:hidden" {...(lessonPicked ? lessonMark(plugin, plugin.shortTitle) : {})}>{lessonPicked ? plugin.shortTitle : SUBJECT_LABELS[subject]}</span>
           {/* Điện thoại đang mở bài: chỉ giữ nút môn hiện tại để tên bài đủ chỗ (danh sách bài có tab đổi môn) */}
           <nav className="flex shrink-0 items-center justify-center gap-1 md:min-w-0 md:flex-1" aria-label="Chọn môn học" data-tour="subjects">
             {(Object.keys(SUBJECT_LABELS) as SubjectId[]).map((s) => {
@@ -129,9 +130,9 @@ export function Navbar() {
                       {isTeacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold">{profileBadge(profile)}</p>
+                      <p className="truncate text-sm font-bold" {...(isTeacher ? {} : nameMark(profile.name))}>{profileBadge(profile, nameText)}</p>
                       <p className="truncate text-xs text-slate-400">
-                        {isTeacher ? 'Giáo viên' : `Lớp ${profile.classCode} • Mã HS ${profile.studentCode}`}
+                        {isTeacher ? 'Giáo viên' : `Lớp ${nameText(profile.classCode)} • Mã HS ${nameText(profile.studentCode)}`}
                       </p>
                     </div>
                   </div>

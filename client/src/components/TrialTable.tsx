@@ -13,6 +13,8 @@ import type { LabPluginDef, TrialRecord } from '../types/lab';
 import { buildColumns, cellText, columnTitle, derivedValues, exampleTrial, matchShowIf, screenColumns, trialIssue } from '../utils/trialTable';
 import { parseViNumber } from '../services/appServices';
 import { useLabStore } from '../store/useLabStore';
+import { LessonText } from '../i18n/LessonText';
+import { lessonMark, lessonText } from '../i18n/userText';
 
 interface Props {
   plugin: LabPluginDef;
@@ -38,13 +40,13 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
   const tone = { param: '', measure: print ? '' : 'text-amber-200', derived: print ? 'bg-slate-100' : 'text-lab-400' } as const;
   return (
     <div>
-      {title && <h3 className={`mb-1 text-sm font-semibold ${print ? '' : 'text-slate-200'}`}>{title}</h3>}
+      {title && <h3 className={`mb-1 text-sm font-semibold ${print ? '' : 'text-slate-200'}`} {...lessonMark(plugin, title)}>{title}</h3>}
       {constant.length > 0 && (
         <p className="mb-1 flex flex-wrap gap-x-3 text-xs text-slate-400" data-testid="constant-params">
           <span>Thông số giữ nguyên:</span>
           {constant.map((c) => (
             <span key={c.key}>
-              <span>{columnTitle(c)}</span> = <b className="font-mono text-slate-200">{cellText(c, rows[0], {})}</b>
+              <span {...lessonMark(plugin, columnTitle(c))}>{columnTitle(c)}</span> = <b className="font-mono text-slate-200">{lessonText(plugin, cellText(c, rows[0], {}))}</b>
             </span>
           ))}
         </p>
@@ -56,7 +58,7 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
               <th className={cell}>Lần</th>
               {cols.map((c) => (
                 <th key={`${c.kind}-${c.key}`} className={`${cell} ${tone[c.kind]}`} title={c.kind === 'derived' ? 'Cột tự tính' : undefined}>
-                  {columnTitle(c)}
+                  <LessonText plugin={plugin} text={columnTitle(c)} />
                 </th>
               ))}
               {showStatus && <th className={cell}>Tình trạng</th>}
@@ -74,12 +76,12 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
                 {!isSample && t.manual && <PencilLine size={12} className="ml-1 inline align-[-1px]" aria-label="nhập tay" />}</td>
                   {cols.map((c) => (
                     <td key={`${c.kind}-${c.key}`} className={`${cell} whitespace-nowrap ${print || isSample ? '' : 'font-mono'} ${c.kind === 'derived' && !isSample ? tone.derived : ''}`}>
-                      {cellText(c, t, d)}
+                      {lessonText(plugin, cellText(c, t, d))}
                     </td>
                   ))}
                   {showStatus && (
                   <td className={`${cell} whitespace-nowrap no-underline`} style={{ textDecoration: 'none' }}>
-                    {isSample ? '' : issue ? <span className={print ? '' : 'rounded bg-amber-900/50 px-1 text-[11px] text-amber-200'} title="Không tính vào trung bình và kết quả">Loại: {issue}</span> : <span className={print ? '' : 'text-ok'}>Hợp lệ</span>}
+                    {isSample ? '' : issue ? <span className={print ? '' : 'rounded bg-amber-900/50 px-1 text-[11px] text-amber-200'} title="Không tính vào trung bình và kết quả">Loại: {lessonText(plugin, issue)}</span> : <span className={print ? '' : 'text-ok'}>Hợp lệ</span>}
                   </td>
                   )}
                   {onDelete && (
@@ -154,9 +156,9 @@ export function ManualRowForm() {
       <p className="text-xs text-slate-400">Nhập số em đọc được với thông số đang chọn. Hàng nhập tay được đánh dấu biểu tượng bút chì.</p>
       {fields.map((m) => (
         <label key={m.key} className="block text-sm">
-          {m.label}
+          <LessonText plugin={plugin} text={m.label} />
           {m.unit ? ` (${m.unit})` : ''}
-          {m.valueLabels && <span className="text-xs text-slate-400"> — mã: {Object.entries(m.valueLabels).map(([k, v]) => `${k} = ${v}`).join('; ')}</span>}
+          {m.valueLabels && <span className="text-xs text-slate-400"> — mã: {lessonText(plugin, Object.entries(m.valueLabels).map(([k, v]) => `${k} = ${v}`).join('; '))}</span>}
           <input className="input mt-0.5 font-mono" inputMode="decimal" value={text[m.key] ?? ''} onChange={(e) => setText({ ...text, [m.key]: e.target.value })} />
         </label>
       ))}

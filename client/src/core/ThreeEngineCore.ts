@@ -671,7 +671,7 @@ export class ThreeEngineCore {
     return best;
   }
 
-  /** Gắn vật vào điểm gắn bằng lệnh (nút "Thực hiện bước" — hỗ trợ trợ năng / bàn phím) */
+  /** Gắn vật vào điểm gắn bằng lệnh (nút "Làm bước này" — hỗ trợ trợ năng / bàn phím) */
   autoSnap(snapId: string): boolean {
     const s = this.main?.handle.snapPoints.find((x) => x.id === snapId);
     if (!s || s.filled || !this.main) return false;

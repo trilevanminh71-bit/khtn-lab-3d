@@ -8,6 +8,7 @@ import { Focus, Glasses, Lock, LockOpen, MoreHorizontal, Pause, Play, Repeat, Ro
 import { useLabStore, type CameraViewKind } from '../store/useLabStore';
 import { XR_UNSUPPORTED_NOTE, requestEnterVR, useXrStore } from '../core/xr/xrSupport';
 import type { QualitySetting } from '../core/deviceTier';
+import { lessonText } from '../i18n/userText';
 
 // Chuyển nhanh chế độ đồ họa (cùng giá trị với Cài đặt → Đồ họa)
 const GRAPHICS_OPTIONS: Array<[QualitySetting, string]> = [
@@ -117,7 +118,7 @@ export function SimControls() {
               ))}
               {steps.map(({ s, i }) => (
                 <option key={s.id} value={`step:${i}`}>
-                  {i === current ? '▶ ' : ''}Thao tác {i + 1}: {s.title}
+                  {i === current ? '▶ ' : ''}Thao tác {i + 1}: {lessonText(plugin, s.title)}
                 </option>
               ))}
             </select>

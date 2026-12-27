@@ -20,7 +20,7 @@
 | Thao tác dụng cụ | Nhấp vào dụng cụ **phát sáng xanh** | Chạm |
 | Lắp ráp | Kéo dụng cụ vào **vòng tròn xanh** | Kéo 1 ngón |
 
-Dưới cảnh 3D có **Tạm dừng / Tiếp tục, Xem lại, Đặt lại**; nút **⋯** mở thêm **Từng bước** và ô **Góc nhìn** (toàn cảnh, chính diện, từ trên, bên cạnh, cận cảnh từng bước). Bài 6, Bài 11: kéo cổng quang điện để trượt. Lạc góc nhìn? Bấm **Về góc nhìn ban đầu**. Mọi bước đều có nút **Thực hiện bước** thay thế cho thao tác 3D.
+Dưới cảnh 3D có **Tạm dừng / Tiếp tục, Xem lại, Đặt lại**; nút **⋯** mở thêm **Từng bước** và ô **Góc nhìn** (toàn cảnh, chính diện, từ trên, bên cạnh, cận cảnh từng bước). Bài 6, Bài 11: kéo cổng quang điện để trượt. Lạc góc nhìn? Bấm **Về góc nhìn ban đầu**. Không thao tác được trên cảnh 3D thì dùng nút lớn trong bảng thí nghiệm: nút này đổi theo việc cần làm, lần lượt là **Làm bước này**, **Chỉnh xong – sang bước sau**, **Đo**, **Ghi vào bảng**.
 
 ## 4. An toàn
 Thanh Bảo hộ: **Đeo kính, Đeo găng, Đọc nhãn**. Bài Hóa/Sinh bắt buộc đủ — thiếu sẽ phát cảnh báo sự cố và trừ điểm An toàn.

@@ -16,6 +16,7 @@ import { HINT_LEVELS, hintButtonLabel, shownHints, type GuidedStatus } from '../
 import { useIsTouchOrMobile, useMediaQuery } from '../utils/mobile';
 import { PROCESS_STEPS, processInputOf, processStatus } from '../utils/processSteps';
 import type { GuidedMode, GuidedTarget } from '../types/lab';
+import { authoredMark, lessonText } from '../i18n/userText';
 
 /** Đứng yên bao lâu ở một bước thì nhắc (ms) */
 const IDLE_MS = 35_000;
@@ -123,6 +124,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
   const runKey = useGuidedStore((s) => s.key);
   const hints = useGuidedStore((s) => s.run.hints);
   const nudge = useGuidedStore((s) => s.nudge);
+  const plugin = useLabStore((s) => s.plugin);
   const split = useLabStore((s) => s.splitScreen);
   const khkt = useLabStore((s) => s.khktMode);
   // Đang có thông báo cảnh báo / hộp khác → chờ, không hiện lời nhắc chồng lên
@@ -201,12 +203,12 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
   return (
     <section className={`no-print z-10 text-slate-100 ${place}`} aria-label="Hướng dẫn từng bước" data-testid="guided-coach" data-step={stepId}>
       <div className="flex items-center gap-1 px-1.5 py-0.5">
-        <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded px-1 text-left" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${label}${step ? `: ${step.title}` : ''}. ${open ? 'Thu gọn' : 'Mở rộng'} hướng dẫn`}>
+        <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded px-1 text-left" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${label}${step ? `: ${lessonText(plugin, step.title)}` : ''}. ${open ? 'Thu gọn' : 'Mở rộng'} hướng dẫn`}>
           <span className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${flash || !step ? 'bg-emerald-900/60 text-ok' : 'bg-lab-700 text-white'}`}>
             {flash || !step ? <Check size={13} aria-hidden="true" /> : <Footprints size={13} aria-hidden="true" />}
             {flash ? 'Xong' : label}
           </span>
-          {(bar || !open) && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{flash ?? step?.title ?? ''}</span>}
+          {(bar || !open) && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{lessonText(plugin, flash ?? step?.title ?? '')}</span>}
           <span className={`${bar || !open ? '' : 'ml-auto'} shrink-0 text-slate-400`}>{open ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}</span>
         </button>
         {step && !open && (
@@ -225,12 +227,12 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
           <div key={flash ? `done-${flash}` : stepId} className="guide-step-in" aria-live="polite">
             {flash ? (
               <p className="flex items-center gap-1.5 text-sm font-semibold text-ok">
-                <Check size={17} aria-hidden="true" /> {flash}
+                <Check size={17} aria-hidden="true" /> {lessonText(plugin, flash)}
               </p>
             ) : step ? (
               <>
-                {!bar && <h2 className="text-sm font-bold leading-snug">{step.title}</h2>}
-                <p className="text-sm text-slate-300">{step.instruction}</p>
+                {!bar && <h2 className="text-sm font-bold leading-snug" {...authoredMark(plugin, step.title)}>{step.title}</h2>}
+                <p className="text-sm text-slate-300" {...authoredMark(plugin, step.instruction)}>{step.instruction}</p>
               </>
             ) : (
               <p className="text-sm text-slate-300">Em đã đi hết các bước của bài này. Chúc mừng em!</p>
@@ -240,7 +242,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
             <ol className="space-y-1 rounded-lg bg-amber-950/40 p-2 text-xs text-amber-100" aria-label="Gợi ý đã mở" data-testid="guided-hints">
               {list.map((h, i) => (
                 <li key={h} className="flex gap-1.5">
-                  <b className="shrink-0">{i + 1}.</b> {h}
+                  <b className="shrink-0">{i + 1}.</b> {lessonText(plugin, h)}
                 </li>
               ))}
             </ol>
@@ -260,7 +262,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
               {view.steps.map((s, i) => (
                 <li key={s.id} className={`flex gap-1.5 ${view.states[i] === 'current' ? 'font-semibold text-slate-100' : 'text-slate-400'}`}>
                   {ICON[view.states[i]]}
-                  <span>{s.title}</span>
+                  <span {...authoredMark(plugin, s.title)}>{s.title}</span>
                 </li>
               ))}
             </ul>

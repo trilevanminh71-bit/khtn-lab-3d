@@ -16,6 +16,7 @@ import { ModalShell } from './ModalShell';
 import { ResumeCard } from './LessonPanels';
 import { ExtensionBadge } from './ExtensionBadge';
 import type { LabPluginDef, SubjectId } from '../types/lab';
+import { lessonMark } from '../i18n/userText';
 
 export const SUBJECT_ICONS = { physics: Atom, chemistry: FlaskConical, biology: Microscope } as const;
 
@@ -167,7 +168,7 @@ export function LessonPicker() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <span className="font-semibold">{p.shortTitle}</span>
+                    <span className="font-semibold" {...lessonMark(p, p.shortTitle)}>{p.shortTitle}</span>
                     <ExtensionBadge plugin={p} />
                   </span>
                   <span className="block text-xs text-slate-400">

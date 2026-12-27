@@ -11,6 +11,7 @@ import { PPE_INFO } from '../data/ppeInfo';
 import { equipmentLinesFor } from '../data/equipmentNotes';
 import { useLabStore } from '../store/useLabStore';
 import { PpeInfoButton } from './PpeInfoButton';
+import { authoredMark } from '../i18n/userText';
 
 const OPEN_KEY = 'atomix_equipnotes_open:';
 
@@ -59,7 +60,7 @@ export function EquipmentNotesPanel() {
                 {plugin.ppeRequired.map((k) => (
                   <li key={k} className="flex items-start gap-2 rounded bg-slate-800/60 p-1.5">
                     <div className="min-w-0 flex-1 break-words">
-                      <b>{PPE_INFO[k].name}:</b> {plugin.ppeNotes?.[k] ?? PPE_INFO[k].short}
+                      <b>{PPE_INFO[k].name}:</b> <span {...authoredMark(plugin, plugin.ppeNotes?.[k])}>{plugin.ppeNotes?.[k] ?? PPE_INFO[k].short}</span>
                     </div>
                     <PpeInfoButton item={k} />
                   </li>
@@ -73,19 +74,19 @@ export function EquipmentNotesPanel() {
               <ul className="space-y-1.5">
                 {lines.map((l) => (
                   <li key={l.name} className="break-words rounded border border-slate-700 p-2">
-                    <p className="font-semibold text-slate-100">{l.name}</p>
+                    <p className="font-semibold text-slate-100" {...authoredMark(plugin, l.name)}>{l.name}</p>
                     <p>
-                      <b>Chức năng:</b> {l.role}
+                      <b>Chức năng:</b> <span {...authoredMark(plugin, l.role)}>{l.role}</span>
                     </p>
                     {l.purpose && (
                       <p>
-                        <b>Tác dụng:</b> {l.purpose}
+                        <b>Tác dụng:</b> <span {...authoredMark(plugin, l.purpose)}>{l.purpose}</span>
                       </p>
                     )}
                     {l.caution && (
                       <p className="text-amber-200">
                         <TriangleAlert size={13} className="mr-1 inline align-[-2px]" aria-hidden="true" />
-                        <b>Lưu ý:</b> {l.caution}
+                        <b>Lưu ý:</b> <span {...authoredMark(plugin, l.caution)}>{l.caution}</span>
                       </p>
                     )}
                     {l.ppe.length > 0 && <p className="text-xs text-slate-400">Nên có: {l.ppe.map((k) => PPE_INFO[k].name.toLowerCase()).join(', ')}.</p>}

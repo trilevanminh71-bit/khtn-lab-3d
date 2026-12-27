@@ -9,6 +9,7 @@ import { PPE_INFO } from '../data/ppeInfo';
 import { useLabStore } from '../store/useLabStore';
 import { ModalShell } from './ModalShell';
 import type { PpeItem } from '../types/lab';
+import { authoredMark } from '../i18n/userText';
 
 export function PpeInfoButton({ item, className = '' }: { item: PpeItem; className?: string }) {
   const [open, setOpen] = useState(false);
@@ -45,7 +46,8 @@ export function PpeInfoButton({ item, className = '' }: { item: PpeItem; classNa
 
 /** Nội dung giải thích một mục bảo hộ (dùng cả trong hộp "Dụng cụ & trang bị – chú thích") */
 export function PpeInfoBody({ item }: { item: PpeItem }) {
-  const note = useLabStore((s) => s.plugin.ppeNotes?.[item]);
+  const plugin = useLabStore((s) => s.plugin);
+  const note = plugin.ppeNotes?.[item];
   const info = PPE_INFO[item];
   return (
     <div className="space-y-3 text-sm text-slate-200">
@@ -72,7 +74,7 @@ export function PpeInfoBody({ item }: { item: PpeItem }) {
       {note && (
         <section className="rounded-lg border-2 border-amber-500/70 bg-amber-50 p-2 text-slate-900">
           <h3 className="font-semibold">Trong bài này:</h3>
-          <p>{note}</p>
+          <p {...authoredMark(plugin, note)}>{note}</p>
         </section>
       )}
       <section className="rounded-lg border border-slate-700 p-2">

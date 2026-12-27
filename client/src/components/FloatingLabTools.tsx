@@ -12,6 +12,7 @@ import { mean } from '../engines/statistics';
 import { fmtVi } from '../services/appServices';
 import { columnLabel } from '../utils/columnLabels';
 import { kvGet, kvSet } from '../offline/db';
+import { lessonText } from '../i18n/userText';
 
 const KEYS = ['7', '8', '9', '/', 'sqrt(', '4', '5', '6', '*', '^', '1', '2', '3', '-', '(', '0', '.', 'ans', '+', ')'];
 
@@ -140,8 +141,8 @@ export function FloatingLabTools() {
               {plugin.measurements.map((m) => {
                 const mu = mean(trials.map((t) => t.values[m.key]));
                 return (
-                  <button key={m.key} className="chip bg-slate-800 text-slate-200" onClick={() => setExpr(expr + String(Number(mu.toPrecision(6))))} title={`Chèn trung bình ${m.label}`}>
-                    x̄ {columnLabel(m)} = {fmtVi(mu, m.decimals + 1)}
+                  <button key={m.key} className="chip bg-slate-800 text-slate-200" onClick={() => setExpr(expr + String(Number(mu.toPrecision(6))))} title={`Chèn trung bình ${lessonText(plugin, m.label)}`}>
+                    x̄ {lessonText(plugin, columnLabel(m))} = {fmtVi(mu, m.decimals + 1)}
                   </button>
                 );
               })}

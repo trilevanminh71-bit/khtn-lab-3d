@@ -33,6 +33,7 @@ import { currentApiUrl, reloadPlugins } from './services/appServices';
 import { RemoteSyncManager } from './offline/RemoteSyncManager';
 import { SOLVER_IDS } from './engines/solverRegistry';
 import { logAction } from './utils/bugSnapshot';
+import { authoredMark } from './i18n/userText';
 
 const UserGuideModal = lazy(() => import('./components/UserGuideModal'));
 const LabReportModal = lazy(() => import('./components/LabReportModal'));
@@ -259,8 +260,8 @@ function LabApp() {
                   <div key={id} className="pointer-events-auto flex items-start gap-2 rounded-lg border-2 border-danger bg-red-950/90 p-1.5 text-xs text-red-100 shadow-lg sm:p-2 sm:text-sm">
                     <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="flex-1">
-                      <b>{title}</b>
-                      <p>{msg}</p>
+                      <b {...authoredMark(plugin, def?.title)}>{title}</b>
+                      <p {...authoredMark(plugin, def?.message)}>{msg}</p>
                     </div>
                     <button className="btn min-h-[36px] shrink-0 px-2 py-1 text-xs" onClick={() => useLabStore.getState().dismissIncident(id)}>
                       Đã hiểu

@@ -8,6 +8,7 @@ import { useLabStore } from '../store/useLabStore';
 import { ModalShell } from './ModalShell';
 import { PpeInfoButton } from './PpeInfoButton';
 import type { PpeItem } from '../types/lab';
+import { lessonMark, lessonText } from '../i18n/userText';
 
 /** Tên ngắn của từng mục bảo hộ (dùng cả ở thông báo "còn thiếu …") */
 export const PPE_LABEL: Record<PpeItem, string> = { goggles: 'Đeo kính', gloves: 'Đeo găng', labelCheck: 'Đọc nhãn' };
@@ -86,14 +87,14 @@ export function SafetyPpeBar() {
               {plugin.chemicals.map((c) => (
                 <li key={c.name} className="rounded-lg border-2 border-amber-500/60 bg-amber-50 p-3 text-slate-900">
                   <div className="flex items-baseline justify-between gap-2">
-                    <b className="text-base">{c.name}</b>
+                    <b className="text-base" {...lessonMark(plugin, c.name)}>{c.name}</b>
                     <span className="font-sans text-lg font-semibold tracking-wide">{c.formula}</span>
                   </div>
-                  <div className="text-sm">Nồng độ: {c.concentration}</div>
+                  <div className="text-sm">Nồng độ: {lessonText(plugin, c.concentration)}</div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {c.hazards.map((h) => (
                       <span key={h} className="chip bg-red-600 text-white">
-                        <TriangleAlert size={12} aria-hidden="true" /> {h}
+                        <TriangleAlert size={12} aria-hidden="true" /> {lessonText(plugin, h)}
                       </span>
                     ))}
                   </div>

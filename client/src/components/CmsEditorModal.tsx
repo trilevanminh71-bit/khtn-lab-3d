@@ -18,6 +18,8 @@ import { downloadText } from '../utils/bugSnapshot';
 import { ModalShell } from './ModalShell';
 import { groupBySubject, loadTeachers } from '../utils/teachers';
 import type { LabPluginDef, LessonBundle, QuizQuestion } from '../types/lab';
+import { LessonText } from '../i18n/LessonText';
+import { lessonMark, lessonText } from '../i18n/userText';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -87,7 +89,7 @@ export default function CmsEditorModal({ inline }: { inline?: boolean }) {
     await audit('cms-save', v.plugin.id);
     await reloadPlugins();
     setDraft(clone(v.plugin));
-    toast('success', `Đã lưu bài "${v.plugin.shortTitle}".`);
+    toast('success', `Đã lưu bài "${lessonText(v.plugin, v.plugin.shortTitle)}".`);
     setMsg('');
   };
 
@@ -165,7 +167,7 @@ export default function CmsEditorModal({ inline }: { inline?: boolean }) {
               {g.items.map((p) => (
                 <li key={p.id}>
                   <button aria-current={p.id === selId} className={`w-full rounded-lg px-2 py-1.5 text-left text-sm ${p.id === selId ? 'bg-lab-700' : 'hover:bg-slate-800'}`} onClick={() => select(p.id)}>
-                    {p.shortTitle}
+                    <LessonText plugin={p} text={p.shortTitle} />
                     {p.source !== 'builtin' && <span className="ml-1 text-xs text-amber-300">({p.source === 'remote' ? 'từ xa' : 'đã sửa'})</span>}
                   </button>
                 </li>
@@ -216,9 +218,9 @@ export default function CmsEditorModal({ inline }: { inline?: boolean }) {
             <div className="space-y-1">
               {draft.params.map((p, i) => (
                 <div key={p.key} className="grid grid-cols-[1fr_repeat(4,70px)] items-center gap-1 text-xs">
-                  <span>{p.label} ({p.unit})</span>
+                  <span {...lessonMark(draft, p.label)}>{p.label} ({p.unit})</span>
                   {(['min', 'max', 'step', 'default'] as const).map((k) => (
-                    <input key={k} className="input px-1 py-1 text-xs" type="number" value={p[k]} aria-label={`${p.label} ${k}`} onChange={(e) => setField('params', draft.params.map((x, j) => (j === i ? { ...x, [k]: Number(e.target.value) } : x)))} />
+                    <input key={k} className="input px-1 py-1 text-xs" type="number" value={p[k]} aria-label={`${lessonText(draft, p.label)} ${k}`} onChange={(e) => setField('params', draft.params.map((x, j) => (j === i ? { ...x, [k]: Number(e.target.value) } : x)))} />
                   ))}
                 </div>
               ))}

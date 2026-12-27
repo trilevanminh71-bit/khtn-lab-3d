@@ -127,8 +127,9 @@ export function ManualRowForm() {
   const [open, setOpen] = useState(false);
   // Bài chỉ nhận số liệu từ thao tác đo thật (ví dụ chuẩn độ) → không cho nhập tay
   const khkt = useLabStore((s) => s.khktMode);
-  if (plugin.validity?.noManualRows || !khkt) return null;
   const [text, setText] = useState<Record<string, string>>({});
+  // Mọi hook phải đứng trước dòng này: bật / tắt KHKT hay đổi bài lúc form đang hiện không được đổi số hook
+  if (plugin.validity?.noManualRows || !khkt) return null;
   const fields = plugin.measurements.filter((m) => matchShowIf(m.showIf, params));
   const values = Object.fromEntries(fields.map((m) => [m.key, parseViNumber(text[m.key] ?? '')]));
   const ok = fields.length > 0 && fields.every((m) => Number.isFinite(values[m.key]));

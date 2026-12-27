@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { EN_DICTIONARY } from '../../i18n/enDictionary';
 import { translateToEnglish } from '../../i18n/translate';
+import { BUILTIN_PLUGINS } from '../../plugins/pluginRegistry';
 import { EQUIPMENT } from '../../data/equipmentCatalog';
 import { guidedReportLine } from '../../utils/guidedSteps';
 import { checkSubmission } from '../../utils/submitCheck';
@@ -45,6 +46,10 @@ describe('bản dịch tiếng Anh', () => {
     'Đã thu: 10T1-01 — Bài tự tạo chưa có trên máy này (mã từ bản cũ — kiểm tra lại tên bài) — 80 điểm'
   ])('câu ghép lúc chạy: %s', (text) => {
     expect(translateToEnglish(text)).not.toMatch(VI);
+  });
+
+  it.each(BUILTIN_PLUGINS.map((p) => [p.id, p] as const))('nhận xét "số liệu chưa đủ" của bài %s', (_id, p) => {
+    expect(translateToEnglish(`Số liệu chưa đủ để suy ra ${p.result.label} — ${p.result.hint} → trừ 30 điểm.`)).not.toMatch(VI);
   });
 
   it('không đoán bừa: tên riêng và câu lạ giữ nguyên', () => {

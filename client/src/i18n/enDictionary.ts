@@ -4737,7 +4737,7 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Số liên kết σ": "Number of σ bonds",
   "Số liệu": "Data",
   "Số liệu ({0}/{1} lần hợp lệ): {2}.": "Data ({0}/{1} valid measurements): {2}.",
-  "Số liệu chưa đủ để suy ra {0} ({1}) → trừ {2} điểm.": "Not enough data to derive {0} ({1}) → {2} points deducted.",
+  "Số liệu chưa đủ để suy ra {0} — {1} → trừ {2} điểm.": "Not enough data to derive {0} — {1} → {2} points deducted.",
   "Số liệu của em có ổn không?": "Is my data OK?",
   "Số liệu đo chưa đủ để tính kết quả — kiểm tra lại các lần đo.": "Not enough data to compute the result — check your trials.",
   "Số liệu KHKT: 10T1 (thực nghiệm) và 10T2 (đối chứng)": "Science Fair data: 10T1 (experimental) and 10T2 (control)",

@@ -53,7 +53,7 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   if (!Number.isFinite(studentValue)) {
     calcExp = `Chưa nhập kết quả ${plugin.result.label} → trừ ${calcMax} điểm.`;
   } else if (!Number.isFinite(dataEstimate)) {
-    calcExp = `Số liệu chưa đủ để suy ra ${plugin.result.label} (${plugin.result.hint}) → trừ ${calcMax} điểm.`;
+    calcExp = `Số liệu chưa đủ để suy ra ${plugin.result.label} — ${plugin.result.hint} → trừ ${calcMax} điểm.`;
   } else {
     calc = calcErr <= 1 ? calcMax : Math.max(0, Math.round(calcMax * (1 - (calcErr - 1) / 19)));
     calcExp =

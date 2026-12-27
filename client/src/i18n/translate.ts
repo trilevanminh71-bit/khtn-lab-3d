@@ -60,15 +60,25 @@ patterns.sort((a, b) => b.literal - a.literal);
 const SHORT_LITERAL = 10;
 const cache = new Map<string, string>();
 
+/** Tra trùng khít; phần điền vào / mục trong danh sách có thể đã bị hạ chữ cái đầu ("Chưa nhập gia tốc…") nên thử lại với chữ hoa */
+const lookup = (text: string, inner: boolean): string | undefined =>
+  exact.get(text) ?? (inner ? exact.get(text.charAt(0).toLocaleUpperCase('vi-VN') + text.slice(1)) : undefined);
+
 function translateCore(text: string, depth: number): string | null {
-  const hit = exact.get(text);
+  const hit = lookup(text, depth > 0);
   if (hit !== undefined) return hit;
   if (depth > 2) return null;
   // "Thời gian t (s)", "Bước 5/5 (chưa tới)": dịch riêng phần tên và phần trong ngoặc
+  // Phần trong ngoặc chưa dịch được thì để các mẫu cụ thể hơn thử trước, cuối cùng mới dùng bản dịch nửa vời
+  let half: string | null = null;
   const paren = /^(.+?) \(([^()]+)\)$/.exec(text);
   if (paren) {
     const head = exact.get(paren[1]);
-    if (head !== undefined) return `${head} (${exact.get(paren[2]) ?? paren[2]})`;
+    const note = exact.get(paren[2]);
+    if (head !== undefined) {
+      if (note !== undefined || !VI_LETTER.test(paren[2])) return `${head} (${note ?? paren[2]})`;
+      half = `${head} (${paren[2]})`;
+    } else if (note !== undefined && !VI_LETTER.test(paren[1])) return `${paren[1]} (${note})`; // "K: +1 (lí do)"
   }
   for (const p of patterns) {
     if (!text.includes(p.anchor)) continue;
@@ -85,7 +95,12 @@ function translateCore(text: string, depth: number): string | null {
     if (!ok) continue;
     return p.en.replace(/\{(\d+)\}/g, (_s, n: string) => values[Number(n)] ?? '');
   }
-  return null;
+  // Danh sách "kính bảo hộ, găng tay": chỉ dịch khi MỌI mục đều có trong từ điển
+  if (text.includes(', ')) {
+    const items = text.split(', ').map((x) => lookup(x, true));
+    if (items.every((x) => x !== undefined)) return items.join(', ');
+  }
+  return half;
 }
 
 /** Dịch một chuỗi sang tiếng Anh, giữ nguyên khoảng trắng đầu/cuối. Không có bản dịch → trả nguyên văn. */

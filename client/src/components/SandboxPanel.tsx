@@ -70,7 +70,7 @@ export function takeOut(e: EquipmentDef, at?: { x: number; z: number }): void {
 /** Chọn món thứ `slot` trên bàn (mở bảng điều khiển) và cuộn tới danh sách bàn */
 function focusSlot(slot: number): void {
   st().selectSandbox(slot);
-  document.querySelector('[data-bench-list]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelector('[data-sandbox-bench]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /** Số món đang trên bàn thuộc một ngăn tủ */
@@ -168,7 +168,7 @@ export function SandboxPanel({ onCloseSheet }: { onCloseSheet?: () => void }) {
         <SandboxAlerts />
 
         {/* Bàn thí nghiệm */}
-        <section aria-label="Dụng cụ trên bàn" data-bench-list="">
+        <section aria-label="Dụng cụ trên bàn" data-sandbox-bench>
           <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-300">
             <span>
               Trên bàn: {items.length}/{SANDBOX_SLOTS}

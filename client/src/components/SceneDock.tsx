@@ -9,6 +9,7 @@ import { Lock, SlidersHorizontal, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { fmtVi } from '../services/appServices';
 import { matchShowIf } from '../utils/trialTable';
+import { LessonText } from '../i18n/LessonText';
 
 export function SceneDock() {
   const plugin = useLabStore((s) => s.plugin);
@@ -55,7 +56,7 @@ export function SceneDock() {
           <label key={p.key} className="block rounded text-xs" title={p.description} data-guide={`param-${p.key}`}>
             <span className="flex justify-between gap-2">
               <span className="truncate">
-                {p.label}
+                <LessonText plugin={plugin} text={p.label} />
                 {lock && <Lock size={11} className="ml-1 inline text-slate-400" aria-label="đang khóa ở bước này" />}
               </span>
               <b className="shrink-0 font-mono text-amber-200">

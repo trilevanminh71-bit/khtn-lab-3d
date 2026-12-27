@@ -6,7 +6,7 @@
  *  VẬT LÍ
  *  - Xe lăn kéo bằng quả nặng qua ròng rọc (bỏ qua ma sát): a = m·g / (M + m); quãng đường s = ½·a·t².
  *  - Lò xo (định luật Hooke): F = k·Δl, k = 25 N/m; treo quá 6 quả 50 g thì vượt giới hạn đàn hồi (biến dạng dư).
- *  - Đòn bẩy / momen lực: M = F·d; cân bằng khi tổng momen hai bên bằng nhau (quả nặng 0,5 N, lỗ cách nhau 5 cm).
+ *  - Đòn bẩy / moment lực: M = F·d; cân bằng khi tổng moment hai bên bằng nhau (quả nặng 0,5 N, lỗ cách nhau 5 cm).
  *  - Máy phát âm tần + dao động kí: T = 1/f, bước sóng trong không khí λ = v/f với v = 340 m/s.
  *  - Nam châm & la bàn: kim la bàn nằm dọc đường sức từ tổng hợp (từ trường nam châm ∝ 1/r² + từ trường Trái Đất).
  *  - Khối lượng riêng: D = m/V, V đo bằng thể tích nước dâng trong ống đong; vật có D < 1 g/cm³ nổi.
@@ -113,7 +113,7 @@ export function cartAccel(M: number, mg: number): number {
 export function springStretch(n: number): number {
   return (n * HOOK_MASS * G) / SPRING_K;
 }
-/** Momen hai bên đòn bẩy (N·m): n quả × 0,5 N × d lỗ × 0,05 m */
+/** Moment hai bên đòn bẩy (N·m): n quả × 0,5 N × d lỗ × 0,05 m */
 export function leverMoments(s: SbState): { left: number; right: number } {
   return { left: s.nL * 0.5 * s.dL * 0.05, right: s.nR * 0.5 * s.dR * 0.05 };
 }
@@ -790,8 +790,8 @@ export function plusReadouts(w: SandboxWorld, items: string[], slot: number): Sb
       const { left, right } = leverMoments(s);
       const state = Math.abs(left - right) < 1e-9 ? 'CÂN BẰNG (M trái = M phải)' : left > right ? 'nghiêng về bên trái' : 'nghiêng về bên phải';
       return [
-        { label: 'Momen trái', value: `${fmt(left, 3)} N·m` },
-        { label: 'Momen phải', value: `${fmt(right, 3)} N·m` },
+        { label: 'Moment trái', value: `${fmt(left, 3)} N·m` },
+        { label: 'Moment phải', value: `${fmt(right, 3)} N·m` },
         { label: 'Đòn bẩy', value: state }
       ];
     }

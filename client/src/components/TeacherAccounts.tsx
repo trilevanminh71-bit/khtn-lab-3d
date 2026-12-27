@@ -8,6 +8,7 @@ import { useLabStore } from '../store/useLabStore';
 import { audit } from '../offline/db';
 import { isValidPinFormat, sha256Hex } from '../utils/cryptoPin';
 import { parseClasses, saveTeachers, SUBJECT_IDS, SUBJECT_LABEL, validateTeacher, type TeacherAccount, type TeacherInput } from '../utils/teachers';
+import { NO_I18N } from '../i18n/userText';
 
 const EMPTY: TeacherInput = { name: '', pin: '', subjects: [], classes: '' };
 
@@ -46,7 +47,7 @@ export function TeacherAccounts({ teachers, onChange }: { teachers: TeacherAccou
     };
     if (!commit(old ? teachers.map((t) => (t.id === old.id ? next : t)) : [...teachers, next])) return;
     void audit(old ? 'teacher-edit' : 'teacher-add', next.name);
-    useLabStore.getState().toast('success', old ? `Đã cập nhật ${next.name}.` : `Đã thêm ${next.name}.`);
+    useLabStore.getState().toast('success', old ? `Đã cập nhật tài khoản ${next.name}.` : `Đã thêm tài khoản ${next.name}.`);
     reset();
   };
 
@@ -77,7 +78,7 @@ export function TeacherAccounts({ teachers, onChange }: { teachers: TeacherAccou
         {teachers.map((t) => (
           <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 p-2 text-sm">
             <span className="min-w-0 flex-1">
-              <b>{t.name}</b>
+              <b {...NO_I18N}>{t.name}</b>
               <span className="block text-xs text-slate-400">
                 {t.subjects.map((s) => SUBJECT_LABEL[s]).join(', ')} · {t.classes.length ? `lớp ${t.classes.join(', ')}` : 'mọi lớp'}
               </span>

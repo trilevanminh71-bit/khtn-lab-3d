@@ -3,7 +3,6 @@
  * Chip "Đã lưu lúc …" (SaveStatusChip) cạnh huy hiệu tài khoản cho học sinh thấy bài làm dở luôn được lưu.
  * Chỉ dành cho học sinh / khách (giáo viên có màn hình riêng TeacherHome). Menu phụ chứa: So sánh 3D, Chế độ KHKT (PIN), Cài đặt, trạng thái mạng / máy chủ / đồ họa.
  */
-import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Boxes, ClipboardList, Columns2, DoorOpen, FlaskConical, GraduationCap, HelpCircle, LogIn, LogOut, Menu, Moon, Settings, Sun, Trophy, UserRound, WifiOff } from 'lucide-react';
 import { useIsLight } from '../utils/theme';
 import { LangToggle } from '../i18n/LangToggle';
@@ -11,9 +10,11 @@ import { APP_CONFIG, SUBJECT_LABELS } from '../config/appConfig';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { profileBadge } from '../utils/userProfile';
 import { SUBJECT_ICONS } from './LessonPicker';
+import { useMenu } from './useMenu';
 import { UserBadge } from './UserBadge';
 import { SaveStatusChip } from './SaveStatusChip';
 import type { SubjectId } from '../types/lab';
+import { lessonMark, nameMark } from '../i18n/userText';
 
 const QUALITY_LABEL = ['Thấp', 'Trung bình', 'Cao'];
 
@@ -28,9 +29,8 @@ export function Navbar() {
   const quality = useLabStore((s) => s.qualityLevel);
   const split = useLabStore((s) => s.splitScreen);
   const khkt = useLabStore((s) => s.khktMode);
-  const [open, setOpen] = useState(false);
   const light = useIsLight();
-  const menuRef = useRef<HTMLDivElement>(null);
+  const { open, toggle, pick, rootRef, triggerRef, menuRef } = useMenu();
   const st = useLabStore.getState;
   const isTeacher = profile?.role === 'teacher';
   const toLobby = (): void => st().openLobby(isTeacher ? 'teacher' : 'student');
@@ -44,23 +44,6 @@ export function Navbar() {
       });
     } else st().logout();
   };
-
-  // Bấm ra ngoài hoặc Esc → đóng menu
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent): void => {
-      if (!menuRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   // narrow: mục chỉ hiện trong Menu khi màn hình < 1280 px (nút riêng trên thanh đã ẩn để header gọn trên laptop 13–14")
   const items: Array<{ label: string; Icon: typeof Settings; on?: boolean; narrow?: boolean; run: () => void }> = [
@@ -101,7 +84,7 @@ export function Navbar() {
         </>
       ) : (
         <>
-          <span className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-tight md:hidden">{lessonPicked ? plugin.shortTitle : SUBJECT_LABELS[subject]}</span>
+          <span className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold leading-tight md:hidden" {...(lessonPicked ? lessonMark(plugin, plugin.shortTitle) : {})}>{lessonPicked ? plugin.shortTitle : SUBJECT_LABELS[subject]}</span>
           {/* Điện thoại đang mở bài: chỉ giữ nút môn hiện tại để tên bài đủ chỗ (danh sách bài có tab đổi môn) */}
           <nav className="flex shrink-0 items-center justify-center gap-1 md:min-w-0 md:flex-1" aria-label="Chọn môn học" data-tour="subjects">
             {(Object.keys(SUBJECT_LABELS) as SubjectId[]).map((s) => {
@@ -133,21 +116,21 @@ export function Navbar() {
       <button className="btn hidden min-h-[44px] px-2.5 xl:inline-flex" onClick={() => st().openModal('guide')} aria-label="Trợ giúp" title="Trợ giúp và hướng dẫn">
         <HelpCircle size={18} /> <span>Trợ giúp</span>
       </button>
-      <div className="relative shrink-0" ref={menuRef}>
-        <button className="btn min-h-[44px] min-w-[44px] px-2 sm:px-2.5" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Menu" title="Menu: Cài đặt, so sánh 2 bài…" data-tour="teacher">
+      <div className="relative shrink-0" ref={rootRef}>
+        <button ref={triggerRef} className="btn min-h-[44px] min-w-[44px] px-2 sm:px-2.5" onClick={toggle} aria-expanded={open} aria-haspopup="menu" aria-label="Menu" title="Menu: Cài đặt, so sánh 2 bài…" data-tour="teacher">
           <Menu size={18} /> <span className="hidden md:inline">Menu</span>
         </button>
         {open && (
-          <div className="card absolute right-0 top-full z-40 mt-1 max-h-[calc(100dvh-4.5rem)] w-64 overflow-y-auto p-1.5" role="menu">
+          <div className="card absolute right-0 top-full z-40 mt-1 max-h-[calc(100dvh-4.5rem)] w-64 overflow-y-auto p-1.5" role="menu" ref={menuRef}>
             <div className="mb-1 border-b border-slate-700 pb-1 md:hidden">
               {profile ? (
                 <>
                   <div className="flex items-center gap-2 px-3 py-1.5">
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${isTeacher ? 'bg-[#3B82F6]' : 'bg-[#10B981]'}`} aria-hidden="true">
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${isTeacher ? 'bg-blue-600' : 'bg-emerald-700'}`} aria-hidden="true">
                       {isTeacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 break-words text-sm font-bold">{profileBadge(profile)}</p>
+                      <p className="line-clamp-2 break-words text-sm font-bold" {...(isTeacher ? {} : nameMark(profile.name))}>{profileBadge(profile)}</p>
                       <p className="truncate text-xs text-slate-400">
                         {isTeacher ? 'Giáo viên' : `Lớp ${profile.classCode} • Mã HS ${profile.studentCode}`}
                       </p>
@@ -156,10 +139,7 @@ export function Navbar() {
                   <button
                     role="menuitem"
                     className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800"
-                    onClick={() => {
-                      setOpen(false);
-                      toLobby();
-                    }}
+                    onClick={() => pick(toLobby)}
                   >
                     <DoorOpen size={17} /> Ra sảnh / Đổi tài khoản
                   </button>
@@ -167,10 +147,7 @@ export function Navbar() {
                     <button
                       role="menuitem"
                       className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800"
-                      onClick={() => {
-                        setOpen(false);
-                        st().requestPin('teacher');
-                      }}
+                      onClick={() => pick(() => st().requestPin('teacher'))}
                     >
                       <BookOpen size={17} /> Mở Cổng giáo viên
                     </button>
@@ -178,10 +155,7 @@ export function Navbar() {
                   <button
                     role="menuitem"
                     className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-red-400 hover:bg-slate-800"
-                    onClick={() => {
-                      setOpen(false);
-                      logout();
-                    }}
+                    onClick={() => pick(logout)}
                   >
                     <LogOut size={17} /> Đăng xuất
                   </button>
@@ -190,10 +164,7 @@ export function Navbar() {
                 <button
                   role="menuitem"
                   className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800"
-                  onClick={() => {
-                    setOpen(false);
-                    st().openLobby('student');
-                  }}
+                  onClick={() => pick(() => st().openLobby('student'))}
                 >
                   <LogIn size={17} className="text-emerald-500" /> Đăng nhập – ra sảnh
                 </button>
@@ -204,10 +175,7 @@ export function Navbar() {
                 key={label}
                 role="menuitem"
                 className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800 ${on ? 'text-lab-400' : ''} ${narrow ? 'xl:hidden' : ''}`}
-                onClick={() => {
-                  setOpen(false);
-                  run();
-                }}
+                onClick={() => pick(run)}
               >
                 <Icon size={17} /> {label}
               </button>

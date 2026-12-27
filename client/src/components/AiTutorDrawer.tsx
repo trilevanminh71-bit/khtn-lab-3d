@@ -26,6 +26,7 @@ import { normalizeVi } from '../engines/gradingEngine';
 import { currentApiUrl } from '../services/appServices';
 import { logAction } from '../utils/bugSnapshot';
 import type { TutorMessage } from '../types/lab';
+import { NO_I18N } from '../i18n/userText';
 
 const askGuard = createGuard(1500);
 /** Thời gian tạm nghỉ (ms) khi API báo 429 — quá hạn mức/phút */
@@ -486,7 +487,7 @@ export default function AiTutorDrawer() {
       <div className="flex-1 space-y-2 overflow-y-auto p-3">
         {msgs.map((m, i) => (
           <div key={i} className={`max-w-[88%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${m.role === 'student' ? 'ml-auto bg-lab-700 text-white' : 'bg-slate-800 text-slate-100'}`}>
-            <RichText text={m.text} />
+            {m.role === 'student' ? <span {...NO_I18N}><RichText text={m.text} /></span> : <RichText text={m.text} />}
             {m.role === 'tutor' && (
               <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
                 {BADGE[m.source] && <span className="chip bg-slate-700">{BADGE[m.source]}</span>}

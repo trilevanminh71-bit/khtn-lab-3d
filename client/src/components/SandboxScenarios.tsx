@@ -22,6 +22,7 @@ import {
   type SandboxScenario
 } from '../utils/sandboxScenario';
 import { accountIdOf } from '../utils/accountKey';
+import { NO_I18N } from '../i18n/userText';
 
 const st = useLabStore.getState;
 
@@ -181,7 +182,7 @@ export function SandboxScenarios() {
             {saved.map((sc) => (
               <li key={sc.name} className="flex items-center gap-1 rounded bg-slate-950/60 px-1.5 py-1">
                 <span className="min-w-0 flex-1 truncate" title={sc.name}>
-                  <b className="font-medium text-slate-100">{sc.name}</b> <span className="text-slate-400">· {sc.items.length} dụng cụ</span>
+                  <b className="font-medium text-slate-100" {...NO_I18N}>{sc.name}</b> <span className="text-slate-400">· {sc.items.length} dụng cụ</span>
                 </span>
                 <button className="btn min-h-[30px] px-2 text-[11px]" onClick={() => open(sc)} aria-label={`Mở bàn ${sc.name}`} title="Bày lại bàn này">
                   <FolderOpen size={12} /> Mở
@@ -251,7 +252,7 @@ export function SandboxScenarios() {
       {share && (
         <div className="rounded-lg border border-emerald-600/60 bg-slate-950/80 p-2" role="dialog" aria-label="Gửi bàn thí nghiệm">
           <div className="mb-1 flex items-center gap-1">
-            <b className="flex-1 truncate">Gửi bàn: {share.sc.name}</b>
+            <b className="flex-1 truncate">Gửi bàn: <span {...NO_I18N}>{share.sc.name}</span></b>
             <button className="rounded p-1 hover:bg-slate-800" onClick={() => setShare(null)} aria-label="Đóng">
               <X size={14} />
             </button>

@@ -16,6 +16,7 @@ import { ModalShell } from './ModalShell';
 import { ResumeCard } from './LessonPanels';
 import { ExtensionBadge } from './ExtensionBadge';
 import type { LabPluginDef, SubjectId } from '../types/lab';
+import { lessonMark } from '../i18n/userText';
 
 export const SUBJECT_ICONS = { physics: Atom, chemistry: FlaskConical, biology: Microscope } as const;
 
@@ -81,7 +82,18 @@ export function LessonPicker() {
       st().closeModal();
     };
     const go = (): void => void open();
-    if (currentId && id !== currentId && hasUnsavedWork()) {
+    if (id === currentId && st().submitted) {
+      // Bài đang mở đã nộp: chọn lại nghĩa là muốn làm lượt mới (chỉ đóng danh sách thì như bấm hụt)
+      st().askConfirm({
+        title: 'Làm lại bài này?',
+        message: 'Bài đã nộp vẫn được giữ. Em bắt đầu một lượt mới từ bước 1 và nộp thành một bài riêng.',
+        confirmLabel: 'Làm lượt mới',
+        onConfirm: () => {
+          st().resetLab();
+          st().closeModal();
+        }
+      });
+    } else if (currentId && id !== currentId && hasUnsavedWork()) {
       // Lưu nháp NGAY để câu "đã được lưu nháp" là thật (không phụ thuộc chu kì tự lưu 5 giây); loadPlugin lưu lần nữa lúc chuyển
       void st().flushDraft();
       st().askConfirm({ title: 'Chuyển sang bài khác?', message: 'Bài đang làm đã được lưu nháp, em có thể quay lại làm tiếp.', confirmLabel: 'Chuyển bài', onConfirm: go });
@@ -156,7 +168,7 @@ export function LessonPicker() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <span className="font-semibold">{p.shortTitle}</span>
+                    <span className="font-semibold" {...lessonMark(p, p.shortTitle)}>{p.shortTitle}</span>
                     <ExtensionBadge plugin={p} />
                   </span>
                   <span className="block text-xs text-slate-400">

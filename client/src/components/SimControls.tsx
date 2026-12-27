@@ -1,10 +1,10 @@
 /**
  * components/SimControls.tsx — Điều khiển mô phỏng dưới cảnh 3D.
  * Luôn hiện: Tạm dừng/Tiếp tục, Xem lại, Đặt lại, Về góc nhìn ban đầu. Mục "Thêm": Từng bước và góc nhìn chuẩn (toàn cảnh, chính diện, từ trên, bên cạnh, theo bước).
- * Nút "Kính VR": hiện trên thanh khi trình duyệt có kính WebXR (immersive-vr); máy không hỗ trợ → chỉ hiện (khóa, kèm ghi chú) trong mục "⋯".
+ * Nút "Kính VR": hiện trên thanh (điện thoại: trong mục "⋯") khi trình duyệt có kính WebXR (immersive-vr); máy không hỗ trợ → chỉ hiện (khóa, kèm ghi chú) trong mục "⋯".
  */
 import { useRef, useState } from 'react';
-import { Focus, Glasses, Lock, LockOpen, MoreHorizontal, Pause, Play, Rewind, RotateCcw, StepForward } from 'lucide-react';
+import { Focus, Glasses, Lock, LockOpen, MoreHorizontal, Pause, Play, Repeat, RotateCcw, StepForward } from 'lucide-react';
 import { useLabStore, type CameraViewKind } from '../store/useLabStore';
 import { XR_UNSUPPORTED_NOTE, requestEnterVR, useXrStore } from '../core/xr/xrSupport';
 import type { QualitySetting } from '../core/deviceTier';
@@ -22,8 +22,6 @@ const VIEWS: Array<[CameraViewKind, string]> = [
   ['top', 'Từ trên'],
   ['side', 'Bên cạnh']
 ];
-/** Chữ trên nút: điện thoại hẹp chỉ hiện biểu tượng (tên vẫn ở aria-label) để cả thanh nằm trọn một hàng */
-const LABEL = 'hidden sm:inline';
 const BTN = 'btn min-h-[44px] min-w-[44px] shrink-0 px-2 py-1 text-xs sm:px-2.5 lg:min-h-[40px] lg:min-w-[40px]';
 
 export function SimControls() {
@@ -60,6 +58,8 @@ export function SimControls() {
   const stepIdx = view.kind === 'step' ? plugin.steps.findIndex((s) => s.trigger === view.tag) : -1;
   const viewValue = view.kind === 'step' ? (stepIdx >= 0 ? `step:${stepIdx}` : 'overview') : view.kind;
   const viewText = view.kind === 'step' && stepIdx >= 0 ? `Thao tác ${stepIdx + 1}` : VIEWS.find(([k]) => k === view.kind)?.[1] ?? 'Toàn cảnh';
+  // Điện thoại: thanh không đủ chỗ cho chữ → còn biểu tượng (tên nút vẫn ở aria-label / title)
+  const text = 'hidden sm:inline';
   const run = (): void => {
     const r = st().simRun();
     if (!r.ok) st().toast('info', r.message);
@@ -89,6 +89,12 @@ export function SimControls() {
               ))}
             </select>
           </label>
+          {/* Điện thoại hỗ trợ VR: nút nằm ở đây, thanh dưới không đủ chỗ */}
+          {xrSupport === 'supported' && (
+            <button className={`${BTN} w-full border-lab-400 sm:hidden`} onClick={enterVr}>
+              <Glasses size={14} /> Kính VR
+            </button>
+          )}
           {xrSupport !== 'supported' && (
             <div className="space-y-0.5" data-testid="vr-unsupported">
               <button className={`${BTN} w-full`} disabled aria-describedby="vr-note" title={XR_UNSUPPORTED_NOTE}>
@@ -128,11 +134,11 @@ export function SimControls() {
       <div ref={barRef} className="panel flex max-w-full flex-wrap items-center gap-0.5 p-1 sm:gap-1" role="toolbar" aria-label="Điều khiển mô phỏng">
         {paused ? (
           <button className={`${BTN} border-lab-400`} onClick={run} aria-label="Tiếp tục" title="Cho hoạt cảnh chạy tiếp">
-            <Play size={14} /> <span className={LABEL}>Tiếp tục</span>
+            <Play size={14} /> <span className={text}>Tiếp tục</span>
           </button>
         ) : (
           <button className={BTN} onClick={() => st().simPause()} disabled={!hasRun && !sandboxOn} aria-label="Tạm dừng" title={hasRun ? 'Dừng hình để quan sát kĩ' : 'Đo một lần rồi mới tạm dừng được'}>
-            <Pause size={14} /> <span className={LABEL}>Tạm dừng</span>
+            <Pause size={14} /> <span className={text}>Tạm dừng</span>
           </button>
         )}
         {hasRun && (
@@ -146,11 +152,11 @@ export function SimControls() {
             aria-label="Xem lại"
             title="Xem lại lần đo vừa rồi từ đầu"
           >
-            <Rewind size={14} /> <span className={LABEL}>Xem lại</span>
+            <Repeat size={14} /> <span className={text}>Xem lại</span>
           </button>
         )}
         <button className={BTN} onClick={() => st().simReset()} aria-label="Đặt lại" title="Đưa dụng cụ và đồng hồ về ban đầu, số liệu đã ghi vẫn giữ">
-          <RotateCcw size={14} /> <span className={LABEL}>Đặt lại</span>
+          <RotateCcw size={14} /> <span className={text}>Đặt lại</span>
         </button>
         <button className={BTN} onClick={() => st().resetCamera()} aria-label="Về góc nhìn ban đầu (toàn cảnh)" title="Về góc nhìn ban đầu: đưa camera về toàn cảnh bàn thí nghiệm">
           <Focus size={15} />
@@ -165,7 +171,7 @@ export function SimControls() {
           {locked ? <Lock size={15} /> : <LockOpen size={15} />}
         </button>
         {xrSupport === 'supported' && (
-          <button className={`${BTN} border-lab-400`} onClick={enterVr} title={xrError ?? 'Vào phòng thí nghiệm bằng kính VR (Meta Quest, Pico…): đứng trước bàn, dùng tay cầm để thao tác'}>
+          <button className={`${BTN} hidden border-lab-400 sm:inline-flex`} onClick={enterVr} title={xrError ?? 'Vào phòng thí nghiệm bằng kính VR (Meta Quest, Pico…): đứng trước bàn, dùng tay cầm để thao tác'}>
             <Glasses size={15} /> Kính VR
           </button>
         )}

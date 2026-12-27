@@ -5,6 +5,7 @@
  */
 import { Activity, Zap } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
+import { LessonText } from '../i18n/LessonText';
 
 const QUALITY = ['Máy yếu', 'Trung bình', 'Cao'];
 
@@ -52,7 +53,7 @@ export function KhktDemoOverlay() {
         <div className="flex flex-wrap gap-1">
           {incidents.map((i) => (
             <button key={i.id} className="flex items-center gap-0.5 rounded bg-red-700 px-1.5 py-0.5 text-[10px] text-white hover:bg-red-600" onClick={() => st().simulateIncident(i.id)}>
-              <Zap size={10} /> {i.title}
+              <Zap size={10} /> <LessonText plugin={plugin} text={i.title} />
             </button>
           ))}
         </div>

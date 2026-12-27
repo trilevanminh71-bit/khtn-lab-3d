@@ -29,7 +29,7 @@ import { getSolver } from '../engines/solverRegistry';
 import { generateHiddenParams, hashString, mulberry32, sessionSeed } from '../utils/randomizer';
 import { soundEngine } from '../audio/soundEngine';
 import { setHapticsEnabled, vibrate } from '../utils/haptics';
-import { logAction } from '../utils/bugSnapshot';
+import { clearActionLog, logAction } from '../utils/bugSnapshot';
 import { loadLatestProcess, loadProcess, saveProcess, type KeyValueStore, type ProcessStepId } from '../utils/processSteps';
 import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
 import { accountIdOf } from '../utils/accountKey';
@@ -301,7 +301,10 @@ export interface LabState {
   answerQuiz(phase: 'pre' | 'post', q: number, option: number): void;
   submitQuiz(phase: 'pre' | 'post'): void;
   setMeniscusError(e: number): void;
+  /** Đã nộp: khóa bài và khép lượt làm này (mở lại bài sẽ là lượt mới) */
   markSubmitted(): void;
+  /** Lượt này đã có bài nộp trên máy → đổi sang mã lượt mới, giữ nguyên số liệu và thời gian làm bài */
+  renewAttempt(): void;
   restoreDraft(d: DraftRecord): boolean;
   resumeDraft(d: DraftRecord): void;
   simRun(): ActionResult;
@@ -557,15 +560,16 @@ export const useLabStore = create<LabState>((set, get) => ({
   loginStudent(p) {
     saveProfile(p);
     saveRecent(addRecent(loadRecent(), p));
-    logAction('login-student', `${p.classCode}/${p.studentCode}`);
     const s = get().session;
     set({ profile: p, lobbyOpen: false });
     if (!s || s.studentName !== p.name || s.classCode !== p.classCode || s.studentCode !== p.studentCode) {
       get().setSession({ studentName: p.name, studentCode: p.studentCode, classCode: p.classCode, seed: hashString(`${p.classCode}|${p.studentCode}`) });
     }
+    logAction('login-student', `${p.classCode}/${p.studentCode}`);
   },
   loginTeacher(p) {
     saveProfile(p);
+    clearActionLog();
     logAction('login-teacher');
     // Giáo viên dùng chung máy với học sinh: lưu nháp của học sinh rồi bỏ phiên học sinh (cả bộ nhớ lẫn localStorage)
     void get().flushDraft();
@@ -585,6 +589,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     } catch {
       /* bỏ qua */
     }
+    clearActionLog();
     logAction('logout');
     // Lưu nháp của tài khoản đang đăng xuất trước khi xóa trạng thái
     void get().flushDraft();
@@ -695,6 +700,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     } catch {
       /* bỏ qua */
     }
+    clearActionLog();
     logAction('session', `${s.classCode}/${s.studentCode}`);
     // Nháp của tài khoản cũ được lưu (đúng accountId cũ) trước khi chuyển sang tài khoản mới
     void get().flushDraft();
@@ -964,7 +970,16 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
   },
   setMeniscusError: (e) => set({ meniscusErrorMl: e }),
-  markSubmitted: () => set({ submitted: true }),
+  markSubmitted() {
+    const st = get();
+    set({ submitted: true });
+    // startedAt là mã của lượt làm (nằm trong uid bài nộp): xóa trạng thái đã lưu để lần mở sau không dùng lại mã cũ
+    saveProcess(browserStore(), accountIdOf(st.session), st.plugin.id, { startedAt: st.startedAt, skipped: [], marked: [] });
+  },
+  renewAttempt() {
+    set({ startedAt: get().startedAt + 1 });
+    persistProcess(get());
+  },
   restoreDraft(d) {
     const st = get();
     // Bài đã đổi thông số (khác phiên bản) → nháp cũ không còn dùng được
@@ -1130,7 +1145,10 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
   cancelPin: () => set({ pinTarget: null }),
   isPinSessionValid: () => Date.now() < get().pinUntil,
-  setPerf: (p) => set({ perf: p }),
+  // Engine báo mỗi giây; chỉ khung KHKT / Debug đọc → không mở khung nào thì không ghi, để giao diện không vẽ lại vô ích
+  setPerf(p) {
+    if (get().khktMode || get().debugMode) set({ perf: p });
+  },
   setQualityLevel: (q) => set({ qualityLevel: Math.max(0, Math.min(2, q)) }),
   setOnline: (on) => set({ online: on }),
   setServerOnline: (on) =>
@@ -1171,7 +1189,9 @@ function withSavedProcess<T extends ReturnType<typeof freshLabState>>(fresh: T, 
 }
 
 /** Ghi trạng thái quy trình 5 bước của lượt làm hiện tại vào localStorage (theo tài khoản + bài) */
-function persistProcess(st: { session: StudentSession | null; plugin: LabPluginDef; startedAt: number; processSkipped: ProcessStepId[]; processMarked: ProcessStepId[] }): void {
+function persistProcess(st: { session: StudentSession | null; plugin: LabPluginDef; startedAt: number; submitted: boolean; processSkipped: ProcessStepId[]; processMarked: ProcessStepId[] }): void {
+  // Lượt đã nộp là lượt đã khép: không ghi lại, nếu không lần mở bài sau sẽ nối vào lượt cũ
+  if (st.submitted) return;
   saveProcess(browserStore(), accountIdOf(st.session), st.plugin.id, { startedAt: st.startedAt, skipped: st.processSkipped, marked: st.processMarked });
 }
 

@@ -192,6 +192,9 @@ function weighing(ctx: SolveContext): { P: number; Pp: number } {
   return { P: read(P), Pp: read(Pp) };
 }
 
+/** Chỉ có số chỉ lực kế thì chưa tính được tốc độ giới hạn (dùng ở phần xử lí số liệu và khi kiểm tra trước lúc nộp) */
+const NEED_FALL_NOTE = 'Số chỉ lực kế chỉ cho biết lực nâng. Chọn phép đo "Vật rơi trong ống" và thả vật ít nhất 3 lần để tính v.';
+
 export const fluidDragLiftSolver: LabSolver = {
   id: 'fluid-drag-lift',
   description: 'Vật rơi trong chất lỏng: P = F_A + F_c ⇒ tốc độ giới hạn v = 2s/(t_AB + t_BC). Lực nâng: F = P − P′ ≈ ρgV.',
@@ -230,6 +233,9 @@ export const fluidDragLiftSolver: LabSolver = {
     const last = lastFallParams(trials);
     const list = last ? trials.filter((t) => isFall(t) && sameFall(t.params, last)) : [];
     return list.length ? mean(list.map(fallSpeedOf)) : Number.NaN;
+  },
+  missingData(trials) {
+    return trials.length && !trials.some(isFall) ? NEED_FALL_NOTE : null;
   },
   incidents() {
     return [];
@@ -278,7 +284,7 @@ export const fluidDragLiftSolver: LabSolver = {
     }
     const weighs = trials.filter((t) => !isFall(t));
     if (weighs.length) {
-      if (!falls.length) out.push({ label: 'Tốc độ giới hạn', value: 'Chưa có lần đo rơi', status: 'warn', note: 'Số chỉ lực kế chỉ cho biết lực nâng. Chọn phép đo "Vật rơi trong ống" và thả vật ít nhất 3 lần để tính v.' });
+      if (!falls.length) out.push({ label: 'Tốc độ giới hạn', value: 'Chưa có lần đo rơi', status: 'warn', note: NEED_FALL_NOTE });
       const ds = weighs.map((t) => {
         const FA = archimedesForce(t.params.liquid, t.params.vol);
         return FA > 0 ? (Math.abs(t.values.P - t.values.Pp - FA) / FA) * 100 : Number.NaN;

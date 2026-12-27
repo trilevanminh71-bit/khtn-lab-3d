@@ -7,7 +7,7 @@
  *  - Mc964Console, OxidationTool: công cụ riêng của bài.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Check, History, Lightbulb, Lock, RotateCcw, Sigma, TriangleAlert } from 'lucide-react';
+import { Check, History, Lightbulb, Lock, Minus, Plus, RotateCcw, Sigma, TriangleAlert } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { clearDraft, listDrafts } from '../offline/db';
 import { accountIdOf } from '../utils/accountKey';
@@ -16,6 +16,8 @@ import { getSolver } from '../engines/solverRegistry';
 import { formatOxidation, oxidationStates } from '../engines/chemistry/redox';
 import { changedParams, matchShowIf, optionLabel, safeSummary } from '../utils/trialTable';
 import type { DraftRecord, InsightBlock, ParamDef } from '../types/lab';
+import { LessonText } from '../i18n/LessonText';
+import { lessonMark } from '../i18n/userText';
 
 /* ------------------------------ Nguyên tắc ------------------------------ */
 export function PrincipleBox() {
@@ -76,7 +78,7 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
         <History size={18} /> Làm bài
       </h3>
       <p className="mt-0.5 text-sm text-slate-200">
-        <b>{p.shortTitle}</b> · thao tác {Math.min(draft.completedSteps.length + 1, p.steps.length)}/{p.steps.length} · {draft.trials.length} lần đo
+        <b {...lessonMark(p, p.shortTitle)}>{p.shortTitle}</b> · thao tác {Math.min(draft.completedSteps.length + 1, p.steps.length)}/{p.steps.length} · {draft.trials.length} lần đo
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         <button
@@ -112,14 +114,15 @@ export function ResumeCard({ onResume }: { onResume?: () => void }) {
 /* ------------------------------- Tham số -------------------------------- */
 function OptionParam({ p, value }: { p: ParamDef; value: number }) {
   const options = p.options ?? [];
+  const plugin = useLabStore((s) => s.plugin);
   const set = (v: number): void => useLabStore.getState().setParam(p.key, v);
   if (options.length > 5) {
     return (
       <label className="block rounded text-xs" data-guide={`param-${p.key}`}>
-        {p.label}
+        <LessonText plugin={plugin} text={p.label} />
         <select id={`param-${p.key}`} className="input mt-0.5 py-1.5 text-xs" value={value} onChange={(e) => set(Number(e.target.value))}>
           {options.map((o) => (
-            <option key={o.value} value={o.value}>
+            <option key={o.value} value={o.value} {...lessonMark(plugin, o.label)}>
               {o.label}
             </option>
           ))}
@@ -129,15 +132,32 @@ function OptionParam({ p, value }: { p: ParamDef; value: number }) {
   }
   return (
     <div className="rounded text-xs" data-guide={`param-${p.key}`}>
-      <div className="mb-0.5">{p.label}</div>
+      <div className="mb-0.5" {...lessonMark(plugin, p.label)}>{p.label}</div>
       <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={p.label}>
         {options.map((o) => (
-          <button key={o.value} role="radio" aria-checked={value === o.value} className={`btn min-h-[34px] flex-1 px-2 py-1 text-xs ${value === o.value ? 'border-lab-400 bg-lab-700 text-white' : ''}`} onClick={() => set(o.value)}>
+          <button key={o.value} role="radio" aria-checked={value === o.value} className={`btn min-h-[34px] flex-1 px-2 py-1 text-xs ${value === o.value ? 'border-lab-400 bg-lab-700 text-white' : ''}`} onClick={() => set(o.value)} {...lessonMark(plugin, o.label)}>
             {o.label}
           </button>
         ))}
       </div>
     </div>
+  );
+}
+
+/** Giá trị sau khi bấm − / + một nấc: nằm trong [min, max], đúng vạch chia, không lẫn sai số dấu phẩy động */
+export function stepParam(p: Pick<ParamDef, 'min' | 'max' | 'step'>, value: number, dir: 1 | -1): number {
+  const n = Math.round((value - p.min) / p.step) + dir;
+  return Math.min(p.max, Math.max(p.min, Number((p.min + n * p.step).toFixed(6))));
+}
+
+/** Nút − / + cạnh thanh trượt (màn hình cảm ứng): kéo bằng ngón tay không đặt được đúng từng nấc nhỏ, ví dụ 0,05 mL */
+function StepButton({ p, value, dir, locked }: { p: ParamDef; value: number; dir: 1 | -1; locked: boolean }) {
+  const next = stepParam(p, value, dir);
+  const Icon = dir > 0 ? Plus : Minus;
+  return (
+    <button type="button" className="btn min-h-[44px] min-w-[44px] shrink-0 px-0 lg:hidden" disabled={locked || next === value} onClick={() => useLabStore.getState().setParam(p.key, next)} aria-label={dir > 0 ? `Tăng một nấc: ${p.label}` : `Giảm một nấc: ${p.label}`}>
+      <Icon size={16} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -158,14 +178,18 @@ export function ParamControls() {
             <div key={p.key} className="rounded" data-guide={`param-${p.key}`}>
               <label className="flex justify-between text-xs" htmlFor={`param-${p.key}`} title={p.description}>
                 <span>
-                  {p.label}
+                  <LessonText plugin={plugin} text={p.label} />
                   {locked && <span className="ml-1 text-slate-400"><Lock size={11} className="mr-0.5 inline align-[-1px]" aria-hidden="true" />giữ nguyên</span>}
                 </span>
                 <b className="font-mono text-amber-200">
                   {fmtVi(value, 3)} {p.unit}
                 </b>
               </label>
-              <input id={`param-${p.key}`} type="range" className="w-full disabled:cursor-not-allowed disabled:opacity-40" disabled={locked} min={p.min} max={p.max} step={p.step} value={value} onChange={(e) => useLabStore.getState().setParam(p.key, Number(e.target.value))} aria-valuetext={`${value} ${p.unit}`} />
+              <div className="flex items-center gap-2">
+              <StepButton p={p} value={value} dir={-1} locked={locked} />
+              <input id={`param-${p.key}`} type="range" className="w-full min-w-0 disabled:cursor-not-allowed disabled:opacity-40" disabled={locked} min={p.min} max={p.max} step={p.step} value={value} onChange={(e) => useLabStore.getState().setParam(p.key, Number(e.target.value))} aria-valuetext={`${value} ${p.unit}`} />
+              <StepButton p={p} value={value} dir={1} locked={locked} />
+              </div>
             </div>
           );
         })}
@@ -283,7 +307,12 @@ export function OxidationTool() {
       {result && !result.ok && <p className="mt-1 text-warn">{result.error}</p>}
       {result?.ok && (
         <div className="mt-1">
-          <p className="font-mono text-amber-200">{Object.entries(result.states).map(([el, v]) => `${el}: ${formatOxidation(v)}`).join('   ')}</p>
+          <p className="font-mono text-amber-200">
+            {/* Mỗi nguyên tố một thẻ riêng để bộ dịch EN dịch được nhãn "N (trong NH₄⁺)" */}
+            {Object.entries(result.states).map(([el, v]) => (
+              <span key={el} className="mr-4 inline-block">{`${el}: ${formatOxidation(v)}`}</span>
+            ))}
+          </p>
           <ol className="list-decimal pl-4 text-slate-300">
             {result.steps.map((s) => (
               <li key={s}>{s}</li>

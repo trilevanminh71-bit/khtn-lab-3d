@@ -16,6 +16,7 @@ import { HINT_LEVELS, hintButtonLabel, shownHints, type GuidedStatus } from '../
 import { useIsTouchOrMobile, useMediaQuery } from '../utils/mobile';
 import { PROCESS_STEPS, processInputOf, processStatus } from '../utils/processSteps';
 import type { GuidedMode, GuidedTarget } from '../types/lab';
+import { authoredMark } from '../i18n/userText';
 
 /** Đứng yên bao lâu ở một bước thì nhắc (ms) */
 const IDLE_MS = 35_000;
@@ -123,6 +124,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
   const runKey = useGuidedStore((s) => s.key);
   const hints = useGuidedStore((s) => s.run.hints);
   const nudge = useGuidedStore((s) => s.nudge);
+  const plugin = useLabStore((s) => s.plugin);
   const split = useLabStore((s) => s.splitScreen);
   const khkt = useLabStore((s) => s.khktMode);
   // Đang có thông báo cảnh báo / hộp khác → chờ, không hiện lời nhắc chồng lên
@@ -206,7 +208,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
             {flash || !step ? <Check size={13} aria-hidden="true" /> : <Footprints size={13} aria-hidden="true" />}
             {flash ? 'Xong' : label}
           </span>
-          {(bar || !open) && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{flash ?? step?.title ?? ''}</span>}
+          {(bar || !open) && <span className="min-w-0 flex-1 truncate text-sm font-semibold" {...(flash ? {} : authoredMark(plugin, step?.title))}>{flash ?? step?.title ?? ''}</span>}
           <span className={`${bar || !open ? '' : 'ml-auto'} shrink-0 text-slate-400`}>{open ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}</span>
         </button>
         {step && !open && (
@@ -229,8 +231,8 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
               </p>
             ) : step ? (
               <>
-                {!bar && <h2 className="text-sm font-bold leading-snug">{step.title}</h2>}
-                <p className="text-sm text-slate-300">{step.instruction}</p>
+                {!bar && <h2 className="text-sm font-bold leading-snug" {...authoredMark(plugin, step.title)}>{step.title}</h2>}
+                <p className="text-sm text-slate-300" {...authoredMark(plugin, step.instruction)}>{step.instruction}</p>
               </>
             ) : (
               <p className="text-sm text-slate-300">Em đã đi hết các bước của bài này. Chúc mừng em!</p>
@@ -260,7 +262,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
               {view.steps.map((s, i) => (
                 <li key={s.id} className={`flex gap-1.5 ${view.states[i] === 'current' ? 'font-semibold text-slate-100' : 'text-slate-400'}`}>
                   {ICON[view.states[i]]}
-                  <span>{s.title}</span>
+                  <span {...authoredMark(plugin, s.title)}>{s.title}</span>
                 </li>
               ))}
             </ul>

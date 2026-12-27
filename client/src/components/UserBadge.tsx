@@ -4,33 +4,17 @@
  * Bấm thẻ tên → menu nhanh: Ra sảnh / Đổi tài khoản, (GV) Mở Cổng giáo viên, Đăng xuất.
  * Khách (Trải nghiệm nhanh) → nút "Đăng nhập" đưa về Sảnh.
  */
-import { useEffect, useRef, useState } from 'react';
 import { BookOpen, DoorOpen, GraduationCap, LogIn, LogOut, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { profileBadge } from '../utils/userProfile';
+import { useMenu } from './useMenu';
+import { nameMark } from '../i18n/userText';
 
 const st = useLabStore.getState;
 
 export function UserBadge() {
   const profile = useLabStore((s) => s.profile);
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent): void => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const { open, toggle, pick, rootRef, triggerRef, menuRef } = useMenu();
 
   if (!profile) {
     return (
@@ -65,22 +49,23 @@ export function UserBadge() {
   ];
 
   return (
-    <div className="relative flex items-center gap-1" ref={ref}>
+    <div className="relative flex items-center gap-1" ref={rootRef}>
       <button
+        ref={triggerRef}
         className={`btn min-h-[44px] max-w-[40vw] rounded-full px-2 sm:max-w-[230px] sm:px-2.5 ${teacher ? 'border-[#3B82F6]/80' : 'border-[#10B981]/80'}`}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Tài khoản: ${label}`}
         title={teacher ? label : `${profile.name} • Lớp ${profile.classCode} • Mã ${profile.studentCode}`}
       >
         <span
-          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${teacher ? 'bg-[#3B82F6]' : 'bg-[#10B981]'}`}
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${teacher ? 'bg-blue-600' : 'bg-emerald-700'}`}
           aria-hidden="true"
         >
           {teacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
         </span>
-        <span className="hidden min-w-0 truncate text-xs font-semibold sm:inline">{label}</span>
+        <span className="hidden min-w-0 truncate text-xs font-semibold sm:inline" {...(teacher ? {} : nameMark(profile.name))}>{label}</span>
       </button>
       <button
         className="btn min-h-[44px] px-2.5"
@@ -91,9 +76,9 @@ export function UserBadge() {
         <DoorOpen size={18} /> <span className="hidden text-xs xl:inline">Ra sảnh</span>
       </button>
       {open && (
-        <div className="card absolute right-0 top-full z-40 mt-1 w-64 p-1.5" role="menu">
+        <div className="card absolute right-0 top-full z-40 mt-1 w-64 p-1.5" role="menu" ref={menuRef}>
           <div className="border-b border-slate-700 px-3 py-2">
-            <p className="truncate text-sm font-bold">{teacher ? `GV: ${profile.name}` : profile.name}</p>
+            <p className="truncate text-sm font-bold" {...(teacher ? {} : nameMark(profile.name))}>{teacher ? `GV: ${profile.name}` : profile.name}</p>
             <p className="text-xs text-slate-400">
               {teacher ? 'Giáo viên' : `Lớp ${profile.classCode} • Mã HS ${profile.studentCode}`}
             </p>
@@ -103,10 +88,7 @@ export function UserBadge() {
               key={l}
               role="menuitem"
               className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800 ${danger ? 'text-red-400' : ''}`}
-              onClick={() => {
-                setOpen(false);
-                run();
-              }}
+              onClick={() => pick(run)}
             >
               <Icon size={17} /> {l}
             </button>

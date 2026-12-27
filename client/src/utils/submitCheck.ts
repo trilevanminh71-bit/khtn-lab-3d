@@ -6,6 +6,7 @@
  */
 import type { LabPluginDef, SolveContext, TrialRecord } from '../types/lab';
 import { parseViNumber } from '../services/appServices';
+import { getSolver } from '../engines/solverRegistry';
 import { computeResult, trialNeed, validTrials } from './trialTable';
 
 /** Thời gian làm bài tối thiểu hợp lí (giây) — ngắn hơn thì cảnh báo */
@@ -34,6 +35,15 @@ export function labelInSentence(label: string): string {
   return label.charAt(0).toLocaleLowerCase('vi-VN') + label.slice(1);
 }
 
+/** Bộ giải cho biết còn thiếu loại phép đo nào; bộ giải không tồn tại (gói bài lỗi) → null */
+function missingData(plugin: LabPluginDef, valid: TrialRecord[]): string | null {
+  try {
+    return getSolver(plugin.solverId).missingData?.(valid) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function checkSubmission(input: {
   plugin: LabPluginDef;
   trials: TrialRecord[];
@@ -53,13 +63,16 @@ export function checkSubmission(input: {
   if (valid.length < plugin.minTrials) blockers.push(`Cần ít nhất ${plugin.minTrials} lần đo hợp lệ (đang có ${valid.length}).`);
   const { varyMessage } = trialNeed(plugin, trials);
   if (varyMessage) blockers.push(varyMessage);
+  const missing = missingData(plugin, valid);
+  if (missing) blockers.push(missing);
   const value = parseViNumber(input.studentValue);
   if (!Number.isFinite(value)) blockers.push(`Chưa nhập ${labelInSentence(plugin.result.label)}.`);
   if (input.conclusion.trim().length < MIN_CONCLUSION_CHARS) blockers.push('Chưa viết kết luận (ít nhất một câu).');
   if (valid.length > 0 && Number.isFinite(value)) {
     const est = computeResult(plugin, trials, input.ctx).estimate;
-    if (!Number.isFinite(est)) blockers.push('Số liệu đo chưa đủ để tính kết quả — kiểm tra lại các lần đo.');
-    else if (est !== 0 && (Math.abs(value - est) / Math.abs(est)) * 100 > MAX_DATA_DEVIATION_PERCENT)
+    if (!Number.isFinite(est)) {
+      if (!missing) blockers.push('Số liệu đo chưa đủ để tính kết quả — kiểm tra lại các lần đo.');
+    } else if (est !== 0 && (Math.abs(value - est) / Math.abs(est)) * 100 > MAX_DATA_DEVIATION_PERCENT)
       blockers.push('Kết quả em nhập lệch quá xa so với số liệu em đã đo — kiểm tra lại phép tính và đơn vị.');
   }
   const sec = (Date.now() - input.startedAt) / 1000;

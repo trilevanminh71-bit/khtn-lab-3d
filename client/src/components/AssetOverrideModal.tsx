@@ -12,6 +12,8 @@ import { assetKey } from '../engines/sceneFactory';
 import { ModalShell } from './ModalShell';
 import { groupBySubject } from '../utils/teachers';
 import type { CustomAssetRecord } from '../types/lab';
+import { LessonText } from '../i18n/LessonText';
+import { lessonMark, NO_I18N } from '../i18n/userText';
 
 const LIMIT = { image: 3 * 1024 * 1024, glb: 8 * 1024 * 1024 };
 
@@ -59,26 +61,26 @@ export default function AssetOverrideModal() {
     <ModalShell title="Tài nguyên 3D tùy biến" onClose={() => useLabStore.getState().closeModal()} icon={<ImagePlus size={18} />}>
       <div className="space-y-3 text-sm">
         <div>
-          <label className="label">Áp dụng cho bài</label>
-          <select className="input" value={pluginId} onChange={(e) => setPluginId(e.target.value)}>
+          <label className="label" htmlFor="asset-lesson">Áp dụng cho bài</label>
+          <select id="asset-lesson" className="input" value={pluginId} onChange={(e) => setPluginId(e.target.value)}>
             {groupBySubject(plugins).map((g) => (
               <optgroup key={g.subject} label={g.label}>
-                {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+                {g.items.map((p) => <option key={p.id} value={p.id} {...lessonMark(p, p.shortTitle)}>{p.shortTitle}</option>)}
               </optgroup>
             ))}
           </select>
         </div>
         {selected?.sceneTemplate === 'microscope' && (
-          <label className="btn w-full cursor-pointer">
+          <label className="btn relative w-full cursor-pointer focus-within:ring-2 focus-within:ring-lab-400">
             <Upload size={16} /> Tải ảnh tiêu bản kính hiển vi (≤ 3 MB)
-            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'image')} />
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'image')} />
           </label>
         )}
-        <label className="btn w-full cursor-pointer">
+        <label className="btn relative w-full cursor-pointer focus-within:ring-2 focus-within:ring-lab-400">
           <Upload size={16} /> Tải mô hình .glb (≤ 8 MB)
-          <input type="file" accept=".glb,model/gltf-binary" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'glb')} />
+          <input type="file" accept=".glb,model/gltf-binary" className="sr-only" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'glb')} />
         </label>
-        {msg && <p className="text-warn">{msg}</p>}
+        {msg && <p className="text-warn" role="status">{msg}</p>}
         <h3 className="font-bold">Tài nguyên đã lưu ({assets.length})</h3>
         <ul className="space-y-1">
           {assets.length === 0 && <li className="text-slate-400">Chưa có. Mặc định mọi mô hình được dựng bằng code (0 KB).</li>}
@@ -86,7 +88,7 @@ export default function AssetOverrideModal() {
             <li key={a.key} className="flex items-center gap-2 rounded bg-slate-800 p-2">
               <span className="chip bg-slate-700">{a.kind === 'image' ? 'Ảnh' : 'GLB'}</span>
               <span className="flex-1 truncate">
-                {plugins.find((p) => p.id === a.pluginId)?.shortTitle ?? a.pluginId} — {a.name} ({(a.blob.size / 1024).toFixed(0)} KB)
+                <LessonText plugin={plugins.find((p) => p.id === a.pluginId)} text={plugins.find((p) => p.id === a.pluginId)?.shortTitle ?? a.pluginId} /> — <span {...NO_I18N}>{a.name}</span> ({(a.blob.size / 1024).toFixed(0)} KB)
               </span>
               <button className="btn-danger min-h-0 px-2 py-1" onClick={() => void remove(a.key)} aria-label={`Xóa ${a.name}`}>
                 <Trash2 size={14} />

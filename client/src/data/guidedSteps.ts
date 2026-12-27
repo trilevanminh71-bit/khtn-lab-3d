@@ -91,7 +91,7 @@ const result = (think: string): Draft =>
 const CLOSING: Draft[] = [
   mk('conclusion', 'data', 'Viết kết luận của em', 'Viết một, hai câu nêu điều em rút ra từ số liệu.', 'ui:conclusion', { kind: 'conclusion' }, [
     'Kết luận trả lời câu hỏi của bài bằng chính số liệu em đo.',
-    'Ô "Em rút ra được gì?" nằm dưới ô kết quả trong thẻ Kết quả, dòng chữ mờ là câu hỏi gợi ý.',
+    'Ô "Em rút ra được gì?" nằm dưới ô kết quả trong thẻ Kết quả, dòng chữ mờ là câu hỏi gợi ý; bên dưới có danh sách các ý cần nhắc tới.',
     'Viết theo thứ tự: em thấy gì trong bảng, vì sao như vậy, điều gì có thể gây sai số.'
   ]),
   mk('report', 'report', 'Làm kiểm tra cuối giờ, nộp báo cáo', 'Bấm "Nộp bài", làm bài kiểm tra cuối giờ rồi xác nhận nộp và in phiếu A4.', 'ui:report', { kind: 'phase', phase: 'report' }, [
@@ -154,7 +154,7 @@ export const GUIDED_STEPS: Readonly<Record<string, GuidedStep[]>> = {
       tune('s3', 'R', 'Đặt biến trở ở giá trị lớn', 'Đặt biến trở R ở giá trị lớn trước khi đóng mạch.', 'Dòng điện ban đầu phải nhỏ để pin không bị nóng.', 'Thanh trượt "Biến trở R" ở bảng điều khiển.'),
       tap('s4', 'switch', 'Đóng khóa K, đọc I và U', 'Chạm khóa K để đóng mạch rồi đọc hai đồng hồ.', 'khóa K', 'Lấy một cặp số chỉ I và U cùng lúc.', 'Khóa K là công tắc nằm trên mạch điện.'),
       commit('switch'),
-      repeat('s5', 'switch', 5, 'Đo ít nhất năm giá trị R khác nhau để có đủ cặp I, U.', 'Cần nhiều điểm thì đường thẳng U theo I mới đáng tin.', 'Đổi "Biến trở R" trước mỗi lần đóng khóa K, tránh để R quá nhỏ.', { title: 'Đo với nhiều giá trị biến trở', vary: { keys: ['R'], min: 5 } })
+      repeat('s5', 'switch', 5, 'Đo ít nhất năm giá trị R, trải từ 20 Ω xuống cỡ một, hai ôm, để có đủ cặp I, U.', 'Các điểm phải cách xa nhau trên đồ thị thì độ dốc của đường thẳng U theo I mới đáng tin.', 'Giảm dần "Biến trở R" trước mỗi lần đóng khóa K; điện trở bảo vệ R₀ giữ cho mạch an toàn khi R nhỏ.', { title: 'Đo với nhiều giá trị biến trở', vary: { keys: ['R'], min: 5 } })
     ],
     'Nhìn đồ thị U theo I ở thẻ Bảng số liệu: độ dốc của đường thẳng liên quan tới đại lượng cần tìm.'
   ),
@@ -168,7 +168,7 @@ export const GUIDED_STEPS: Readonly<Record<string, GuidedStep[]>> = {
       commit('board'),
       repeat('s5', 'board', 4, 'Đo ít nhất bốn lần và thử cả hai loại hệ lực.', 'So sánh quy tắc tổng hợp của hai loại hệ lực.', 'Đổi ô "Loại hệ lực" giữa Đồng quy và Song song cùng chiều.', { title: 'Đo cả hai loại hệ lực', vary: { keys: ['mode'], min: 2 } })
     ],
-    'Xem lần đo cuối thuộc loại hệ lực nào, vì hai loại dùng hai cách cộng lực khác nhau.'
+    'Lấy trung bình F đo được của các lần cùng thông số với lần đo cuối; F lí thuyết chỉ dùng để so sánh bằng độ lệch δ.'
   ),
   'vl10-dong-luong-va-cham': lesson(
     false,
@@ -230,7 +230,7 @@ export const GUIDED_STEPS: Readonly<Record<string, GuidedStep[]>> = {
       mk('commit', 'simulate', 'Dừng đúng điểm cuối rồi ghi', 'Nhỏ thêm từng chút tới khi dung dịch hồng nhạt bền rồi ghi vào bảng.', 'param:added', { kind: 'trials', min: 1 }, [
         'Điểm cuối là lúc giọt thuốc tím dư đầu tiên giữ được màu hồng nhạt.',
         'Nhìn màu dung dịch trong bình nón và thanh trượt "Thể tích KMnO₄ đã nhỏ".',
-        'Chưa hồng: bấm "Bỏ lần này", tăng thể tích một chút rồi đo lại; hồng đậm là nhỏ quá, giảm lại. Đạt thì bấm "Ghi vào bảng".'
+        'Chưa hồng: bấm "Bỏ lần này", tăng thể tích một chút rồi đo lại; hồng đậm là đã nhỏ quá, làm lại lần chuẩn độ này từ đầu. Đạt thì bấm "Ghi vào bảng".'
       ]),
       repeat('s5', 'stopcock', 3, 'Lặp lại tới khi có ba lần đạt điểm cuối.', 'Các lần chuẩn độ phải sát nhau thì kết quả mới tin được.', 'Giữ nguyên thể tích acid; chỉ chỉnh "Thể tích KMnO₄ đã nhỏ".', { title: 'Chuẩn độ lặp lại ba lần' })
     ],
@@ -320,10 +320,10 @@ export const GUIDED_STEPS: Readonly<Record<string, GuidedStep[]>> = {
     [
       drag('s1', 'stage-slot', 'Đặt tiêu bản biểu bì hành', 'Kéo tiêu bản lên bàn kính hiển vi.', 'tiêu bản', 'Lớp biểu bì hành tím có màu nên dễ thấy chất nguyên sinh.', 'Tiêu bản là tấm kính mỏng để cạnh kính hiển vi.'),
       tap('s2', 'light', 'Bật đèn, quan sát tế bào', 'Chạm đèn để xem tế bào lúc bình thường.', 'đèn', 'Phải biết tế bào bình thường trông ra sao để so sánh.', 'Đèn nằm ở đế kính, phía dưới bàn kính.'),
-      tune('s3', 'C', 'Chọn nồng độ và thời gian', 'Chọn nồng độ saccharose và thời gian ngâm đủ lâu.', 'Nước cần thời gian để đi qua màng tế bào.', 'Thanh trượt "Nồng độ dung dịch saccharose" và "Thời gian ngâm" ở bảng điều khiển.'),
+      tune('s3', 'C', 'Chọn nồng độ và thời gian', 'Chọn nồng độ sucrose và thời gian ngâm đủ lâu.', 'Nước cần thời gian để đi qua màng tế bào.', 'Thanh trượt "Nồng độ dung dịch sucrose" và "Thời gian ngâm" ở bảng điều khiển.'),
       tap('s4', 'dropper', 'Nhỏ dung dịch, đếm tế bào', 'Chạm ống nhỏ giọt rồi đếm tế bào co nguyên sinh.', 'ống nhỏ giọt', 'Tỉ lệ tế bào co cho biết môi trường ưu trương hay không.', 'Ống nhỏ giọt đặt cạnh kính hiển vi.'),
       commit('dropper'),
-      repeat('s5', 'dropper', 5, 'Đo ít nhất năm nồng độ khác nhau, giữ nguyên thời gian ngâm.', 'Tìm khoảng nồng độ mà tế bào bắt đầu co.', 'Chỉ kéo thanh "Nồng độ dung dịch saccharose", có một lần dùng nước cất.', { title: 'Đo nhiều nồng độ khác nhau', vary: { keys: ['C'], min: 5 } })
+      repeat('s5', 'dropper', 5, 'Đo ít nhất năm nồng độ khác nhau, giữ nguyên thời gian ngâm.', 'Tìm khoảng nồng độ mà tế bào bắt đầu co.', 'Chỉ kéo thanh "Nồng độ dung dịch sucrose", có một lần dùng nước cất.', { title: 'Đo nhiều nồng độ khác nhau', vary: { keys: ['C'], min: 5 } })
     ],
     'Xem biểu đồ tỉ lệ tế bào co theo nồng độ và tìm chỗ khoảng một nửa số tế bào bị co.'
   ),

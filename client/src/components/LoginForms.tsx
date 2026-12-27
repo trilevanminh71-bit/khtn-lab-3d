@@ -23,6 +23,7 @@ import {
   validateStudentName
 } from '../utils/userProfile';
 import { loadTeachers, SUBJECT_LABEL } from '../utils/teachers';
+import { NO_I18N } from '../i18n/userText';
 
 const st = useLabStore.getState;
 let pinFailures = 0;
@@ -256,7 +257,7 @@ export function TeacherForm() {
                   pinRef.current?.focus();
                 }}
               >
-                <b className="block text-sm">{o.name}</b>
+                <b className="block text-sm" {...(o.id ? NO_I18N : {})}>{o.name}</b>
                 <span className="block text-xs text-slate-400">{o.note}</span>
               </button>
             ))}

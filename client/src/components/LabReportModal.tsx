@@ -2,16 +2,18 @@
  * components/LabReportModal.tsx — Phiếu báo cáo thí nghiệm khổ A4:
  *  1) Câu hỏi sau thí nghiệm (Post-Quiz) → 2) Chấm điểm chi tiết từng tiêu chí + GIẢI THÍCH LÍ DO TRỪ ĐIỂM
  *  → 3) Khảo sát Likert 5 sao → 4) Nộp: lưu IndexedDB, xếp hàng đồng bộ LAN, sinh MÃ QR < 180 ký tự để GV quét offline.
+ * Dải trên cùng luôn nói rõ ĐÃ NỘP hay CHƯA NỘP; chỉ báo "đã lưu" / "đã nhận" khi đọc lại được đúng bài đó.
  */
 import { computeResult, validTrials } from '../utils/trialTable';
 import { checkSubmission } from '../utils/submitCheck';
 import { getActionLog } from '../utils/bugSnapshot';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Printer, Send, Star, TrendingUp } from 'lucide-react';
-import { useLabStore } from '../store/useLabStore';
+import { CheckCircle2, CircleAlert, Printer, Send, TrendingUp, TriangleAlert } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
+import { useLabStore, type LabState } from '../store/useLabStore';
 import { gradeQuiz, gradeSubmission } from '../engines/gradingEngine';
-import { addSubmission, audit, db, enqueueSync, flushSyncQueue } from '../offline/db';
+import { audit, db, flushSyncQueue, storeSubmission } from '../offline/db';
 import { encodeQrPayload } from '../utils/qrSyncCodec';
 import { misconceptionsToMask, getMisconception } from '../data/misconceptionKB';
 import { pluginIndexOf } from '../plugins/pluginRegistry';
@@ -22,6 +24,7 @@ import { createGuard } from '../utils/debounceGuard';
 import { soundEngine } from '../audio/soundEngine';
 import { vibrate } from '../utils/haptics';
 import { ModalShell } from './ModalShell';
+import { StarRating } from './StarRating';
 import { QuizPanel } from './LabHUD';
 import { TrialTable } from './TrialTable';
 import { ChartGrid } from './DataChart';
@@ -30,7 +33,9 @@ import { processInputOf, processReportLines } from '../utils/processSteps';
 import { currentGuidedSnapshot } from '../store/useGuidedStore';
 import { guidedReportLine } from '../utils/guidedSteps';
 import { equipmentLinesFor } from '../data/equipmentNotes';
-import type { SubmissionRecord } from '../types/lab';
+import type { SubmissionRecord, SurveyRecord } from '../types/lab';
+import { LessonText } from '../i18n/LessonText';
+import { authoredMark, lessonMark, nameMark, NO_I18N } from '../i18n/userText';
 
 const LIKERT_QUESTIONS = [
   'Thí nghiệm 3D giúp em hiểu bài rõ hơn',
@@ -40,20 +45,129 @@ const LIKERT_QUESTIONS = [
   'Em muốn tiếp tục học bằng KHTN-Lab 3D'
 ];
 
-const submitGuard = createGuard(2000);
-const submittedCache = new Map<string, { rec: SubmissionRecord; qrText: string; qrUrl: string }>();
+/** Chống bấm đúp: khóa trong lúc đang nộp; khoảng nghỉ ngắn để bấm lại ngay sau thông báo vẫn có tác dụng */
+const submitGuard = createGuard(400);
+/** Nút "Thử lưu lại": chỉ khóa trong lúc đang lưu */
+const retryGuard = createGuard(0);
+/** Bài vừa nộp: saved = đã ghi vào bộ nhớ máy; delivery = máy chủ lớp đã nhận / từ chối / còn chờ gửi */
+interface Submitted {
+  rec: SubmissionRecord;
+  qrText: string;
+  qrUrl: string;
+  comment: string;
+  /** Dấu nhận dạng phần bài làm lúc bấm nộp (workOf) */
+  source: string;
+  saved: boolean;
+  delivery: 'waiting' | 'sent' | 'rejected';
+  reasons?: string[];
+}
+/** Khóa = uid của lượt làm */
+const submittedCache = new Map<string, Submitted>();
+
+/** Mã của lượt làm đang mở */
+const uidOf = (x: Pick<LabState, 'session' | 'plugin' | 'startedAt'>): string => `${x.session?.classCode ?? 'TUDO'}-${x.session?.studentCode ?? 'KHACH'}-${x.plugin.id}-${x.startedAt}`;
+
+const surveyOf = (rec: SubmissionRecord, comment: string): Omit<SurveyRecord, 'id'> => ({ pluginId: rec.pluginId, studentCode: rec.studentCode, ratings: rec.likert, comment, createdAt: rec.createdAt });
+
+/** Phần bài làm học sinh còn sửa được khi lần lưu hỏng */
+const workOf = (x: Pick<LabState, 'trials' | 'studentValue' | 'conclusion'>): string => JSON.stringify([x.trials, x.studentValue, x.conclusion]);
+
+/** Dải tình trạng nộp bài ở đầu phiếu (không in) */
+function SubmitBanner({ done, missing, onSurvey, onRetry }: { done: Submitted | null; missing: number; onSurvey: () => void; onRetry: () => void }) {
+  const box = 'mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border-2 p-2.5 text-sm';
+  if (!done)
+    return (
+      <div className={`${box} border-amber-500 bg-amber-50 text-amber-950`} role="status" data-testid="submit-banner">
+        <TriangleAlert size={18} className="shrink-0" aria-hidden="true" />
+        <p className="min-w-0 flex-1 basis-48">
+          <b className="block">Em CHƯA nộp bài.</b>
+          <span>{missing > 0 ? `Còn ${missing} câu khảo sát chưa chấm sao. Chấm xong, bấm "Xác nhận nộp bài" ở cuối phiếu.` : 'Xem lại phiếu rồi bấm "Xác nhận nộp bài" ở cuối phiếu.'}</span>
+        </p>
+        {missing > 0 && (
+          <button type="button" className="btn min-h-[44px]" onClick={onSurvey}>
+            Tới câu chưa chấm
+          </button>
+        )}
+      </div>
+    );
+  if (!done.saved || done.delivery === 'rejected')
+    return (
+      <div className={`${box} border-red-600 bg-red-50 text-red-950`} role="alert" data-testid="submit-banner">
+        <CircleAlert size={18} className="shrink-0" aria-hidden="true" />
+        <p className="min-w-0 flex-1 basis-48">
+          <b className="block">{done.saved ? 'Máy chủ lớp không nhận bài này.' : 'Chưa lưu được bài trên máy này.'}</b>
+          <span>{done.saved ? `${(done.reasons ?? []).join(' ')} Bài vẫn được giữ trên máy; hãy báo thầy cô.` : 'Bộ nhớ trình duyệt bị chặn hoặc đã đầy. Đưa mã QR ở cuối phiếu cho thầy cô quét trước khi đóng trang.'}</span>
+        </p>
+        {!done.saved && (
+          <button type="button" className="btn min-h-[44px]" onClick={onRetry}>
+            Thử lưu lại
+          </button>
+        )}
+      </div>
+    );
+  return (
+    <div className={`${box} border-emerald-600 bg-emerald-50 text-emerald-950`} role="status" data-testid="submit-banner">
+      <CheckCircle2 size={18} className="shrink-0" aria-hidden="true" />
+      <p className="min-w-0 flex-1 basis-48">
+        <b className="block">Đã nộp bài.</b>
+        <span>
+          {done.rec.classCode === 'DEMO'
+            ? 'Bài xem thử chỉ lưu trên máy này, không gửi lên máy chủ lớp.'
+            : done.delivery === 'sent'
+              ? 'Máy chủ lớp đã nhận bài.'
+              : 'Bài đã lưu trên máy này và sẽ tự gửi khi kết nối được máy chủ lớp. Em cũng có thể đưa mã QR ở cuối phiếu cho thầy cô quét.'}
+        </span>
+      </p>
+    </div>
+  );
+}
 
 export default function LabReportModal() {
-  const s = useLabStore();
-  const [likert, setLikert] = useState<number[]>([0, 0, 0, 0, 0]);
-  const [comment, setComment] = useState('');
-  const [done, setDone] = useState(submittedCache.get(`${s.plugin.id}:${s.startedAt}`) ?? null);
-  const close = (): void => s.closeModal();
+  // Chỉ theo dõi những gì in trên phiếu (kho còn chứa camera, hiệu năng, thông báo… đổi liên tục)
+  const s = useLabStore(
+    useShallow((x) => ({
+      plugin: x.plugin, plugins: x.plugins, session: x.session, sandboxOn: x.sandboxOn, startedAt: x.startedAt, submitted: x.submitted,
+      trials: x.trials, params: x.params, hidden: x.hidden, seed: x.seed, studentValue: x.studentValue, conclusion: x.conclusion,
+      completedSteps: x.completedSteps, processSkipped: x.processSkipped, processMarked: x.processMarked, ppe: x.ppe, incidentCount: x.incidentCount, meniscusErrorMl: x.meniscusErrorMl,
+      preAnswers: x.preAnswers, postAnswers: x.postAnswers, preSubmitted: x.preSubmitted, postSubmitted: x.postSubmitted, schoolName: x.settings.schoolName
+    }))
+  );
+  const st = useLabStore.getState;
+  const uid = uidOf(s);
+  const cached = submittedCache.get(uid);
+  // Lần lưu hỏng mà sau đó em đã sửa bài → bỏ bản cũ, phiếu và mã QR phải lấy số liệu mới
+  const [done, setDone] = useState<Submitted | null>(cached && (cached.saved || cached.source === workOf(s)) ? cached : null);
+  // Mở lại phiếu: hiện đúng số sao và góp ý em đã chấm
+  const [likert, setLikert] = useState<number[]>(cached?.rec.likert ?? [0, 0, 0, 0, 0]);
+  const [comment, setComment] = useState(cached?.comment ?? '');
+  /** Chỉ bài đã ghi được vào máy mới là đã nộp */
+  const saved = !!done?.saved;
+  const failed = !!done && (!done.saved || done.delivery === 'rejected');
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const showBanner = (): void => bannerRef.current?.scrollIntoView({ block: 'center' });
+  useEffect(() => {
+    // Nút nộp ở cuối phiếu, dải báo lỗi ở đầu phiếu → đưa lỗi vào tầm mắt
+    if (failed) showBanner();
+  }, [failed]);
+  const close = (): void => st().closeModal();
   const sheetRef = useRef<HTMLDivElement>(null);
+
+  /** Đọc lại bài trong bộ nhớ máy: máy chủ lớp đã nhận hay từ chối */
+  const refreshDelivery = async (d: Submitted): Promise<void> => {
+    const row = await db.submissions.where('uid').equals(d.rec.uid).first().catch(() => undefined);
+    const reasons = row?.serverRejected;
+    const next: Submitted = { ...d, delivery: reasons?.length ? 'rejected' : row?.synced ? 'sent' : 'waiting', reasons };
+    submittedCache.set(d.rec.uid, next);
+    setDone(next);
+  };
+  useEffect(() => {
+    // Phiếu mở lại sau khi hàng đợi có thể đã được gửi ngầm
+    if (done && saved) void refreshDelivery(done);
+  }, []);
 
   const computed = useMemo(() => {
     // Công thức bài lỗi → NaN: phiếu vẫn mở được, đáp án hiện "không tính được" thay vì làm sập ứng dụng
-    const { truth: trueValue, estimate: dataEstimate } = computeResult(s.plugin, s.trials, s.solveContext());
+    const { truth: trueValue, estimate: dataEstimate } = computeResult(s.plugin, s.trials, st().solveContext());
     const studentValue = parseViNumber(s.studentValue);
     const report = gradeSubmission(
       { plugin: s.plugin, trials: validTrials(s.plugin, s.trials), studentValue, trueValue, completedSteps: s.completedSteps, ppe: s.ppe, incidentCount: s.incidentCount, ppeGateSkipped: s.processSkipped.includes('ppe'), conclusion: s.conclusion, meniscusErrorMl: s.meniscusErrorMl },
@@ -62,7 +176,7 @@ export default function LabReportModal() {
     const pre = gradeQuiz(s.plugin.preQuiz, s.preAnswers);
     const post = gradeQuiz(s.plugin.postQuiz, s.postAnswers);
     return { report, pre, post, dataEstimate };
-  }, [s.plugin, s.trials, s.studentValue, s.completedSteps, s.ppe, s.incidentCount, s.conclusion, s.meniscusErrorMl, s.preAnswers, s.postAnswers, s.processSkipped, s]);
+  }, [s.plugin, s.trials, s.studentValue, s.completedSteps, s.ppe, s.incidentCount, s.conclusion, s.meniscusErrorMl, s.preAnswers, s.postAnswers, s.processSkipped, s.params, s.hidden, s.seed, st]);
 
   useEffect(() => {
     if (done) return;
@@ -79,7 +193,7 @@ export default function LabReportModal() {
 
   const { report, pre, post } = computed;
   const session = s.session;
-  const check = checkSubmission({ plugin: s.plugin, trials: s.trials, studentValue: s.studentValue, conclusion: s.conclusion, startedAt: s.startedAt, preAnswers: s.preAnswers, ctx: s.solveContext(), sandbox: s.sandboxOn });
+  const check = checkSubmission({ plugin: s.plugin, trials: s.trials, studentValue: s.studentValue, conclusion: s.conclusion, startedAt: s.startedAt, preAnswers: s.preAnswers, ctx: st().solveContext(), sandbox: s.sandboxOn });
   const preSkipped = s.plugin.preQuiz.length > 0 && s.preAnswers.every((a) => a < 0);
   const postSkipped = s.plugin.postQuiz.length > 0 && s.postSubmitted && s.postAnswers.every((a) => a < 0);
   // Trạng thái quy trình 5 bước in trung thực trên phiếu (Hoàn thành / Đã bỏ qua / điểm bài kiểm tra đầu giờ, bài kiểm tra cuối giờ)
@@ -90,11 +204,10 @@ export default function LabReportModal() {
 
   const submit = (): void => {
     if (check.blockers.length) {
-      s.toast('warning', check.blockers[0]);
+      st().toast('warning', check.blockers[0]);
       return;
     }
     void submitGuard.run(async () => {
-      const uid = `${session?.classCode ?? 'TUDO'}-${session?.studentCode ?? 'KHACH'}-${s.plugin.id}-${s.startedAt}`;
       const rec: SubmissionRecord = {
         uid,
         pluginId: s.plugin.id,
@@ -132,7 +245,8 @@ export default function LabReportModal() {
         preScore: rec.preScore,
         preMax: rec.preMax,
         postScore: rec.postScore,
-        postMax: rec.postMax,
+        // Bỏ qua câu hỏi sau → tối đa 0, để máy giáo viên quét mã không tính thành 0 điểm
+        postMax: rec.postAnswered === false ? 0 : rec.postMax,
         relErrorPercent: rec.relErrorPercent,
         misconceptionMask: misconceptionsToMask(rec.misconceptions),
         likert: rec.likert,
@@ -140,29 +254,69 @@ export default function LabReportModal() {
         createdAtMin: Math.floor(rec.createdAt / 60000)
       });
       const qrUrl = await QRCode.toDataURL(qrText, { errorCorrectionLevel: 'L', margin: 2, width: 320 });
+      const result: Submitted = { rec, qrText, qrUrl, comment, source: workOf(s), saved: false, delivery: 'waiting' };
+      let stored: Submitted | null;
       try {
-        // Bài trùng uid (đã nộp trước đó) → không thêm khảo sát / không xếp hàng gửi lại lần nữa
-        const isNew = await addSubmission(rec);
-        if (isNew) {
-          await db.surveys.add({ pluginId: rec.pluginId, studentCode: rec.studentCode, ratings: likert, comment, createdAt: rec.createdAt });
-          // Bài xem thử (lớp DEMO) chỉ lưu trên máy, không đẩy vào cơ sở dữ liệu lớp học thật
-          if (rec.classCode !== 'DEMO') await enqueueSync(rec);
-        }
-        await audit('submit', `${uid} điểm ${rec.score}`);
-        const n = await flushSyncQueue(currentApiUrl(), 4000);
-        const saved = await db.submissions.where('uid').equals(uid).first();
-        if (saved?.serverRejected?.length) s.toast('warning', `Máy chủ lớp không nhận bài: ${saved.serverRejected.join(' ')}`);
-        else if (rec.classCode === 'DEMO') s.toast('info', 'Bài xem thử đã lưu trên máy, không gửi lên máy chủ lớp.');
-        else s.toast(n > 0 ? 'success' : 'info', n > 0 ? 'Đã gửi bài về máy chủ lớp.' : 'Chưa kết nối máy chủ — bài đã lưu trên máy, hãy đưa mã QR cho thầy cô quét.');
+        stored = await store(result);
       } catch {
-        s.toast('warning', 'Không lưu được vào bộ nhớ trình duyệt (chế độ ẩn danh?). Hãy đưa mã QR cho thầy cô quét.');
+        // Chưa lưu được: vẫn là bài đang làm. Giữ nháp, hiện mã QR và nút thử lại
+        submittedCache.set(uid, result);
+        setDone(result);
+        vibrate('warning');
+        void st().flushDraft();
+        return;
       }
-      const result = { rec, qrText, qrUrl };
-      submittedCache.set(`${s.plugin.id}:${s.startedAt}`, result);
-      setDone(result);
-      s.markSubmitted();
-      vibrate('success');
+      if (stored) await deliver(stored);
     });
+  };
+
+  /** Ghi bài vào máy; CHỈ khi ghi xong mới khép lượt làm (khép lượt sẽ xóa nháp). Lỗi bộ nhớ → ném lỗi cho nơi gọi */
+  const store = async (d: Submitted): Promise<Submitted | null> => {
+    if (!(await storeSubmission(d.rec, surveyOf(d.rec, d.comment)))) {
+      // Mã lượt này đã có bài trên máy (ví dụ mở lại nháp cũ) → chưa ghi gì; cấp mã mới để lần bấm sau lưu được
+      submittedCache.delete(d.rec.uid);
+      setDone(null);
+      st().renewAttempt();
+      st().toast('warning', 'Chưa lưu: lượt làm này đã được nộp trước đó. Bấm "Xác nhận nộp bài" lần nữa để nộp thành một lượt mới.');
+      return null;
+    }
+    const next: Submitted = { ...d, saved: true };
+    submittedCache.set(d.rec.uid, next);
+    setDone(next);
+    // Khép lượt làm ngay khi đã lưu, không chờ mạng: đóng trang lúc đang gửi cũng không nộp trùng
+    const now = st();
+    if (uidOf(now) === d.rec.uid) now.markSubmitted();
+    vibrate('success');
+    return next;
+  };
+
+  /** Gửi hàng đợi rồi đọc lại đúng bài này (hàng đợi có thể chứa bài của bạn khác) để báo trung thực */
+  const deliver = async (d: Submitted): Promise<void> => {
+    await audit('submit', `${d.rec.uid} điểm ${d.rec.score}`);
+    await flushSyncQueue(currentApiUrl(), 4000);
+    await refreshDelivery(d);
+  };
+
+  const retrySave = (): void => {
+    if (!done || done.saved) return;
+    void retryGuard.run(async () => {
+      let stored: Submitted | null;
+      try {
+        stored = await store(done);
+      } catch {
+        st().toast('warning', 'Vẫn chưa lưu được trên máy này. Hãy đưa mã QR cho thầy cô quét.');
+        showBanner();
+        return;
+      }
+      if (stored) await deliver(stored);
+    });
+  };
+
+  /** Đưa học sinh tới câu khảo sát đầu tiên chưa chấm sao */
+  const goToSurvey = (): void => {
+    const row = sheetRef.current?.querySelector<HTMLElement>('[data-survey-missing="true"]');
+    row?.scrollIntoView({ block: 'center' });
+    row?.querySelector('button')?.focus({ preventScroll: true });
   };
 
   // Lí do nút "Xác nhận nộp bài" đang khóa (một dòng ngay trên nút, không bắt học sinh đoán)
@@ -192,22 +346,30 @@ export default function LabReportModal() {
               <Send size={16} /> Xác nhận nộp bài
             </button>
           )}
+          {done && !saved && (
+            <button className="btn-primary" onClick={retrySave}>
+              <Send size={16} /> Thử lưu lại
+            </button>
+          )}
         </>
       }
     >
+      <div ref={bannerRef}>
+        <SubmitBanner done={done} missing={likertMissing} onSurvey={goToSurvey} onRetry={retrySave} />
+      </div>
       <div ref={sheetRef} id="print-report" className="mx-auto max-w-[210mm] space-y-3 bg-white p-4 text-slate-900 sm:p-6">
         <header className="border-b-2 border-slate-800 pb-2 text-center">
-          <p className="text-xs uppercase">{s.settings.schoolName?.trim() || 'Trường: ……………………………………'}</p>
+          <p className="text-xs uppercase" {...(s.schoolName?.trim() ? NO_I18N : {})}>{s.schoolName?.trim() || 'Trường: ……………………………………'}</p>
           <h1 className="text-lg font-bold uppercase">{sheetHeading('Phiếu báo cáo thí nghiệm', s.plugin)}</h1>
           <p className="text-sm font-semibold">
-            {s.plugin.title} <ExtensionBadge plugin={s.plugin} className="align-middle !text-amber-700" />
+            <LessonText plugin={s.plugin} text={s.plugin.title} /> <ExtensionBadge plugin={s.plugin} className="align-middle !text-amber-700" />
           </p>
-          <p className="text-xs">{s.plugin.sgkRef}</p>
+          <p className="text-xs" {...lessonMark(s.plugin, s.plugin.sgkRef)}>{s.plugin.sgkRef}</p>
         </header>
         <section className="grid grid-cols-2 gap-x-4 text-sm sm:grid-cols-4">
-          <div><b>Học sinh:</b> {session?.studentName ?? 'Khách'}</div>
-          <div><b>Mã HS:</b> {session?.studentCode ?? '—'}</div>
-          <div><b>Lớp:</b> {session?.classCode ?? '—'}</div>
+          <div><b>Học sinh:</b> <span {...nameMark(session?.studentName ?? 'Khách')}>{session?.studentName ?? 'Khách'}</span></div>
+          <div><b>Mã HS:</b> <span {...NO_I18N}>{session?.studentCode ?? '—'}</span></div>
+          <div><b>Lớp:</b> <span {...NO_I18N}>{session?.classCode ?? '—'}</span></div>
           <div><b>Ngày:</b> {new Date().toLocaleDateString('vi-VN')}</div>
         </section>
         <section>
@@ -220,19 +382,19 @@ export default function LabReportModal() {
         <section className="text-sm">
           <h2 className="font-bold">2. Kết quả & kết luận</h2>
           <p>
-            {s.plugin.result.label}: <b>{fmtResult(report.studentValue)}</b> {s.plugin.result.unit}
-            {(done || s.submitted) && (
+            <LessonText plugin={s.plugin} text={s.plugin.result.label} />: <b>{fmtResult(report.studentValue)}</b> {s.plugin.result.unit}
+            {(saved || s.submitted) && (
               <>
                 {' '}— Giá trị thực (ẩn) của em: <b>{Number.isFinite(report.trueValue) ? fmtVi(report.trueValue, s.plugin.result.decimals + 1) : 'không tính được (công thức bài lỗi)'}</b> {s.plugin.result.unit}; sai số tương đối: <b>{report.relativeErrorPercent >= 999 ? '—' : `${fmtVi(report.relativeErrorPercent, 1)}%`}</b>
               </>
             )}
           </p>
-          <p className="mt-1 whitespace-pre-wrap rounded border border-slate-300 p-2">{s.conclusion || '(Chưa viết kết luận)'}</p>
+          <p className="mt-1 whitespace-pre-wrap rounded border border-slate-300 p-2" {...(s.conclusion ? NO_I18N : {})}>{s.conclusion || '(Chưa viết kết luận)'}</p>
         </section>
         {equipmentLinesFor(s.plugin).length > 0 && (
           <section className="text-sm">
             <h2 className="font-bold">Dụng cụ</h2>
-            <ul className="list-disc pl-5 text-xs">{equipmentLinesFor(s.plugin).map((l) => <li key={l.name}><b>{l.name}:</b> {l.role}</li>)}</ul>
+            <ul className="list-disc pl-5 text-xs">{equipmentLinesFor(s.plugin).map((l) => <li key={l.name}><b {...authoredMark(s.plugin, l.name)}>{l.name}:</b> <span {...authoredMark(s.plugin, l.role)}>{l.role}</span></li>)}</ul>
           </section>
         )}
         <section className="text-sm">
@@ -290,11 +452,11 @@ export default function LabReportModal() {
               <ol className="list-decimal pl-4">
                 {wrongPost.map(({ q, chosen }) => (
                   <li key={q.id} className="mt-0.5">
-                    {q.prompt}
+                    <LessonText plugin={s.plugin} text={q.prompt} />
                     <span className="block">
-                      Em chọn: <i>{chosen >= 0 ? q.options[chosen] : 'chưa trả lời'}</i> · Đáp án đúng: <b>{q.options[q.correctIndex]}</b>
+                      Em chọn: <i {...(chosen >= 0 ? lessonMark(s.plugin, q.options[chosen]) : {})}>{chosen >= 0 ? q.options[chosen] : 'chưa trả lời'}</i> · Đáp án đúng: <b {...lessonMark(s.plugin, q.options[q.correctIndex])}>{q.options[q.correctIndex]}</b>
                     </span>
-                    <span className="block text-slate-600">Vì sao: {q.explanation}</span>
+                    <span className="block text-slate-600">Vì sao: <LessonText plugin={s.plugin} text={q.explanation} /></span>
                   </li>
                 ))}
               </ol>
@@ -315,18 +477,12 @@ export default function LabReportModal() {
         <section className="no-print">
           <h2 className="font-bold">4. Khảo sát (đánh giá 1–5 sao)</h2>
           {LIKERT_QUESTIONS.map((q, qi) => (
-            <div key={q} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 py-1 text-sm">
+            <div key={q} className={`flex flex-wrap items-center justify-between gap-x-2 border-b border-slate-200 py-1 text-sm ${!done && likert[qi] === 0 ? 'border-l-4 border-l-amber-500 pl-2' : ''}`} data-survey-missing={!done && likert[qi] === 0}>
               <span>{q}</span>
-              <div className="flex" role="radiogroup" aria-label={q}>
-                {[1, 2, 3, 4, 5].map((v) => (
-                  <button key={v} role="radio" aria-checked={likert[qi] === v} aria-label={`${v} sao`} disabled={!!done} onClick={() => setLikert((prev) => prev.map((x, i) => (i === qi ? v : x)))} className="p-0.5">
-                    <Star size={20} className={v <= likert[qi] ? 'fill-amber-400 text-amber-500' : 'text-slate-300'} />
-                  </button>
-                ))}
-              </div>
+              <StarRating label={q} value={likert[qi]} disabled={!!done} onChange={(v) => setLikert((prev) => prev.map((x, i) => (i === qi ? v : x)))} />
             </div>
           ))}
-          <textarea className="mt-2 w-full rounded border border-slate-300 p-2 text-sm text-slate-900" placeholder="Góp ý thêm (không bắt buộc)" value={comment} onChange={(e) => setComment(e.target.value)} disabled={!!done} />
+          <textarea className="mt-2 w-full rounded border border-slate-400 bg-white p-2 text-sm text-slate-900 placeholder:text-slate-500" placeholder="Góp ý thêm (không bắt buộc)" aria-label="Góp ý thêm (không bắt buộc)" value={comment} onChange={(e) => setComment(e.target.value)} disabled={!!done} />
         </section>
         {done && (
           <section className="flex flex-col items-center gap-2 border-t-2 border-dashed border-slate-400 pt-3 sm:flex-row sm:items-start">

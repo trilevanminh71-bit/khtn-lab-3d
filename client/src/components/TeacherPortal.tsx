@@ -26,6 +26,8 @@ import { SubmissionDrawer } from './teacher/SubmissionDrawer';
 import { GrowthView, MistakesView } from './teacher/AnalysisViews';
 import { KhktView } from './teacher/KhktView';
 import { classCards, groupBySubject, inTeacherScope, loadTeachers, matchStudent, SUBJECT_LABEL, type SubjectOf } from '../utils/teachers';
+import { lessonMark, NO_I18N } from '../i18n/userText';
+
 
 type Tab = 'overview' | 'mistakes' | 'growth' | 'data' | 'lessons' | 'account';
 
@@ -338,7 +340,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
           <option value="Tất cả">{subject ? `Tất cả bài ${SUBJECT_LABEL[subject]}` : 'Tất cả bài'}</option>
           {groupBySubject(myPlugins.filter((p) => !subject || p.subject === subject)).map((g) => (
             <optgroup key={g.subject} label={g.label}>
-              {g.items.map((p) => <option key={p.id} value={p.id}>{p.shortTitle}</option>)}
+              {g.items.map((p) => <option key={p.id} value={p.id} {...lessonMark(p, p.shortTitle)}>{p.shortTitle}</option>)}
             </optgroup>
           ))}
         </select>
@@ -389,7 +391,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
             {isAdmin && teachers.length > 0 && tab !== 'account' && tab !== 'lessons' && (
               <select className="input w-auto" value={viewAs} onChange={(e) => { setViewAs(e.target.value); clearFilters(); }} aria-label="Xem theo giáo viên">
                 <option value="">Tất cả giáo viên</option>
-                {teachers.map((t) => <option key={t.id} value={t.id}>{t.name} — {t.subjects.map((x) => SUBJECT_LABEL[x]).join(', ')}</option>)}
+                {teachers.map((t) => <option key={t.id} value={t.id}>{`${t.name} — ${t.subjects.map((x) => SUBJECT_LABEL[x]).join(', ')}`}</option>)}
               </select>
             )}
           </div>
@@ -453,7 +455,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
               {broken.length > 0 && (
                 <div className="rounded-lg border border-amber-500 bg-amber-900/30 p-2 text-sm text-amber-200" role="status">
                   <b>{broken.length} bài tùy biến trên máy này bị lỗi nên không được nạp.</b> Hãy nhập lại file bài học đúng.
-                  <ul className="list-disc pl-5 text-xs">{broken.map((b) => <li key={b.id}><span className="font-mono">{b.id}</span>: {b.error}</li>)}</ul>
+                  <ul className="list-disc pl-5 text-xs">{broken.map((b) => <li key={b.id}><span className="font-mono" {...NO_I18N}>{b.id}</span>: {b.error}</li>)}</ul>
                 </div>
               )}
               <CmsEditorModal inline />
@@ -469,9 +471,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                   <h3 className="mb-1 font-bold">Dữ liệu trên máy này</h3>
                   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                     <button className="btn justify-start" onClick={() => void backup()}><Download size={16} /> Sao lưu JSON toàn bộ</button>
-                    <label className="btn cursor-pointer justify-start">
+                    <label className="btn relative cursor-pointer justify-start focus-within:ring-2 focus-within:ring-lab-400">
                       <Upload size={16} /> Khôi phục từ file sao lưu
-                      <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && void restore(e.target.files[0])} />
+                      <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => e.target.files?.[0] && void restore(e.target.files[0])} />
                     </label>
                     <button className="btn justify-start" onClick={() => void pushBackup()}><RefreshCw size={16} /> Gửi sao lưu lên máy chủ</button>
                     <button className="btn-danger justify-start" onClick={clearAll}><Trash2 size={16} /> Xóa toàn bộ bài nộp trên máy này</button>

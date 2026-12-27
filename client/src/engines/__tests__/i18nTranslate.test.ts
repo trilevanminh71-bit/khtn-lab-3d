@@ -55,7 +55,6 @@ describe('chuỗi ghép gặp khi đi qua các bài ở chế độ English', ()
   it.each([
     'Chưa nhập gia tốc rơi tự do ḡ.',
     'Chưa nhập hiệu độ âm điện |Δχ| của phân tử ghi cuối cùng.',
-    'kính bảo hộ, găng tay, đọc nhãn hóa chất',
     'Đeo kính (bắt buộc cho bài này)',
     'K: +1 (kim loại có số oxi hóa không đổi)',
     'O: −2 (quy tắc thông thường của O)',

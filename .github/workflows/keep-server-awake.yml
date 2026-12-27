@@ -12,6 +12,9 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
+# Không cần quyền nào trên repo
+permissions: {}
+
 jobs:
   ping:
     runs-on: ubuntu-latest

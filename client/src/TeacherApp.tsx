@@ -15,6 +15,7 @@ import { APP_CONFIG } from './config/appConfig';
 import { isTeacherPath, STUDENT_PATH } from './utils/teacherArea';
 import { TeacherForm } from './components/LoginForms';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
+import { ToastCard } from './components/ToastCard';
 import { PinGuardModal } from './components/PinGuardModal';
 import { loadTeachers, SUBJECT_LABEL } from './utils/teachers';
 
@@ -31,7 +32,6 @@ function toStudentArea(): void {
   if (isTeacherPath(window.location.pathname)) window.location.assign(STUDENT_PATH);
 }
 
-const TOAST_STYLE = { info: 'border-sky-500', success: 'border-ok', warning: 'border-amber-400', danger: 'border-danger' } as const;
 const st = useLabStore.getState;
 
 /** Phiên PIN còn hạn — kiểm tra lại mỗi 30 giây để tự về trang đăng nhập khi hết phiên */
@@ -141,11 +141,9 @@ export default function TeacherApp() {
         </Suspense>
       )}
 
-      <div className="pointer-events-none fixed left-1/2 top-14 z-[90] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed left-1/2 top-14 z-[90] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2" aria-live="polite" data-toast-region>
         {toasts.map((t) => (
-          <div key={t.id} className={`pointer-events-auto rounded-lg border-l-4 bg-slate-900/95 px-3 py-2 text-sm text-slate-100 shadow-lg ${TOAST_STYLE[t.kind]}`} onClick={() => st().dismissToast(t.id)}>
-            {t.text}
-          </div>
+          <ToastCard key={t.id} toast={t} />
         ))}
       </div>
     </div>

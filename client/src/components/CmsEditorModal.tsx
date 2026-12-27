@@ -5,7 +5,7 @@
  *  - Xuất / Nhập gói .json (chia sẻ đồng nghiệp, đưa lên GitHub/Drive làm gói cập nhật từ xa).
  *  - Kiểm tra gói cập nhật từ xa ngay.
  */
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useId, useMemo, useState } from 'react';
 import { Download, FilePlus2, RefreshCcw, Save, Upload, Undo2 } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { BUILTIN_PLUGINS } from '../plugins/pluginRegistry';
@@ -18,10 +18,13 @@ import { downloadText } from '../utils/bugSnapshot';
 import { ModalShell } from './ModalShell';
 import { groupBySubject, loadTeachers } from '../utils/teachers';
 import type { LabPluginDef, LessonBundle, QuizQuestion } from '../types/lab';
+import { LessonText } from '../i18n/LessonText';
+import { lessonMark } from '../i18n/userText';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 function QuizEditor({ title, list, onChange }: { title: string; list: QuizQuestion[]; onChange: (l: QuizQuestion[]) => void }) {
+  const group = useId();
   const update = (i: number, patch: Partial<QuizQuestion>): void => onChange(list.map((q, k) => (k === i ? { ...q, ...patch } : q)));
   return (
     <div className="space-y-2">
@@ -40,12 +43,12 @@ function QuizEditor({ title, list, onChange }: { title: string; list: QuizQuesti
             </button>
           </div>
           {q.options.map((o, oi) => (
-            <label key={oi} className="flex items-center gap-1 text-xs">
-              <input type="radio" checked={q.correctIndex === oi} onChange={() => update(i, { correctIndex: oi })} aria-label={`Đáp án đúng là phương án ${oi + 1}`} />
-              <input className="input py-1 text-xs" value={o} onChange={(e) => update(i, { options: q.options.map((x, k) => (k === oi ? e.target.value : x)) })} />
-            </label>
+            <div key={oi} className="flex items-center gap-1 text-xs">
+              <input type="radio" name={`${group}-${i}`} checked={q.correctIndex === oi} onChange={() => update(i, { correctIndex: oi })} aria-label={`Đáp án đúng là phương án ${oi + 1}`} />
+              <input className="input py-1 text-xs" value={o} onChange={(e) => update(i, { options: q.options.map((x, k) => (k === oi ? e.target.value : x)) })} aria-label={`Nội dung phương án ${oi + 1} của câu ${i + 1}`} />
+            </div>
           ))}
-          <input className="input py-1 text-xs" value={q.explanation} onChange={(e) => update(i, { explanation: e.target.value })} placeholder="Giải thích đáp án" />
+          <input className="input py-1 text-xs" value={q.explanation} onChange={(e) => update(i, { explanation: e.target.value })} placeholder="Giải thích đáp án" aria-label={`Giải thích đáp án câu ${i + 1}`} />
         </div>
       ))}
     </div>
@@ -131,9 +134,9 @@ export default function CmsEditorModal({ inline }: { inline?: boolean }) {
 
   const actions = (
     <>
-          <label className="btn cursor-pointer">
+          <label className="btn relative cursor-pointer focus-within:ring-2 focus-within:ring-lab-400">
             <Upload size={16} /> Nhập gói .json
-            <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void importBundle(e.target.files[0])} />
+            <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => e.target.files?.[0] && void importBundle(e.target.files[0])} />
           </label>
           <button className="btn" onClick={() => void exportBundle(false)}>
             <Download size={16} /> Xuất bài đã sửa
@@ -163,8 +166,8 @@ export default function CmsEditorModal({ inline }: { inline?: boolean }) {
               <li className="sticky top-0 bg-slate-900 px-2 py-1 text-xs font-bold uppercase text-slate-400">{g.label}</li>
               {g.items.map((p) => (
                 <li key={p.id}>
-                  <button className={`w-full rounded-lg px-2 py-1.5 text-left text-sm ${p.id === selId ? 'bg-lab-700' : 'hover:bg-slate-800'}`} onClick={() => select(p.id)}>
-                    {p.shortTitle}
+                  <button aria-current={p.id === selId} className={`w-full rounded-lg px-2 py-1.5 text-left text-sm ${p.id === selId ? 'bg-lab-700' : 'hover:bg-slate-800'}`} onClick={() => select(p.id)}>
+                    <LessonText plugin={p} text={p.shortTitle} />
                     {p.source !== 'builtin' && <span className="ml-1 text-xs text-amber-300">({p.source === 'remote' ? 'từ xa' : 'đã sửa'})</span>}
                   </button>
                 </li>
@@ -173,49 +176,49 @@ export default function CmsEditorModal({ inline }: { inline?: boolean }) {
           ))}
         </ul>
         <div className="space-y-3">
-          {msg && <p className="rounded bg-amber-900/40 p-2 text-sm text-amber-200">{msg}</p>}
+          {msg && <p className="rounded bg-amber-900/40 p-2 text-sm text-amber-200" role="status">{msg}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
-            <div>
-              <label className="label">Tên bài</label>
+            <label className="block">
+              <span className="label">Tên bài</span>
               <input className="input" value={draft.title} onChange={(e) => setField('title', e.target.value)} />
-            </div>
-            <div>
-              <label className="label">Tên ngắn</label>
+            </label>
+            <label className="block">
+              <span className="label">Tên ngắn</span>
               <input className="input" value={draft.shortTitle} onChange={(e) => setField('shortTitle', e.target.value)} />
-            </div>
-            <div>
-              <label className="label">Tham chiếu SGK</label>
+            </label>
+            <label className="block">
+              <span className="label">Tham chiếu SGK</span>
               <input className="input" value={draft.sgkRef} onChange={(e) => setField('sgkRef', e.target.value)} />
-            </div>
+            </label>
             <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="label">Số lần đo tối thiểu</label>
+              <label className="block">
+                <span className="label">Số lần đo tối thiểu</span>
                 <input className="input" type="number" min={1} max={20} value={draft.minTrials} onChange={(e) => setField('minTrials', Number(e.target.value))} />
-              </div>
-              <div>
-                <label className="label">Sai số cho phép (%)</label>
+              </label>
+              <label className="block">
+                <span className="label">Sai số cho phép (%)</span>
                 <input className="input" type="number" min={0.1} max={50} step={0.1} value={draft.result.tolerancePercent} onChange={(e) => setField('result', { ...draft.result, tolerancePercent: Number(e.target.value) })} />
-              </div>
+              </label>
             </div>
           </div>
-          <div>
-            <label className="label">Mục tiêu (mỗi dòng một mục)</label>
+          <label className="block">
+            <span className="label">Mục tiêu (mỗi dòng một mục)</span>
             <textarea className="input" rows={3} value={draft.objectives.join('\n')} onChange={(e) => setField('objectives', e.target.value.split('\n').filter((x) => x.trim()))} />
-          </div>
-          <div>
-            <label className="label">Cơ sở lí thuyết</label>
+          </label>
+          <label className="block">
+            <span className="label">Cơ sở lí thuyết</span>
             <textarea className="input" rows={3} value={draft.theory} onChange={(e) => setField('theory', e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Từ khóa bắt buộc trong kết luận (phân cách bằng dấu phẩy)</label>
+          </label>
+          <label className="block">
+            <span className="label">Từ khóa bắt buộc trong kết luận (phân cách bằng dấu phẩy)</span>
             <input className="input" value={draft.conclusionKeywords.join(', ')} onChange={(e) => setField('conclusionKeywords', e.target.value.split(',').map((x) => x.trim()).filter(Boolean))} />
-          </div>
+          </label>
           <div>
             <h4 className="mb-1 text-sm font-bold">Khoảng thông số học sinh chỉnh</h4>
             <div className="space-y-1">
               {draft.params.map((p, i) => (
                 <div key={p.key} className="grid grid-cols-[1fr_repeat(4,70px)] items-center gap-1 text-xs">
-                  <span>{p.label} ({p.unit})</span>
+                  <span {...lessonMark(draft, p.label)}>{p.label} ({p.unit})</span>
                   {(['min', 'max', 'step', 'default'] as const).map((k) => (
                     <input key={k} className="input px-1 py-1 text-xs" type="number" value={p[k]} aria-label={`${p.label} ${k}`} onChange={(e) => setField('params', draft.params.map((x, j) => (j === i ? { ...x, [k]: Number(e.target.value) } : x)))} />
                   ))}

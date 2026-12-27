@@ -200,7 +200,7 @@ export default function NoCodeLessonWizard() {
       {step === 0 && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {WIZARD_TEMPLATES.map((t) => (
-            <button key={t.id} className={`rounded-xl border p-3 text-left ${tpl.id === t.id ? 'border-lab-400 bg-lab-900/40' : 'border-slate-700 hover:bg-slate-800'}`} onClick={() => chooseTemplate(t)}>
+            <button key={t.id} aria-pressed={tpl.id === t.id} className={`rounded-xl border p-3 text-left ${tpl.id === t.id ? 'border-lab-400 bg-lab-900/40' : 'border-slate-700 hover:bg-slate-800'}`} onClick={() => chooseTemplate(t)}>
               <div className="font-bold">{t.name}</div>
               <div className="text-xs text-slate-400">{t.description}</div>
               <div className="mt-1 text-[11px] text-slate-500">Môn gợi ý: {SUBJECT_LABELS[t.subject]}</div>
@@ -211,26 +211,26 @@ export default function NoCodeLessonWizard() {
 
       {step === 1 && (
         <div className="space-y-2">
-          <div>
-            <label className="label">Tên bài thí nghiệm (≥ 5 ký tự)</label>
+          <label className="block">
+            <span className="label">Tên bài thí nghiệm (≥ 5 ký tự)</span>
             <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ví dụ: Đo điện trở bằng vôn kế và ampe kế" autoFocus />
-          </div>
-          <div>
-            <label className="label">Môn học</label>
+          </label>
+          <label className="block">
+            <span className="label">Môn học</span>
             <select className="input" value={subject} onChange={(e) => setSubject(e.target.value as SubjectId)}>
               {(Object.keys(SUBJECT_LABELS) as SubjectId[]).map((s) => (
                 <option key={s} value={s}>{SUBJECT_LABELS[s]}</option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="label">Mục tiêu (mỗi dòng một mục)</label>
+          </label>
+          <label className="block">
+            <span className="label">Mục tiêu (mỗi dòng một mục)</span>
             <textarea className="input" rows={3} value={objectives} onChange={(e) => setObjectives(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Cơ sở lí thuyết</label>
+          </label>
+          <label className="block">
+            <span className="label">Cơ sở lí thuyết</span>
             <textarea className="input" rows={3} value={theory} onChange={(e) => setTheory(e.target.value)} />
-          </div>
+          </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={ppe} onChange={(e) => setPpe(e.target.checked)} /> Bài có dùng hóa chất (bắt buộc kính, găng tay, kiểm tra nhãn)
           </label>
@@ -291,14 +291,14 @@ export default function NoCodeLessonWizard() {
           <p className="text-sm text-slate-300">Câu hỏi dùng cho cả kiểm tra trước và sau thí nghiệm. Bỏ trống nếu không cần.</p>
           {quiz.map((q, i) => (
             <div key={i} className="space-y-1 rounded-lg border border-slate-700 p-2">
-              <input className="input" value={q.prompt} placeholder={`Câu hỏi ${i + 1}`} onChange={(e) => setQuiz(quiz.map((x, k) => (k === i ? { ...x, prompt: e.target.value } : x)))} />
+              <input className="input" value={q.prompt} placeholder={`Câu hỏi ${i + 1}`} aria-label={`Nội dung câu ${i + 1}`} onChange={(e) => setQuiz(quiz.map((x, k) => (k === i ? { ...x, prompt: e.target.value } : x)))} />
               {q.options.map((o, oi) => (
-                <label key={oi} className="flex items-center gap-1 text-xs">
-                  <input type="radio" checked={q.correctIndex === oi} onChange={() => setQuiz(quiz.map((x, k) => (k === i ? { ...x, correctIndex: oi } : x)))} aria-label={`Đáp án đúng ${oi + 1}`} />
-                  <input className="input py-1 text-xs" value={o} placeholder={`Phương án ${String.fromCharCode(65 + oi)}`} onChange={(e) => setQuiz(quiz.map((x, k) => (k === i ? { ...x, options: x.options.map((y, j) => (j === oi ? e.target.value : y)) } : x)))} />
-                </label>
+                <div key={oi} className="flex items-center gap-1 text-xs">
+                  <input type="radio" name={`wizard-quiz-${i}`} checked={q.correctIndex === oi} onChange={() => setQuiz(quiz.map((x, k) => (k === i ? { ...x, correctIndex: oi } : x)))} aria-label={`Đáp án đúng là phương án ${oi + 1}`} />
+                  <input className="input py-1 text-xs" value={o} placeholder={`Phương án ${String.fromCharCode(65 + oi)}`} aria-label={`Nội dung phương án ${oi + 1} của câu ${i + 1}`} onChange={(e) => setQuiz(quiz.map((x, k) => (k === i ? { ...x, options: x.options.map((y, j) => (j === oi ? e.target.value : y)) } : x)))} />
+                </div>
               ))}
-              <input className="input py-1 text-xs" value={q.explanation} placeholder="Giải thích" onChange={(e) => setQuiz(quiz.map((x, k) => (k === i ? { ...x, explanation: e.target.value } : x)))} />
+              <input className="input py-1 text-xs" value={q.explanation} placeholder="Giải thích" aria-label={`Giải thích đáp án câu ${i + 1}`} onChange={(e) => setQuiz(quiz.map((x, k) => (k === i ? { ...x, explanation: e.target.value } : x)))} />
             </div>
           ))}
           <button className="btn text-xs" onClick={() => setQuiz([...quiz, { id: `q${quiz.length + 1}`, prompt: '', options: ['', '', '', ''], correctIndex: 0, explanation: '' }])}>

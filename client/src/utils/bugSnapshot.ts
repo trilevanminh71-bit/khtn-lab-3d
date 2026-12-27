@@ -25,6 +25,11 @@ export function getActionLog(): ActionLogItem[] {
   return actionLog.slice();
 }
 
+/** Đổi học sinh trên máy dùng chung → bỏ nhật kí của người trước (nhật kí được gửi kèm bài nộp) */
+export function clearActionLog(): void {
+  actionLog.length = 0;
+}
+
 export interface BugSnapshot {
   format: 'khtn-lab-bug-snapshot';
   appVersion: string;

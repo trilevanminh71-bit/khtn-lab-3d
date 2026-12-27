@@ -5,6 +5,8 @@
 import { useEffect, useState } from 'react';
 import { ShieldAlert, X } from 'lucide-react';
 import { apiFetch, readAdminToken, saveAdminToken } from '../services/appServices';
+import { useLabStore } from '../store/useLabStore';
+import { lessonNameMark, NO_I18N } from '../i18n/userText';
 
 export interface RejectedRow {
   uid: string;
@@ -93,7 +95,7 @@ function EventsViewer({ uid, onClose }: { uid: string; onClose: () => void }) {
                   <tr key={`${e.at}-${i}`} className="border-b border-slate-800">
                     <td className="whitespace-nowrap p-0.5 font-mono text-slate-400">{new Date(e.at).toLocaleTimeString('vi-VN')}</td>
                     <td className="whitespace-nowrap p-0.5">{EVENT_NAMES[e.type] ?? e.type}</td>
-                    <td className="break-all p-0.5 text-slate-300">{e.detail}</td>
+                    <td className="break-all p-0.5 text-slate-300" {...NO_I18N}>{e.detail}</td>
                   </tr>
                 ))}
               </tbody>
@@ -106,6 +108,7 @@ function EventsViewer({ uid, onClose }: { uid: string; onClose: () => void }) {
 }
 
 export function IntegrityPanel({ rejected, pName, eventsUid, onCloseEvents }: { rejected: RejectedRow[]; pName: (id: string) => string; eventsUid: string | null; onCloseEvents: () => void }) {
+  const plugins = useLabStore((s) => s.plugins);
   return (
     <>
       {eventsUid && <EventsViewer uid={eventsUid} onClose={onCloseEvents} />}
@@ -128,9 +131,9 @@ export function IntegrityPanel({ rejected, pName, eventsUid, onCloseEvents }: { 
               <tbody>
                 {rejected.map((r) => (
                   <tr key={r.uid} className="border-b border-slate-800">
-                    <td className="p-1">{r.classCode}</td>
-                    <td className="p-1">{r.studentCode}</td>
-                    <td className="p-1">{pName(r.pluginId)}</td>
+                    <td className="p-1" {...NO_I18N}>{r.classCode}</td>
+                    <td className="p-1" {...NO_I18N}>{r.studentCode}</td>
+                    <td className="p-1" {...lessonNameMark(plugins, r.pluginId)}>{pName(r.pluginId)}</td>
                     <td className="p-1">{r.reasons.join(' ')}</td>
                     <td className="whitespace-nowrap p-1">{r.receivedAt ? new Date(r.receivedAt).toLocaleString('vi-VN') : ''}</td>
                   </tr>

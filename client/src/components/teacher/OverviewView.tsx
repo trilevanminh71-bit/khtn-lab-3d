@@ -8,6 +8,8 @@ import { fmtVi } from '../../services/appServices';
 import { flagLabel, FLAG_LABELS } from '../../utils/integrityFlags';
 import { isFlagged, PASS_SCORE, sortRows, summarize, type SortDir, type SortKey } from '../../utils/teacherStats';
 import type { SubmissionRecord } from '../../types/lab';
+import { useLabStore } from '../../store/useLabStore';
+import { lessonNameMark, nameMark, NO_I18N } from '../../i18n/userText';
 
 const SOURCE = { local: 'Máy này', qr: 'QR', lan: 'LAN', seed: 'Mẫu' } as const;
 
@@ -50,6 +52,7 @@ interface Props {
 
 export function SubmissionTable({ rows, lessonName, onOpen }: Props) {
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'createdAt', dir: 'desc' });
+  const plugins = useLabStore((s) => s.plugins);
   const sorted = sortRows(rows, sort.key, sort.dir, lessonName);
   const toggle = (key: SortKey): void => setSort((s) => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }));
   return (
@@ -72,14 +75,14 @@ export function SubmissionTable({ rows, lessonName, onOpen }: Props) {
         <tbody>
           {sorted.slice(0, 300).map((r) => (
             <tr key={r.uid} className={`cursor-pointer border-b border-slate-800 hover:bg-slate-800 ${r.source === 'seed' ? 'italic text-slate-500' : ''}`} onClick={() => onOpen(r)}>
-              <td className="p-2">{r.classCode}</td>
-              <td className="p-2">{r.studentCode}</td>
+              <td className="p-2" {...NO_I18N}>{r.classCode}</td>
+              <td className="p-2" {...NO_I18N}>{r.studentCode}</td>
               <td className="p-2">
                 <button type="button" className="font-semibold underline-offset-2 hover:underline" aria-label={`Xem bài của ${r.studentName || r.studentCode}`}>
-                  {r.studentName || r.studentCode}
+                  <span {...nameMark(r.studentName || r.studentCode)}>{r.studentName || r.studentCode}</span>
                 </button>
               </td>
-              <td className="p-2">{lessonName(r.pluginId)}</td>
+              <td className="p-2" {...lessonNameMark(plugins, r.pluginId)}>{lessonName(r.pluginId)}</td>
               <td className={`p-2 font-bold ${r.score >= 75 ? 'text-ok' : r.score < PASS_SCORE ? 'text-danger' : ''}`}>{r.score}</td>
               <td className="p-2">{r.relErrorPercent >= 999 ? '—' : `${fmtVi(r.relErrorPercent, 1)}%`}</td>
               <td className="p-2">

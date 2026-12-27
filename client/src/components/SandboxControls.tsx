@@ -47,6 +47,9 @@ import { MIX_REACTIONS } from '../engines/sandboxMixing';
 
 const st = useLabStore.getState;
 
+/** Tên ô nhập kèm đơn vị; không lặp đơn vị đã có trong tên, không ghi ngoặc trống khi không có đơn vị */
+const labelWithUnit = (label: string, unit: string): string => (!unit || label.endsWith(`(${unit})`) ? label : `${label} (${unit})`);
+
 function say(r: { ok: boolean; message: string }): void {
   if (r.message)
     st().toast(r.ok ? (/Nguy hiểm|Tràn|Quá giới hạn/.test(r.message) ? 'warning' : 'info') : 'warning', r.message);
@@ -107,7 +110,7 @@ function NumberField({
           if (e.key === 'Enter') commit((e.target as HTMLInputElement).value);
           if (e.key === 'Escape') setText(null);
         }}
-        aria-label={`${label} (${unit}) — gõ số rồi Enter`}
+        aria-label={`${labelWithUnit(label, unit)} — gõ số rồi Enter`}
         title={`Gõ số từ ${fmtNum(min, step)} đến ${fmtNum(max, step)} rồi Enter`}
       />
       <span className="text-[11px] text-slate-400">{unit}</span>

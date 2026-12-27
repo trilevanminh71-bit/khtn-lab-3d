@@ -9,6 +9,7 @@ import type { ChartDef, LabPluginDef, TrialRecord } from '../types/lab';
 import { buildColumns, cellNumber, derivedValues, matchShowIf, optionLabel } from '../utils/trialTable';
 import { linearRegression } from '../engines/statistics';
 import { useIsLight } from '../utils/theme';
+import { authoredMark, lessonMark } from '../i18n/userText';
 
 const THEME = {
   screen: { series: ['#3987e5', '#d95926', '#199e70'], ink: '#e2e8f0', muted: '#94a3b8', grid: '#1e293b', axis: '#475569', surface: '#0f172a' },
@@ -17,8 +18,16 @@ const THEME = {
 
 const W = 360;
 const H = 210;
-const M = { l: 48, r: 14, t: 14, b: 38 };
+const MARGIN = { l: 48, r: 14, t: 14, b: 38 };
+/** Tên trục tung (xoay dọc) chiếm từ mép trái tới x này */
+const Y_TITLE_RIGHT = 17;
 const fmt = (v: number): string => v.toLocaleString('vi-VN', { maximumSignificantDigits: 4 });
+
+/** Lề trái đủ cho tên trục + số vạch chia dài nhất (chữ 10 px, rộng ≈ 6,3 px mỗi kí tự), để hai thứ không đè nhau */
+export function leftMargin(tickLabels: string[]): number {
+  const longest = Math.max(0, ...tickLabels.map((t) => t.length));
+  return Math.max(MARGIN.l, Math.ceil(Y_TITLE_RIGHT + 4 + longest * 6.3 + 6));
+}
 
 /** Các vạch chia "đẹp" bao trọn [lo, hi] */
 export function niceTicks(lo: number, hi: number, count = 4): number[] {
@@ -102,6 +111,7 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
   const bar = def.kind === 'bar';
   const ys = all.map((q) => q.y).concat(def.refLine ? [def.refLine.value] : [], bar ? [0] : []);
   const yT = niceTicks(Math.min(...ys), Math.max(...ys));
+  const M = { ...MARGIN, l: leftMargin(yT.map(fmt)) };
   const [y0, y1] = [yT[0], yT[yT.length - 1]];
   const sy = (v: number): number => H - M.b - ((v - y0) / (y1 - y0)) * (H - M.t - M.b);
   // Trục hoành: biểu đồ cột dùng nhóm rời rạc; còn lại dùng thang liên tục
@@ -147,13 +157,13 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
 
   return (
     <figure className="m-0">
-      <figcaption className="text-xs font-semibold" style={{ color: C.ink }}>
+      <figcaption className="text-xs font-semibold" style={{ color: C.ink }} {...authoredMark(plugin, def.title)}>
         {def.title}
       </figcaption>
       {series.length > 1 && (
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]" style={{ color: C.muted }}>
           {series.map((s) => (
-            <span key={s.name} className="inline-flex items-center gap-1">
+            <span key={s.name} className="inline-flex items-center gap-1" {...lessonMark(plugin, s.name)}>
               <svg width="14" height="14" aria-hidden="true">
                 <Marker slot={bar ? 1 : s.slot} cx={7} cy={7} color={C.series[s.slot]} surface={C.surface} />
               </svg>
@@ -189,10 +199,10 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
               )
             )}
         <line x1={M.l} x2={W - M.r} y1={sy(bar ? Math.max(y0, 0) : y0)} y2={sy(bar ? Math.max(y0, 0) : y0)} stroke={C.axis} strokeWidth={1} />
-        <text x={M.l + plotW / 2} y={H - 6} textAnchor="middle" fontSize="10.5" fill={C.muted}>
+        <text x={M.l + plotW / 2} y={H - 6} textAnchor="middle" fontSize="10.5" fill={C.muted} {...authoredMark(plugin, def.xLabel)}>
           {def.xLabel}
         </text>
-        <text x={12} y={M.t + (H - M.t - M.b) / 2} textAnchor="middle" fontSize="10.5" fill={C.muted} transform={`rotate(-90 12 ${M.t + (H - M.t - M.b) / 2})`}>
+        <text x={12} y={M.t + (H - M.t - M.b) / 2} textAnchor="middle" fontSize="10.5" fill={C.muted} transform={`rotate(-90 12 ${M.t + (H - M.t - M.b) / 2})`} {...authoredMark(plugin, def.yLabel)}>
           {def.yLabel}
         </text>
         {bar &&

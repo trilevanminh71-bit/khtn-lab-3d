@@ -4,13 +4,15 @@
  * chỉ có khi bản ghi giữ `sheet` (bài thu bằng QR không mang theo — phiếu in ghi rõ).
  */
 import { FileSearch, Printer, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { getMisconception } from '../../data/misconceptionKB';
 import { fmtVi } from '../../services/appServices';
 import { flagLabel } from '../../utils/integrityFlags';
 import { printElement } from '../../utils/printSheet';
+import { useModalKeyboard } from '../ModalShell';
 import { TrialTable } from '../TrialTable';
 import type { LabPluginDef, SubmissionRecord } from '../../types/lab';
+import { lessonMark, nameMark, NO_I18N } from '../../i18n/userText';
 
 interface Props {
   record: SubmissionRecord;
@@ -22,16 +24,7 @@ interface Props {
 
 export function SubmissionDrawer({ record: r, plugin, schoolName, onClose, onShowEvents }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.stopImmediatePropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  const drawerRef = useModalKeyboard<HTMLElement>(onClose);
 
   const rows: Array<[string, string]> = [
     ['Điểm báo cáo', `${r.score}/100`],
@@ -45,9 +38,9 @@ export function SubmissionDrawer({ record: r, plugin, schoolName, onClose, onSho
 
   return (
     <div className="modal-backdrop fixed inset-0 z-[70] flex justify-end bg-black/60" onClick={onClose}>
-      <aside className="card modal-card flex h-full w-full max-w-2xl flex-col rounded-none" role="dialog" aria-modal="true" aria-label={`Bài của ${r.studentName || r.studentCode}`} onClick={(e) => e.stopPropagation()}>
+      <aside ref={drawerRef} tabIndex={-1} className="card modal-card flex h-full w-full max-w-2xl flex-col rounded-none outline-none" role="dialog" aria-modal="true" aria-label={`Bài của ${r.studentName || r.studentCode}`} onClick={(e) => e.stopPropagation()}>
         <header className="flex items-center gap-2 border-b border-slate-700 px-4 py-3">
-          <b className="min-w-0 flex-1 truncate">{r.studentName || r.studentCode} · {r.classCode}</b>
+          <b className="min-w-0 flex-1 truncate" {...nameMark(r.studentName || r.studentCode)}>{r.studentName || r.studentCode} · {r.classCode}</b>
           {r.synced && r.source !== 'seed' && (
             <button type="button" className="btn text-xs" onClick={() => onShowEvents(r.uid)}>
               <FileSearch size={14} /> Nhật kí thao tác
@@ -63,13 +56,13 @@ export function SubmissionDrawer({ record: r, plugin, schoolName, onClose, onSho
         <div className="flex-1 overflow-y-auto p-3">
           <div ref={sheetRef} id="print-report" className="space-y-3 bg-white p-4 text-sm text-slate-900">
             <div className="border-b-2 border-slate-800 pb-2 text-center">
-              <p className="text-xs uppercase">{schoolName.trim() || 'Trường: ……………………………………'}</p>
+              <p className="text-xs uppercase" {...(schoolName.trim() ? NO_I18N : {})}>{schoolName.trim() || 'Trường: ……………………………………'}</p>
               <h2 className="text-base font-bold uppercase">Phiếu báo cáo thí nghiệm</h2>
-              <p className="font-semibold">{plugin?.title ?? r.pluginId}</p>
-              <p className="text-xs">{plugin?.sgkRef}</p>
+              <p className="font-semibold" {...lessonMark(plugin, plugin?.title)}>{plugin?.title ?? r.pluginId}</p>
+              <p className="text-xs" {...lessonMark(plugin, plugin?.sgkRef)}>{plugin?.sgkRef}</p>
             </div>
             <p>
-              <b>Học sinh:</b> {r.studentName || '—'} · <b>Mã HS:</b> {r.studentCode} · <b>Lớp:</b> {r.classCode} · <b>Ngày nộp:</b> {new Date(r.createdAt).toLocaleDateString('vi-VN')}
+              <b>Học sinh:</b> <span {...nameMark(r.studentName)}>{r.studentName || '—'}</span> · <b>Mã HS:</b> <span {...NO_I18N}>{r.studentCode}</span> · <b>Lớp:</b> <span {...NO_I18N}>{r.classCode}</span> · <b>Ngày nộp:</b> {new Date(r.createdAt).toLocaleDateString('vi-VN')}
             </p>
             <table className="w-full border-collapse text-xs">
               <tbody>
@@ -86,7 +79,7 @@ export function SubmissionDrawer({ record: r, plugin, schoolName, onClose, onSho
                 <h3 className="font-bold">Bảng số liệu ({r.sheet.trials.length} lần đo)</h3>
                 <TrialTable plugin={plugin} trials={r.sheet.trials} print />
                 <h3 className="font-bold">Kết luận của học sinh</h3>
-                <p className="whitespace-pre-wrap rounded border border-slate-300 p-2">{r.sheet.conclusion || '(Chưa viết kết luận)'}</p>
+                <p className="whitespace-pre-wrap rounded border border-slate-300 p-2" {...(r.sheet.conclusion ? NO_I18N : {})}>{r.sheet.conclusion || '(Chưa viết kết luận)'}</p>
                 <h3 className="font-bold">Điểm từng tiêu chí</h3>
                 <table className="w-full border-collapse text-xs">
                   <tbody>

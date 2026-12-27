@@ -15,11 +15,15 @@
 
 - Liên kết plugin ↔ công thức qua `solverId` (xem `engines/solverRegistry.ts`).
 - Liên kết plugin ↔ cảnh 3D qua `sceneTemplate`: 5 template dùng cho Wizard (`track | circuit | beaker | titration | microscope`) + template chuyên biệt (`force | airtrack | molecule | cell | membrane | signal`; `track` có `sceneOptions.rig` = `mc964` / `freefall2`).
-- 24 bài mặc định; thứ tự `BUILTIN_PLUGINS` mã hóa trong QR → chỉ thêm vào cuối; bài tự tạo bắt đầu từ `CUSTOM_INDEX_BASE = 500`. Ngộ nhận tối đa 31 mục (mặt nạ bit), chỉ thêm cuối.
+- 24 bài mặc định; thứ tự `BUILTIN_PLUGINS` mã hóa trong QR → chỉ thêm vào cuối; bài tự tạo ghi trong QR bằng `CUSTOM_HASH_BASE` (1 000 000) + mã băm của id nên máy nào cũng giải ra đúng bài; dải từ `CUSTOM_INDEX_BASE = 500` chỉ còn để đọc mã của bản cũ. Ngộ nhận tối đa 31 mục (mặt nạ bit), chỉ thêm cuối.
+- Kết quả tính từ số liệu đi qua `computeResult` (`utils/trialTable.ts`): phiếu, khóa nút nộp và chấm điểm dùng chung, không tự gọi `trueResult` / `estimateFromTrials`. `validity.varyParam {key, minDistinct, sameParam?}` = phải đo ở đủ số giá trị khác nhau (cùng một lựa chọn `sameParam`); không dùng khóa đã có trong `fixedParams`.
+- Bộ giải có thể khai báo `rejectionReason` (vì sao lần đo bị loại) và `missingData` (còn thiếu loại phép đo nào → khóa nút Nộp bài); không để lộ thông số ẩn. Sự cố có `severity: 'info'` chỉ là nhắc nhở.
 - Bảng số liệu/biểu đồ/phiếu in dùng chung `utils/trialTable.ts`, `components/TrialTable.tsx`, `DataChart.tsx`, `WorksheetModal.tsx`. Đổi thông số bài → tăng `version` (nháp cũ bị bỏ qua).
 - Dữ liệu tách theo tài khoản học sinh (`utils/accountKey.ts`, mã `lớp-mãHS`, khách = `khach`): nháp IndexedDB bảng `accountDrafts` (Dexie v2, khóa `tàiKhoản::pluginId`; v1 `drafts` dùng chung đã chuyển cho tài khoản đang đăng nhập lúc nâng cấp), quy trình 5 bước `atomix_process:<tk>:<bài>`, kịch bản Thí nghiệm tự do `atomix_sandbox_scenarios:<tk>`.
+- Nộp bài ghi qua `storeSubmission` (`offline/db.ts`): bài nộp, khảo sát và hàng đợi gửi trong MỘT giao dịch; không ghi lẻ từng bảng.
+- Hiệu năng 3D: `core/framePacer.ts` (đứng yên ~30 khung/giây, thao tác thì chạy hết tốc độ, ngừng vẽ khi bị hộp thoại toàn màn hình che), `core/sceneMotion.ts` (cảnh đang chuyển động hay không), `core/autoQuality.ts` (chế độ Tự động bắt đầu ở mức trung bình, chạy mượt mới lên cao). Lớp CSS `modal-backdrop` phải có trên mọi hộp thoại toàn màn hình vì framePacer nhận ra "bị che" qua lớp này.
 - Hướng dẫn từng bước: dữ liệu `data/guidedSteps.ts` (thiếu / không khớp plugin → fallback 5 bước), bộ máy thuần `utils/guidedSteps.ts`, trạng thái `store/useGuidedStore.ts` (localStorage `atomix_guided:<tk>:<bài>`), thẻ `components/GuidedCoach.tsx`; nút cần làm sáng gắn `data-guide`, vật 3D dùng `setHighlightTag`. Sửa `steps`/`params` của bài → sửa bước tương ứng (test báo lệch).
-- Song ngữ VI/EN: mã nguồn vẫn viết chuỗi tiếng Việt; `i18n/domTranslator.ts` (MutationObserver) dịch nút chữ + title/placeholder/aria-label/alt theo `i18n/enDictionary.ts` khi chọn EN (nút `i18n/LangToggle.tsx`, localStorage `atomix_lang`); bộ dịch + từ điển tải lười, chỉ khi bật EN. Phần nào không muốn dịch gắn `data-no-i18n`. Thêm chuỗi giao diện mới → thêm bản dịch (`node scripts/i18n-missing.cjs` liệt kê chuỗi chưa dịch). Nội dung lí thuyết, câu hỏi trắc nghiệm, chú thích dụng cụ, hướng dẫn từng bước chưa dịch.
+- Song ngữ VI/EN: mã nguồn vẫn viết chuỗi tiếng Việt; `i18n/domTranslator.ts` (MutationObserver) dịch nút chữ + title/placeholder/aria-label/alt theo `i18n/enDictionary.ts` khi chọn EN (nút `i18n/LangToggle.tsx`, localStorage `atomix_lang`); bộ dịch + từ điển tải lười, chỉ khi bật EN. Phần nào không muốn dịch gắn `data-no-i18n`. Thêm chuỗi giao diện mới → thêm bản dịch (`node scripts/i18n-missing.cjs` liệt kê chuỗi chưa dịch; có test giữ không vượt `BASELINE`, các mục còn lại đều không cần dịch). Từ điển phủ cả lí thuyết, câu hỏi, chú thích dụng cụ và hướng dẫn từng bước. Câu ghép lúc chạy (danh sách, nhiều ý nối bằng "; ") do `i18n/translate.ts` dịch từng phần. Từ khóa kết luận hiện nguyên tiếng Việt vì bộ chấm so khớp chữ tiếng Việt. Chữ của học sinh / giáo viên (tên, lớp, trường, kết luận, ghi chép, bài tự soạn) không được dịch: phần tử gắn `NO_I18N` / `nameMark` / `lessonMark` / `<LessonText>`, tên nằm trong câu ghép khai báo ở `VERBATIM_HOLES` (`i18n/translate.ts`); không chèn kí tự vô hình và không thay chữ trong câu của ứng dụng; test quét mã nguồn báo chỗ quên.
 - Vai trò: sảnh có tab Học sinh / Giáo viên; hồ sơ giáo viên → `TeacherApp` (chỉ Cổng giáo viên, không Phòng Lab), cũng mở được ở `/giao-vien`. Phiên PIN 30 phút giữ trong sessionStorage (`atomix_pin_until`).
 - Tài khoản giáo viên theo môn/lớp: `utils/teachers.ts` (localStorage `atomix_teachers`, chỉ trên máy); PIN trong Cài đặt = quản trị; hồ sơ `teacherId` trống = quản trị.
 - Cổng giáo viên là không gian toàn màn hình (`TeacherPortal` + `components/teacher/`, số liệu ở `utils/teacherStats.ts`); bài nộp mới giữ `sheet` để in lại phiếu. Sảnh nhớ 4 học sinh gần đây (`atomix_recent_students`).
@@ -32,7 +36,7 @@
 Frontend: react/react-dom ^18.3.1, typescript ^5.5.3, vite ^5.4.0, vitest ^2.1.0, three ^0.169.0, @types/three ^0.169.0,
 zustand ^4.5.5, dexie ^4.0.8, lucide-react ^0.445.0, vite-plugin-pwa ^0.20.5, qrcode ^1.5.4, @types/qrcode ^1.5.5,
 jsqr ^1.4.0, @fontsource-variable/inter ^5.3.2, @fontsource-variable/jetbrains-mono ^5.3.1, @fontsource/be-vietnam-pro ^5.3.1, tailwindcss ^3.4.10, postcss ^8.4.47, autoprefixer ^10.4.20.
-Backend: fastapi, uvicorn[standard], sqlalchemy[asyncio] (kèm greenlet — bắt buộc cho async), aiosqlite, asyncpg, psycopg2-binary, pydantic, google-genai, python-dotenv.
+Backend: fastapi, uvicorn[standard], sqlalchemy[asyncio] (kèm greenlet — bắt buộc cho async), aiosqlite, asyncpg, psycopg2-binary, pydantic, google-genai, python-dotenv — ghim đúng phiên bản trong `server/requirements.txt` (Python 3.12).
 
 ## 3. Quy ước code
 
@@ -42,11 +46,12 @@ Backend: fastapi, uvicorn[standard], sqlalchemy[asyncio] (kèm greenlet — bắ
 - Font đóng gói cục bộ (không CDN), `src/styles/fonts.css`: Inter (nội dung), Be Vietnam Pro 600/700 (tiêu đề), JetBrains Mono (số liệu); chỉ bộ chữ Latin + tiếng Việt, PWA precache `woff2`. Màu/giao diện chung ở `src/styles/theme.css` (sáng mặc định). PIN mặc định `2026` (lưu dạng SHA-256).
 - Cổng kiểm thử bắt buộc:
   - `cd client && npm install && npx tsc --noEmit && npm run test && npm run build`
+  - `cd server && pip install -r requirements-dev.txt && python -m pytest` (dùng SQLite tạm, không đụng `local_lab.db`)
   - `python -m py_compile server/app/main.py server/app/database.py server/app/models.py server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py server/app/api/submissions.py server/app/api/tutor.py server/app/ratelimit.py`
 
 ## 4. Ghi chú kĩ thuật đã kiểm chứng
 
-- **Cổng cố định: Frontend 5175, Backend 8001** (5173/8000 dành cho dự án khác). Vite `strictPort`, proxy `/api` → 8001; app tự dò API `<hostname>:8001`.
+- **Cổng cố định: Frontend 5175, Backend 8001** (5173/8000 dành cho dự án khác). Vite `strictPort`, proxy `/api` → 8001; app tự dò API `<hostname>:8001`. Bản USB chạy ở 8080: bài lưu gắn với địa chỉ này, nên khi cổng bận trình khởi động hỏi trước rồi mới đổi cổng.
 
 - Engine dev: `window.__khtnEngine` (chỉ khi `import.meta.env.DEV`) để kiểm tra cảnh 3D từ DevTools.
 - Trình duyệt nhúng của Claude desktop chặn Service Worker → kiểm tra PWA/offline bằng Chrome/Edge thật.

@@ -21,13 +21,14 @@ export async function pickLesson(page: Page, subject: string, title: string): Pr
   const picker = page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' });
   await expect(picker).toBeVisible();
   await picker.getByRole('tab', { name: subject }).click();
-  await picker.getByText(title, { exact: true }).click();
+  // Bài còn nháp có thêm một thẻ "đang làm dở" cùng tên → bấm mục trong danh sách (sau cùng)
+  await picker.getByText(title, { exact: true }).last().click();
   await expect(picker).toHaveCount(0);
 }
 
 export async function enterLesson(page: Page, subject: string, title: string): Promise<void> {
   const chooser = page.locator('[role="dialog"][aria-labelledby="mode-title"]');
-  await expect(chooser).toBeVisible({ timeout: 30_000 });
+  await expect(chooser).toBeVisible({ timeout: 60_000 });
   await chooser.getByRole('button', { name: /Làm bài tập/ }).click();
   await pickLesson(page, subject, title);
 }

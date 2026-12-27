@@ -50,6 +50,40 @@ interface Row {
   uid: string;
   synced?: boolean;
   likert?: number[];
+  sheet?: { conclusion: string };
+}
+
+type IdbAdd = typeof IDBObjectStore.prototype.add;
+/** Bộ nhớ trình duyệt đầy: mọi lần ghi bài nộp đều lỗi, các bảng khác vẫn ghi được */
+async function breakStorage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { idbAdd?: IdbAdd };
+    const add = (w.idbAdd ??= IDBObjectStore.prototype.add);
+    IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...a) {
+      if (this.name === 'submissions') throw new DOMException('đầy', 'QuotaExceededError');
+      return add.apply(this, a);
+    };
+  });
+}
+
+async function fixStorage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.add = (window as unknown as { idbAdd: IdbAdd }).idbAdd;
+  });
+}
+
+/** Nháp còn nguyên và còn đó cả sau một chu kì tự lưu 5 giây */
+async function expectDraft(page: Page): Promise<void> {
+  await page.waitForTimeout(6000);
+  const drafts = await readTable<{ trials: unknown[]; conclusion: string }>(page, 'accountDrafts');
+  expect(drafts).toHaveLength(1);
+  expect(drafts[0].trials.length).toBeGreaterThanOrEqual(3);
+  expect(drafts[0].conclusion).toBe(CONCLUSION);
+}
+
+/** Bài mở lại từ nháp có thể không hỏi lại bài đầu giờ */
+async function skipPretestIfShown(page: Page): Promise<void> {
+  if (await page.locator(PRE).waitFor({ timeout: 8000 }).then(() => true, () => false)) await skipPretest(page);
 }
 
 test.describe('Điện thoại 390 × 844', () => {
@@ -64,12 +98,14 @@ test.describe('Điện thoại 390 × 844', () => {
     await inViewport(page, page.locator('[data-tour="ppe"] button'));
     await wearPpe(page);
     await inViewport(page, page.locator('[data-tour="ppe"] button'));
+    // Q5: thanh điều khiển không bị cắt, cả trước lần đo đầu lẫn khi có thêm nút "Xem lại"
+    const bar = page.getByRole('toolbar', { name: 'Điều khiển mô phỏng' });
+    const overflow = (): Promise<number> => bar.evaluate((e) => e.scrollWidth - e.clientWidth);
+    expect(await overflow()).toBeLessThanOrEqual(0);
     await firstMeasure(page);
     await settled(page);
-    // Q5: có thêm nút "Xem lại", thanh điều khiển vẫn không bị cắt
-    const bar = page.getByRole('toolbar', { name: 'Điều khiển mô phỏng' });
     await expect(bar.getByRole('button', { name: 'Xem lại' })).toBeVisible();
-    expect(await bar.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await overflow()).toBeLessThanOrEqual(0);
 
     // Q1, Q2: từ lần đo hỏng, mở thanh trượt thấy ngay, chỉnh tới khi đạt điểm cuối
     const slider = page.locator('#param-added');
@@ -136,26 +172,54 @@ test.describe('Điện thoại 390 × 844', () => {
     });
     expect(overlap).toBe(false);
 
-    // Bộ nhớ trình duyệt lỗi: không được nói là đã nộp; lưu lại được thì thôi báo lỗi
-    await page.evaluate(() => {
-      const w = window as unknown as { idbAdd: typeof IDBObjectStore.prototype.add };
-      w.idbAdd = IDBObjectStore.prototype.add;
-      IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...a) {
-        if (this.name === 'submissions') throw new DOMException('đầy', 'QuotaExceededError');
-        return w.idbAdd.apply(this, a);
-      };
-    });
+    // Bộ nhớ trình duyệt lỗi: không được coi là đã nộp, nháp còn nguyên, báo lỗi phải nằm trong màn hình
+    await breakStorage(page);
     await confirm.click();
     await expect(banner).toContainText('Chưa lưu được bài trên máy này');
+    await expect(banner).toBeInViewport({ ratio: 1 });
     await expect(sheet.getByAltText('Mã QR nộp bài')).toBeVisible();
+    await expect(sheet.getByText(/Giá trị thực \(ẩn\)/)).toHaveCount(0);
     expect(await readTable(page, 'submissions')).toHaveLength(0);
-    await page.evaluate(() => {
-      IDBObjectStore.prototype.add = (window as unknown as { idbAdd: typeof IDBObjectStore.prototype.add }).idbAdd;
-    });
-    await expect(async () => {
-      if (await banner.getByRole('button', { name: 'Thử lưu lại' }).count()) await banner.getByRole('button', { name: 'Thử lưu lại' }).click();
-      await expect(banner).toContainText('Đã nộp bài', { timeout: 1500 });
-    }).toPass();
+    await expectDraft(page);
+    // Thử lại vẫn lỗi: được báo ngay, chưa khép lượt làm
+    await banner.getByRole('button', { name: 'Thử lưu lại' }).click();
+    await expect(page.getByText('Vẫn chưa lưu được trên máy này.', { exact: false })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await expect(hud(page).getByRole('button', { name: 'Xem phiếu báo cáo' })).toHaveCount(0);
+    await expect(hud(page).getByRole('button', { name: 'Làm lại bài này' })).toHaveCount(0);
+
+    // Tải lại trang: mở tiếp đúng bài làm dở, sửa được và nộp lại
+    await page.reload();
+    await enterLesson(page, SUBJECT, TITRATION);
+    await skipPretestIfShown(page);
+    await page.getByRole('button', { name: 'Mở đầy đủ bảng bài học' }).click();
+    await hud(page).getByRole('tab', { name: 'Kết quả' }).click();
+    await expect(page.locator('#conclusion')).toHaveValue(CONCLUSION);
+    await hud(page).locator('[data-guide~="report"]').click();
+    await answerPostQuiz(page);
+    await rateSurvey(page, 4);
+    await sheet.getByRole('textbox', { name: /Góp ý thêm/ }).fill('Rất hay');
+    await breakStorage(page);
+    await confirm.click();
+    await expect(banner).toContainText('Chưa lưu được bài trên máy này');
+
+    // Sửa kết luận sau khi lưu hỏng: phiếu phải lấy bản mới, vẫn giữ số sao và góp ý
+    await sheet.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await page.locator('#conclusion').fill(`${CONCLUSION} Đã sửa.`);
+    await hud(page).locator('[data-guide~="report"]').click();
+    await expect(banner).toContainText('CHƯA nộp bài');
+    await expect(sheet.getByRole('radio', { name: '4 sao', checked: true })).toHaveCount(5);
+    await confirm.click();
+    await expect(banner).toContainText('Chưa lưu được bài trên máy này');
+
+    // Bộ nhớ hết lỗi: một lần bấm là lưu được, lúc đó mới khép lượt làm và xóa nháp
+    await fixStorage(page);
+    await banner.getByRole('button', { name: 'Thử lưu lại' }).click();
+    await expect(banner).toContainText('Đã nộp bài');
+    const stored = await readTable<Row>(page, 'submissions');
+    expect(stored).toHaveLength(1);
+    expect(stored[0].sheet?.conclusion).toContain('Đã sửa.');
+    await expect.poll(async () => (await readTable(page, 'accountDrafts')).length).toBe(0);
     expect(await readTable(page, 'syncQueue')).toHaveLength(1);
 
     // Q6: mở lại phiếu vẫn thấy đã nộp và đúng số sao, góp ý
@@ -194,7 +258,7 @@ test('làm lại bài đã nộp (nút "Làm lại bài này", rồi tải lại
   let volume = '';
   const attempt = async (): Promise<void> => {
     // Bỏ qua bài đầu giờ = bước đã bỏ qua được lưu lại theo lượt làm
-    if (await page.locator(PRE).waitFor({ timeout: 8000 }).then(() => true, () => false)) await skipPretest(page);
+    await skipPretestIfShown(page);
     await wearPpe(page);
     await firstMeasure(page);
     await settled(page);

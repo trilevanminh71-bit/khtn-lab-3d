@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { CheckCircle2, CircleAlert, Printer, Send, TrendingUp, TriangleAlert } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
-import { useLabStore } from '../store/useLabStore';
+import { useLabStore, type LabState } from '../store/useLabStore';
 import { gradeQuiz, gradeSubmission } from '../engines/gradingEngine';
 import { audit, db, flushSyncQueue, storeSubmission } from '../offline/db';
 import { encodeQrPayload } from '../utils/qrSyncCodec';
@@ -43,13 +43,18 @@ const LIKERT_QUESTIONS = [
   'Em muốn tiếp tục học bằng KHTN-Lab 3D'
 ];
 
-const submitGuard = createGuard(2000);
+/** Chống bấm đúp: khóa trong lúc đang nộp; khoảng nghỉ ngắn để bấm lại ngay sau thông báo vẫn có tác dụng */
+const submitGuard = createGuard(400);
+/** Nút "Thử lưu lại": chỉ khóa trong lúc đang lưu */
+const retryGuard = createGuard(0);
 /** Bài vừa nộp: saved = đã ghi vào bộ nhớ máy; delivery = máy chủ lớp đã nhận / từ chối / còn chờ gửi */
 interface Submitted {
   rec: SubmissionRecord;
   qrText: string;
   qrUrl: string;
   comment: string;
+  /** Dấu nhận dạng phần bài làm lúc bấm nộp (workOf) */
+  source: string;
   saved: boolean;
   delivery: 'waiting' | 'sent' | 'rejected';
   reasons?: string[];
@@ -57,7 +62,13 @@ interface Submitted {
 /** Khóa = uid của lượt làm */
 const submittedCache = new Map<string, Submitted>();
 
+/** Mã của lượt làm đang mở */
+const uidOf = (x: Pick<LabState, 'session' | 'plugin' | 'startedAt'>): string => `${x.session?.classCode ?? 'TUDO'}-${x.session?.studentCode ?? 'KHACH'}-${x.plugin.id}-${x.startedAt}`;
+
 const surveyOf = (rec: SubmissionRecord, comment: string): Omit<SurveyRecord, 'id'> => ({ pluginId: rec.pluginId, studentCode: rec.studentCode, ratings: rec.likert, comment, createdAt: rec.createdAt });
+
+/** Phần bài làm học sinh còn sửa được khi lần lưu hỏng */
+const workOf = (x: Pick<LabState, 'trials' | 'studentValue' | 'conclusion'>): string => JSON.stringify([x.trials, x.studentValue, x.conclusion]);
 
 /** Dải tình trạng nộp bài ở đầu phiếu (không in) */
 function SubmitBanner({ done, missing, onSurvey, onRetry }: { done: Submitted | null; missing: number; onSurvey: () => void; onRetry: () => void }) {
@@ -120,11 +131,22 @@ export default function LabReportModal() {
     }))
   );
   const st = useLabStore.getState;
-  const uid = `${s.session?.classCode ?? 'TUDO'}-${s.session?.studentCode ?? 'KHACH'}-${s.plugin.id}-${s.startedAt}`;
-  const [done, setDone] = useState<Submitted | null>(submittedCache.get(uid) ?? null);
-  // Mở lại phiếu đã nộp: hiện đúng số sao và góp ý em đã gửi
-  const [likert, setLikert] = useState<number[]>(done?.rec.likert ?? [0, 0, 0, 0, 0]);
-  const [comment, setComment] = useState(done?.comment ?? '');
+  const uid = uidOf(s);
+  const cached = submittedCache.get(uid);
+  // Lần lưu hỏng mà sau đó em đã sửa bài → bỏ bản cũ, phiếu và mã QR phải lấy số liệu mới
+  const [done, setDone] = useState<Submitted | null>(cached && (cached.saved || cached.source === workOf(s)) ? cached : null);
+  // Mở lại phiếu: hiện đúng số sao và góp ý em đã chấm
+  const [likert, setLikert] = useState<number[]>(cached?.rec.likert ?? [0, 0, 0, 0, 0]);
+  const [comment, setComment] = useState(cached?.comment ?? '');
+  /** Chỉ bài đã ghi được vào máy mới là đã nộp */
+  const saved = !!done?.saved;
+  const failed = !!done && (!done.saved || done.delivery === 'rejected');
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const showBanner = (): void => bannerRef.current?.scrollIntoView({ block: 'center' });
+  useEffect(() => {
+    // Nút nộp ở cuối phiếu, dải báo lỗi ở đầu phiếu → đưa lỗi vào tầm mắt
+    if (failed) showBanner();
+  }, [failed]);
   const close = (): void => st().closeModal();
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -138,7 +160,7 @@ export default function LabReportModal() {
   };
   useEffect(() => {
     // Phiếu mở lại sau khi hàng đợi có thể đã được gửi ngầm
-    if (done?.saved) void refreshDelivery(done);
+    if (done && saved) void refreshDelivery(done);
   }, []);
 
   const computed = useMemo(() => {
@@ -184,7 +206,6 @@ export default function LabReportModal() {
       return;
     }
     void submitGuard.run(async () => {
-      const startedAt = s.startedAt;
       const rec: SubmissionRecord = {
         uid,
         pluginId: s.plugin.id,
@@ -231,25 +252,40 @@ export default function LabReportModal() {
         createdAtMin: Math.floor(rec.createdAt / 60000)
       });
       const qrUrl = await QRCode.toDataURL(qrText, { errorCorrectionLevel: 'L', margin: 2, width: 320 });
-      let saved = true;
+      const result: Submitted = { rec, qrText, qrUrl, comment, source: workOf(s), saved: false, delivery: 'waiting' };
+      let stored: Submitted | null;
       try {
-        if (!(await storeSubmission(rec, surveyOf(rec, comment)))) {
-          // Mã lượt này đã có bài trên máy (ví dụ mở lại nháp cũ) → chưa ghi gì; cấp mã mới để lần bấm sau lưu được
-          st().renewAttempt();
-          st().toast('warning', 'Chưa lưu: lượt làm này đã được nộp trước đó. Bấm "Xác nhận nộp bài" lần nữa để nộp thành một lượt mới.');
-          return;
-        }
+        stored = await store(result);
       } catch {
-        saved = false;
+        // Chưa lưu được: vẫn là bài đang làm. Giữ nháp, hiện mã QR và nút thử lại
+        submittedCache.set(uid, result);
+        setDone(result);
+        vibrate('warning');
+        void st().flushDraft();
+        return;
       }
-      const result: Submitted = { rec, qrText, qrUrl, comment, saved, delivery: 'waiting' };
-      submittedCache.set(uid, result);
-      setDone(result);
-      // Khép lượt làm ngay khi đã lưu, không chờ mạng: đóng trang lúc đang gửi cũng không nộp trùng
-      if (st().startedAt === startedAt) st().markSubmitted();
-      vibrate(saved ? 'success' : 'warning');
-      if (saved) await deliver(result);
+      if (stored) await deliver(stored);
     });
+  };
+
+  /** Ghi bài vào máy; CHỈ khi ghi xong mới khép lượt làm (khép lượt sẽ xóa nháp). Lỗi bộ nhớ → ném lỗi cho nơi gọi */
+  const store = async (d: Submitted): Promise<Submitted | null> => {
+    if (!(await storeSubmission(d.rec, surveyOf(d.rec, d.comment)))) {
+      // Mã lượt này đã có bài trên máy (ví dụ mở lại nháp cũ) → chưa ghi gì; cấp mã mới để lần bấm sau lưu được
+      submittedCache.delete(d.rec.uid);
+      setDone(null);
+      st().renewAttempt();
+      st().toast('warning', 'Chưa lưu: lượt làm này đã được nộp trước đó. Bấm "Xác nhận nộp bài" lần nữa để nộp thành một lượt mới.');
+      return null;
+    }
+    const next: Submitted = { ...d, saved: true };
+    submittedCache.set(d.rec.uid, next);
+    setDone(next);
+    // Khép lượt làm ngay khi đã lưu, không chờ mạng: đóng trang lúc đang gửi cũng không nộp trùng
+    const now = st();
+    if (uidOf(now) === d.rec.uid) now.markSubmitted();
+    vibrate('success');
+    return next;
   };
 
   /** Gửi hàng đợi rồi đọc lại đúng bài này (hàng đợi có thể chứa bài của bạn khác) để báo trung thực */
@@ -261,17 +297,16 @@ export default function LabReportModal() {
 
   const retrySave = (): void => {
     if (!done || done.saved) return;
-    void submitGuard.run(async () => {
+    void retryGuard.run(async () => {
+      let stored: Submitted | null;
       try {
-        await storeSubmission(done.rec, surveyOf(done.rec, done.comment));
+        stored = await store(done);
       } catch {
         st().toast('warning', 'Vẫn chưa lưu được trên máy này. Hãy đưa mã QR cho thầy cô quét.');
+        showBanner();
         return;
       }
-      const next: Submitted = { ...done, saved: true };
-      submittedCache.set(next.rec.uid, next);
-      setDone(next);
-      await deliver(next);
+      if (stored) await deliver(stored);
     });
   };
 
@@ -309,10 +344,17 @@ export default function LabReportModal() {
               <Send size={16} /> Xác nhận nộp bài
             </button>
           )}
+          {done && !saved && (
+            <button className="btn-primary" onClick={retrySave}>
+              <Send size={16} /> Thử lưu lại
+            </button>
+          )}
         </>
       }
     >
-      <SubmitBanner done={done} missing={likertMissing} onSurvey={goToSurvey} onRetry={retrySave} />
+      <div ref={bannerRef}>
+        <SubmitBanner done={done} missing={likertMissing} onSurvey={goToSurvey} onRetry={retrySave} />
+      </div>
       <div ref={sheetRef} id="print-report" className="mx-auto max-w-[210mm] space-y-3 bg-white p-4 text-slate-900 sm:p-6">
         <header className="border-b-2 border-slate-800 pb-2 text-center">
           <p className="text-xs uppercase">{s.schoolName?.trim() || 'Trường: ……………………………………'}</p>
@@ -339,7 +381,7 @@ export default function LabReportModal() {
           <h2 className="font-bold">2. Kết quả & kết luận</h2>
           <p>
             {s.plugin.result.label}: <b>{fmtResult(report.studentValue)}</b> {s.plugin.result.unit}
-            {(done || s.submitted) && (
+            {(saved || s.submitted) && (
               <>
                 {' '}— Giá trị thực (ẩn) của em: <b>{Number.isFinite(report.trueValue) ? fmtVi(report.trueValue, s.plugin.result.decimals + 1) : 'không tính được (công thức bài lỗi)'}</b> {s.plugin.result.unit}; sai số tương đối: <b>{report.relativeErrorPercent >= 999 ? '—' : `${fmtVi(report.relativeErrorPercent, 1)}%`}</b>
               </>

@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Bot, Check, ChevronRight, FileText, Minus, Play, ShieldCheck, SkipForward, TableProperties } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { useLabStore } from '../store/useLabStore';
 import { useGuidedStore } from '../store/useGuidedStore';
 import { useProcessPosition } from './GuidedCoach';
@@ -41,7 +42,13 @@ const STATE_TEXT = { done: 'đã hoàn thành', skipped: 'đã bỏ qua', curren
 const RECOMMENDED_TRIALS = 3;
 
 export function ProcessStepper({ onPretest, onPreSkipped, onPpe, onTab, validTrials }: ProcessStepperProps) {
-  const s = useLabStore();
+  // Chỉ các trường của quy trình — không vẽ lại theo camera, thông báo, hiệu năng, thanh trượt…
+  const s = useLabStore(
+    useShallow((x) => ({
+      plugin: x.plugin, ppe: x.ppe, trials: x.trials, completedSteps: x.completedSteps, studentValue: x.studentValue, submitted: x.submitted,
+      preSubmitted: x.preSubmitted, preAnswers: x.preAnswers, postSubmitted: x.postSubmitted, processSkipped: x.processSkipped, processMarked: x.processMarked
+    }))
+  );
   const st = useLabStore.getState;
   const plugin = s.plugin;
   const missing = plugin.ppeRequired.filter((k) => !s.ppe[k]);

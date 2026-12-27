@@ -17,8 +17,16 @@ const THEME = {
 
 const W = 360;
 const H = 210;
-const M = { l: 48, r: 14, t: 14, b: 38 };
+const MARGIN = { l: 48, r: 14, t: 14, b: 38 };
+/** Tên trục tung (xoay dọc) chiếm từ mép trái tới x này */
+const Y_TITLE_RIGHT = 17;
 const fmt = (v: number): string => v.toLocaleString('vi-VN', { maximumSignificantDigits: 4 });
+
+/** Lề trái đủ cho tên trục + số vạch chia dài nhất (chữ 10 px, rộng ≈ 6,3 px mỗi kí tự), để hai thứ không đè nhau */
+export function leftMargin(tickLabels: string[]): number {
+  const longest = Math.max(0, ...tickLabels.map((t) => t.length));
+  return Math.max(MARGIN.l, Math.ceil(Y_TITLE_RIGHT + 4 + longest * 6.3 + 6));
+}
 
 /** Các vạch chia "đẹp" bao trọn [lo, hi] */
 export function niceTicks(lo: number, hi: number, count = 4): number[] {
@@ -102,6 +110,7 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
   const bar = def.kind === 'bar';
   const ys = all.map((q) => q.y).concat(def.refLine ? [def.refLine.value] : [], bar ? [0] : []);
   const yT = niceTicks(Math.min(...ys), Math.max(...ys));
+  const M = { ...MARGIN, l: leftMargin(yT.map(fmt)) };
   const [y0, y1] = [yT[0], yT[yT.length - 1]];
   const sy = (v: number): number => H - M.b - ((v - y0) / (y1 - y0)) * (H - M.t - M.b);
   // Trục hoành: biểu đồ cột dùng nhóm rời rạc; còn lại dùng thang liên tục

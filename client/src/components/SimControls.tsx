@@ -51,8 +51,8 @@ export function SimControls() {
   const stepIdx = view.kind === 'step' ? plugin.steps.findIndex((s) => s.trigger === view.tag) : -1;
   const viewValue = view.kind === 'step' ? (stepIdx >= 0 ? `step:${stepIdx}` : 'overview') : view.kind;
   const viewText = view.kind === 'step' && stepIdx >= 0 ? `Thao tác ${stepIdx + 1}` : VIEWS.find(([k]) => k === view.kind)?.[1] ?? 'Toàn cảnh';
-  // Điện thoại: có thêm nút "Xem lại" thì thanh không đủ chỗ cho chữ → còn biểu tượng (tên nút vẫn ở aria-label / title)
-  const text = hasRun ? 'hidden sm:inline' : '';
+  // Điện thoại: thanh không đủ chỗ cho chữ → còn biểu tượng (tên nút vẫn ở aria-label / title)
+  const text = 'hidden sm:inline';
   const run = (): void => {
     const r = st().simRun();
     if (!r.ok) st().toast('info', r.message);

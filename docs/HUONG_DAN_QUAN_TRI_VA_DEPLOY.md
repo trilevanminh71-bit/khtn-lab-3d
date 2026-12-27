@@ -18,8 +18,9 @@ Học sinh cùng Wi-Fi mở `http://<IP máy GV>:5175` (xem IP: `ipconfig` trên
 |---|---|
 | `DATABASE_URL` | Trống → SQLite. Neon: `postgresql://user:pass@host/db?sslmode=require` (tự chuyển sang driver asyncpg). PostgreSQL lỗi kết nối khi khởi động → tự fallback SQLite. |
 | `GEMINI_API_KEY` | Khóa Google AI Studio cho trợ lý AI. Trống → gợi ý Socratic offline. |
-| `GEMINI_MODEL` | Mặc định `gemini-2.5-flash` |
-| `ALLOWED_ORIGINS` | Tên miền frontend thêm, phân cách dấu phẩy (đã tự cho phép localhost:5175, IP LAN nội bộ, mọi `*.vercel.app`). Tên cũ `CORS_ORIGINS` vẫn được đọc. |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Model chính và dự phòng. Mặc định `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` |
+| `AI_DAILY_QUOTA`, `AI_GLOBAL_DAILY` | Lượt hỏi AI mỗi ngày: một học sinh (mặc định 30; mỗi IP được 5 lần con số này, cả trường chung một Wi-Fi thường là một IP) và tổng toàn máy chủ (mặc định 2000) |
+| `ALLOWED_ORIGINS` | Tên miền frontend thêm, phân cách dấu phẩy (đã tự cho phép localhost:5175, IP LAN nội bộ khi chạy cục bộ, `khtn-lab-3d.vercel.app` và bản preview `khtn-lab-3d-*.vercel.app`). Tên cũ `CORS_ORIGINS` vẫn được đọc. |
 | `PORT` | Cổng lắng nghe. Render tự cấp — không cần đặt; chạy máy riêng mặc định 8001 |
 | `ADMIN_TOKEN` | Bảo vệ `GET /api/backup` và `POST /api/plugins` (header `X-Admin-Token`) |
 
@@ -46,7 +47,7 @@ Tài liệu tương tác: `http://<máy chủ>:8001/docs`.
 1. Đưa mã nguồn lên GitHub.
 2. Render → **New → Blueprint** → chọn repo → **Blueprint Path:** `server/render.yaml`.
    (Hoặc **New → Web Service**: Root Directory `server`, Build `pip install -r requirements.txt`, Start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.)
-3. Điền `DATABASE_URL` (Neon), `GEMINI_API_KEY`; `ALLOWED_ORIGINS` chỉ cần khi dùng tên miền riêng ngoài `*.vercel.app`. Health check: `/api/health`.
+3. Điền `DATABASE_URL` (Neon), `GEMINI_API_KEY`; `ALLOWED_ORIGINS` chỉ cần khi dùng tên miền khác `khtn-lab-3d*.vercel.app`. Health check: `/api/health`.
    Mở `https://<tên>.onrender.com/api/health` → phải thấy `"database": "postgresql"`. Nếu thấy `sqlite` nghĩa là kết nối Neon lỗi và máy chủ đã tạm dùng SQLite (dữ liệu sẽ mất khi Render khởi động lại) — kiểm tra lại `DATABASE_URL`.
 4. Gói miễn phí "ngủ" sau 15 phút — lần gọi đầu mất ~30–50 giây; app vẫn chạy offline trong lúc chờ.
 

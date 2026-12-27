@@ -19,7 +19,8 @@ KHTN-Lab-USB/
 ## 2. Chạy trên máy học sinh
 - **Windows 7/10/11:** nhấp đúp `CHAY_KHTN_LAB.bat` → trình duyệt tự mở `http://localhost:8080`. Không cần cài Node, Python hay quyền quản trị.
 - **macOS / Linux:** `./chay-khtn-lab.sh`.
-- Cổng 8080 bận → tự thử 8081…8099.
+- Ứng dụng đã chạy sẵn ở cổng 8080 → chỉ mở lại trình duyệt.
+- Cổng 8080 bị chương trình khác giữ → cửa sổ chạy cảnh báo và hỏi. Nên tắt chương trình đó rồi chạy lại: bài làm gắn với địa chỉ `localhost:8080`, chạy ở cổng khác (8081…8099) sẽ không thấy bài đã lưu (không mất, chỉ nằm ở địa chỉ cũ).
 
 ## 3. Vì sao không mở thẳng `index.html`?
 Trình duyệt chặn JavaScript dạng module và Service Worker trên `file://` (chính sách CORS / secure context) → trang trắng. Máy chủ mini phục vụ qua `http://localhost` — được coi là "secure context" nên PWA, IndexedDB, Web Crypto đều hoạt động.
@@ -38,5 +39,5 @@ Nếu có một router Wi-Fi (không cần Internet): chạy `start.bat` trên m
 |---|---|
 | Cửa sổ đen tắt ngay | Chuột phải `CHAY_KHTN_LAB.bat` → Run as administrator, hoặc mở PowerShell: `powershell -ExecutionPolicy Bypass -File serve-offline.ps1` |
 | Báo lỗi WebGL | Bật tăng tốc phần cứng trong trình duyệt; dùng Chrome/Edge bản mới |
-| Rất chậm | ⚙ Cài đặt → Đồ họa máy yếu |
+| Rất chậm | ⚙ Cài đặt → Chất lượng 3D → Nhẹ (máy yếu) |
 | Internet Explorer | Không hỗ trợ — dùng Chrome, Edge, Firefox, Cốc Cốc |

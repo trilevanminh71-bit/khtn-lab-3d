@@ -16,7 +16,7 @@ flowchart TB
   subgraph Server["Máy chủ lớp / Cloud (tùy chọn)"]
     API["FastAPI"]
     DB[("SQLite ⇄ Neon PostgreSQL")]
-    AI["Gemini 2.5 Flash"]
+    AI["Gemini Flash-Lite 3.5<br/>(dự phòng 3.1)"]
   end
   UI <--> STORE
   STORE --> ENG
@@ -55,7 +55,7 @@ sequenceDiagram
 | Bài 30 – Va chạm | v = L/t; p = mv (mềm, đàn hồi) | Gauss 0,3%; hao hụt ẩn 0,4–2,2% |
 | Bài 19 – Lực cản và lực nâng (mở rộng) | P − F_A = K·3πηdv + ½CρSv² → tốc độ giới hạn; v = 2s/(t_AB + t_BC); F = P − P′ ≈ ρgV | Bấm giây Gauss 0,03 s, ĐCNN 0,01 s; lực kế ĐCNN 0,02 N; độ nhớt ẩn ±15%, hệ số hình dạng ẩn ±10% |
 | Định luật II Newton | a = F/(M+m), a = 2s/t² | Gauss 0,6% |
-| Suất điện động | U = E − I·r; hồi quy tuyến tính | Gauss 0,3–0,4% đồng hồ |
+| Suất điện động | U = E − I·r; hồi quy tuyến tính | Gauss: ampe kế 0,4%, vôn kế 0,05% |
 | Thiosulfate | t = A/C·γ^(−ΔT/10) (Van't Hoff) | Gauss 2% |
 | H₂O₂ | V = Vmax(1 − e^(−kt)), 24,79 L/mol | ±0,25 mL |
 | Chuẩn độ KMnO₄ | 5Fe²⁺ + MnO₄⁻; C = 5·C·V/V | ĐCNN burette 0,05 mL, sai số thị sai |
@@ -76,7 +76,7 @@ Mọi công thức được kiểm chứng tự động bằng Vitest (`client/s
 | Tiêu chí | Minh chứng trong sản phẩm |
 |---|---|
 | **Tính mới, sáng tạo** | Thông số ẩn theo seed từng HS (chống chép); nộp bài offline bằng QR có checksum; AI Socratic có guardrail + fallback offline; No-Code Wizard với bộ tính biểu thức an toàn; shader tế bào procedural 0 KB |
-| **Tính khoa học** | Công thức chuẩn SGK KNTT 10, danh pháp IUPAC; nhiễu đo Gauss + lượng tử hóa theo ĐCNN; chấm hai lớp: xử lí số liệu (so với số liệu của chính HS) và độ chính xác thực nghiệm (so với giá trị thật); 88 unit test |
+| **Tính khoa học** | Công thức chuẩn SGK KNTT 10, danh pháp IUPAC; nhiễu đo Gauss + lượng tử hóa theo ĐCNN; chấm hai lớp: xử lí số liệu (so với số liệu của chính HS) và độ chính xác thực nghiệm (so với giá trị thật); hơn 700 unit test |
 | **Hiệu quả & khả năng ứng dụng** | Đo bằng thực nghiệm sư phạm 10T1 (thực nghiệm) / 10T2 (đối chứng): Hake g, t-test Welch, Cohen's d, khảo sát Likert; phân tích ngộ nhận theo chương |
 | **Khả năng triển khai thực tế** | PWA cài trên mọi thiết bị; gói JS lần tải đầu ≈ 365 KB gzip; tự hạ chất lượng khi FPS < 28; bản USB khoảng 1,7 MB chạy không cần cài đặt; máy chủ LAN SQLite; deploy miễn phí Vercel/Render/Neon |
 | **Bảo trì & mở rộng** | Kiến trúc 4 tầng; plugin JSON; CMS/Wizard; gói cập nhật từ xa; CONTRIBUTING (thêm bài 11–12 trong 15 phút); Bug Snapshot; checklist PR |

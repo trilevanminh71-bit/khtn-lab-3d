@@ -33,23 +33,24 @@ export function SafetyPpeBar() {
   if (required.length === 0) return null;
 
   return (
-    <div className="no-print no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-slate-800 bg-slate-900 px-2 py-1" data-tour="ppe">
-      <span className={`flex shrink-0 items-center gap-1 text-xs font-semibold ${missing.length ? 'text-warn' : 'text-ok'}`}>
-        <ShieldAlert size={15} /> <span className="hidden sm:inline">{missing.length ? `Bảo hộ trước khi làm (${required.length - missing.length}/${required.length}):` : `Đã đủ bảo hộ (${required.length}/${required.length})`}</span>
+    <div className="no-print no-scrollbar flex items-center gap-1 overflow-x-auto sm:gap-1.5 border-b border-slate-800 bg-slate-900 px-2 py-1" data-tour="ppe">
+      <span className={`hidden shrink-0 items-center gap-1 text-xs font-semibold sm:flex ${missing.length ? 'text-warn' : 'text-ok'}`}>
+        <ShieldAlert size={15} /> <span>{missing.length ? `Bảo hộ trước khi làm (${required.length - missing.length}/${required.length}):` : `Đã đủ bảo hộ (${required.length}/${required.length})`}</span>
       </span>
       {ITEMS.filter((x) => required.includes(x.key)).map(({ key, label, Icon }) => {
         const on = ppe[key];
         const need = required.includes(key);
         return (
-          <div key={key} className="flex shrink-0 items-center gap-1 sm:flex-none">
+          <div key={key} className="flex min-w-0 flex-1 items-center sm:flex-none sm:shrink-0 sm:gap-1">
             <button
-              className={`btn min-h-[44px] px-2 py-1 text-xs md:min-h-[40px] ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
+              className={`btn min-h-[44px] min-w-0 flex-1 flex-col gap-0 whitespace-nowrap !px-1 py-1 text-[11px] leading-tight sm:flex-none sm:flex-row sm:gap-2 sm:!px-2 sm:text-xs md:min-h-[40px] ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
               data-guide={on ? undefined : 'ppe'}
               onClick={() => onItem(key)}
               aria-pressed={on}
               title={need ? `${label} (bắt buộc cho bài này)` : label}
             >
-              <Icon size={14} /> {label} {on && <Check size={14} aria-label="đã xong" />}
+              {/* Điện thoại: biểu tượng trên, chữ dưới, để đủ cả ba nút trong một màn hình; đã đeo → dấu tích thay biểu tượng */}
+              <Icon size={14} className={on ? 'hidden sm:block' : ''} aria-hidden="true" /> {label} {on && <Check size={14} className="order-first sm:order-none" aria-label="đã xong" />}
             </button>
             {/* Trên thanh bảo hộ chỉ hiện biểu tượng "i" (nhãn chữ vẫn còn ở aria-label / title) */}
             <PpeInfoButton item={key} className="border-transparent !bg-transparent [&>span]:!hidden" />

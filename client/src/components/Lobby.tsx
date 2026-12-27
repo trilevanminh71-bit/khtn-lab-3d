@@ -7,11 +7,8 @@
  *    Học sinh → Phòng Lab (Làm bài tập + Thí nghiệm tự do). Giáo viên (đúng PIN) → Khu vực giáo viên riêng
  *    (TeacherApp: chỉ có Cổng giáo viên, không có Phòng Lab). Trong Phòng Lab học sinh không có lối vào Cổng giáo viên.
  *  - Đã có phiên (bấm "Ra sảnh" từ trong Lab): hiện thẻ "Quay lại Phòng Lab" và "Đăng xuất".
- *  - "Xem thử một thí nghiệm" (cho khách, ban giám khảo): không cần nhập tên/lớp, mở bài DEMO_PLUGIN_ID bằng phiên
- *    DEMO_SESSION (tên "Khách dùng thử", lớp/mã DEMO): dữ liệu và bài nộp tách riêng, không lẫn với học sinh thật;
- *    không ghi vào localStorage hồ sơ hay danh sách "Vào lại nhanh" nên tải lại trang là về Sảnh.
  */
-import { Bot, ChevronDown, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, Play, Sun, UserRound } from 'lucide-react';
+import { Bot, ChevronDown, CloudOff, DoorOpen, LoaderCircle, FlaskConical, GraduationCap, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { useIsLight } from '../utils/theme';
 import { LangToggle } from '../i18n/LangToggle';
@@ -20,10 +17,6 @@ import { StudentForm, TeacherForm } from './LoginForms';
 import { RecentAccounts } from './RecentAccounts';
 import { nameMark } from '../i18n/userText';
 const st = useLabStore.getState;
-
-/** Bài mở khi bấm "Xem thử": mô hình tế bào vi khuẩn 3D — đẹp ngay khi mở, không có hóa chất nên không phải đeo bảo hộ */
-const DEMO_PLUGIN_ID = 'sh10-te-bao-nhan-so';
-const DEMO_SESSION = { studentName: 'Khách dùng thử', studentCode: 'DEMO', classCode: 'DEMO', seed: 2026 };
 
 const ROLE_TABS = [
   { key: 'student' as const, label: 'Học sinh', Icon: UserRound, on: 'border-[#10B981] bg-[#10B981]/15 text-emerald-500' },
@@ -161,33 +154,6 @@ export function Lobby() {
     } else st().logout();
   };
 
-  /** Xem thử không đăng nhập: bỏ phiên đang có (nháp đã tự lưu) để không ghi bài vào tên học sinh nào */
-  const openDemo = (): void => {
-    const run = (): void => {
-      if (st().session || st().profile) st().logout();
-      st().setSession(DEMO_SESSION);
-      try {
-        localStorage.removeItem('khtn-lab-session'); // setSession tự lưu; phiên xem thử chỉ sống đến khi tải lại trang
-      } catch {
-        /* bộ nhớ trình duyệt bị chặn — không có gì để xóa */
-      }
-      useLabStore.setState({ profile: { role: 'student', name: DEMO_SESSION.studentName, classCode: DEMO_SESSION.classCode, studentCode: DEMO_SESSION.studentCode, autoCode: false, savedAt: Date.now() } });
-      st().loadPlugin(DEMO_PLUGIN_ID);
-      st().submitQuiz('pre'); // chưa chọn đáp án = bỏ qua, vào thẳng mô hình 3D, không chặn bằng bài kiểm tra đầu giờ
-      st().setModeChooser(false);
-      st().closeLobby();
-      st().toast('info', 'Đang xem thử với tư cách Khách dùng thử (lớp DEMO): kết quả không tính cho học sinh nào.');
-    };
-    if (profile?.role === 'student' && profile.classCode !== DEMO_SESSION.classCode && hasUnsavedWork()) {
-      st().askConfirm({
-        title: 'Xem thử với tư cách Khách?',
-        message: 'Em sẽ được đăng xuất trước. Bài đang làm dở đã được tự lưu nháp.',
-        confirmLabel: 'Xem thử',
-        onConfirm: run
-      });
-    } else run();
-  };
-
   return (
     <div className="lobby-bg relative min-h-screen-dvh overflow-x-hidden bg-slate-950">
       <main className="safe-top safe-bottom relative mx-auto grid min-h-screen-dvh w-full max-w-[1600px] items-center gap-4 px-4 py-4 lg:grid-cols-2 lg:gap-6 lg:px-6">
@@ -221,12 +187,6 @@ export function Lobby() {
             <br />
             Khoa học Tự nhiên lớp 10
           </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-5">
-            <button type="button" className="btn-blue min-h-[48px] w-full px-5 text-base sm:w-auto" onClick={openDemo} data-testid="demo-experiment">
-              <Play size={18} aria-hidden="true" /> Xem thử một thí nghiệm
-            </button>
-            <p className="text-xs text-slate-400">Không cần nhập tên hay lớp.</p>
-          </div>
           {/* Màn hình lớn: giới thiệu đầy đủ ở cột trái (màn hình nhỏ xem trong "Tìm hiểu thêm" dưới thẻ đăng nhập) */}
           <div className="hidden lg:block">
             <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base xl:text-lg">{INTRO}</p>

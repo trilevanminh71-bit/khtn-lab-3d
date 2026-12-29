@@ -404,6 +404,17 @@ export interface LabSolver {
    * null = không thiếu. Được gọi với số lần đo bất kì, kể cả khi chưa có lần nào hoặc chưa đủ `minTrials`.
    */
   missingData?(trials: TrialRecord[]): string | null;
+  /**
+   * Chỉ dùng cho nút hành động chính: lần đo vừa rồi bị từ chối thì học sinh phải chỉnh thông số nào (khóa trong plugin.params);
+   * null = không chỉ ra được. `ctx.params` = thông số của chính lần đo đó.
+   */
+  retryParam?(trial: TrialRecord, ctx: SolveContext): string | null;
+  /**
+   * Chỉ dùng cho nút hành động chính, gọi khi các lần đo hợp lệ CHƯA tính được kết quả: phải đổi thông số nào thì lần đo sau
+   * mới giúp ích (`value` = phải chọn lại đúng lựa chọn này); null = đo tiếp với thông số đang chọn.
+   * Không ảnh hưởng chấm điểm và không được dựa vào thông số ẩn.
+   */
+  dataGap?(trials: TrialRecord[], params: Record<string, number>): { key: string; value?: number } | null;
   /** Danh sách id sự cố đang xảy ra với thông số hiện tại */
   incidents(ctx: SolveContext): string[];
   /** Giá trị các cột tự tính của một lần đo (all: toàn bộ các lần đo, dùng cho độ lệch so với trung bình) */

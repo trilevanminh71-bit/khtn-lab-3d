@@ -120,7 +120,9 @@ test.describe('Điện thoại 390 × 844', () => {
       if (/Ghi vào bảng/.test(text)) break;
       if (/Chưa tới điểm cuối/.test(text)) lo = v;
       else hi = v;
-      await hud(page).getByRole('button', { name: 'Mở thanh trượt để chỉnh' }).click();
+      // Số đo bị từ chối: nút chính tự đổi thành việc cần làm và đưa tới đúng thanh trượt
+      await expect(primary(page)).toContainText('Chỉnh thể tích KMnO₄');
+      await primary(page).click();
       await expect(slider).toBeInViewport({ ratio: 1 });
       const next = Math.round((lo + hi) * 10) / 20;
       await slider.fill(next.toFixed(2));

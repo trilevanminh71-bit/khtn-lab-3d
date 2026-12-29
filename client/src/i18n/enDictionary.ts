@@ -5969,5 +5969,16 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "thang 100": "out of 100",
   "Đáp số này phải đúng tuyệt đối: em nhập {0}, từ số liệu của em suy ra {1} → trừ {2} điểm. Gợi ý: {3}": "This answer must be exactly right: you entered {0}, your data gives {1} → {2} points deducted. Hint: {3}",
   "Đáp số đúng tuyệt đối.": "The answer is exactly right.",
-  "Đáp số này phải đúng tuyệt đối, không tính theo sai số phần trăm → trừ 15 điểm.": "This answer must be exactly right; percentage error does not apply → 15 points deducted."
+  "Đáp số này phải đúng tuyệt đối, không tính theo sai số phần trăm → trừ 15 điểm.": "This answer must be exactly right; percentage error does not apply → 15 points deducted.",
+  // Nút chính "biết việc" (bàn thí nghiệm)
+  "Chỉnh lại thông số rồi đo": "Fix the settings, then measure",
+  "Đọc hộp cảnh báo rồi chỉnh thông số cho đúng.": "Read the warning box, then fix the settings.",
+  "Chỉnh {0} như lần {1}": "Set {0} back to match trial {1}",
+  "Các lần đo phải giữ thông số này giống nhau thì mới được tính.": "Trials only count if this setting stays the same.",
+  "Đổi {0} rồi đo": "Change {0}, then measure",
+  "Giá trị này đã có trong bảng. Cần thêm {0} giá trị khác nhau.": "This value is already in the table. You need {0} more different values.",
+  "Chọn lại {0} rồi đo": "Choose {0} again, then measure",
+  "Chọn “{0}” thì mới tính được kết quả.": "Choose “{0}” so the result can be calculated.",
+  "Đo thêm ở một giá trị khác thì mới tính được kết quả.": "Measure at another value so the result can be calculated.",
+  "Chỉnh {0} rồi đo": "Adjust {0}, then measure"
 };

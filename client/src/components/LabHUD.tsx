@@ -35,6 +35,7 @@ import { parseViNumber, numberInputMode } from '../services/appServices';
 import { ChartGrid } from './DataChart';
 import type { TrialRecord } from '../types/lab';
 import { computeResult, matchShowIf, rejectionMessage, trialNeed, validTrials } from '../utils/trialTable';
+import { primaryAction } from '../utils/primaryAction';
 import { checkSubmission } from '../utils/submitCheck';
 import { conclusionProgress, FULL_CONCLUSION_CHARS } from '../utils/conclusionProgress';
 import type { QuizQuestion } from '../types/lab';
@@ -215,6 +216,7 @@ export function LabHUD() {
   const guided = useGuidedStore((s) => s.rec.mode === 'guided');
   const guideTarget = useGuidedStore((s) => s.target);
   const preSubmitted = useLabStore((s) => s.preSubmitted);
+  const incidents = useLabStore((s) => s.activeIncidents);
   const manualOnly = useLabStore((s) => s.settings.requireManualMeasure === true);
   const readyAt = useLabStore((s) => s.pendingReadyAt);
   const paused = useLabStore((s) => s.simPaused);
@@ -233,16 +235,29 @@ export function LabHUD() {
     if (t !== 'steps') setExpanded(true);
   };
   const peek = phone && !expanded;
-  // Điện thoại: mở bảng và cuộn thẳng tới thanh trượt
+  // Mở bảng và cuộn thẳng tới thanh trượt; biết thông số cần đổi thì đưa tiêu điểm tới đúng thanh đó và làm nó nhấp nháy
   const paramsRef = useRef<HTMLDivElement>(null);
-  const [toParams, setToParams] = useState(0);
+  const [toParams, setToParams] = useState<{ n: number; key?: string }>({ n: 0 });
   useEffect(() => {
-    if (toParams) paramsRef.current?.scrollIntoView({ block: 'start' });
+    if (!toParams.n) return;
+    const el = toParams.key ? asideRef.current?.querySelector<HTMLElement>(`[data-guide~="param-${toParams.key}"]`) : null;
+    if (!el) {
+      paramsRef.current?.scrollIntoView({ block: 'start' });
+      return;
+    }
+    el.scrollIntoView({ block: 'center' });
+    el.querySelector<HTMLElement>('input:not([disabled]), select, [role="radio"][aria-checked="true"]')?.focus({ preventScroll: true });
+    el.classList.add('ppe-flash');
+    const id = window.setTimeout(() => el.classList.remove('ppe-flash'), 2200);
+    return () => {
+      window.clearTimeout(id);
+      el.classList.remove('ppe-flash');
+    };
   }, [toParams]);
-  const openParams = (): void => {
+  const openParams = (key?: string): void => {
     setTabOnly('steps');
     setExpanded(true);
-    setToParams((n) => n + 1);
+    setToParams((x) => ({ n: x.n + 1, key }));
   };
   const [quizOpen, setQuizOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -404,28 +419,24 @@ export function LabHUD() {
   }, [plugin, trials, studentValue, conclusion, sandboxOn]);
   const submitBlocked = !submitted && check.blockers.length > 0;
   const conc = conclusionProgress(conclusion);
-  /** Một hành động chính duy nhất cho bước hiện tại */
-  const measureLabel = currentStep?.trigger === 'ball' ? 'Thả bi' : 'Đo';
-  const primary: { label: string; run: () => void; icon: typeof Play } = submitted
-    ? { label: 'Xem phiếu báo cáo', run: () => st().openModal('report'), icon: FileText }
-    : !session
-      ? { label: 'Nhập tên và lớp để bắt đầu', run: () => st().openLobby('student'), icon: UserRound }
-    : pending
-      ? pendingReady && pendingIssue
-        ? // Lần đo chưa đạt: nút chính đo lại luôn (thay lần đang chờ), không để học sinh kẹt ở nút khóa
-          { label: 'Đo lại', run: doMeasure, icon: Ruler }
-        : { label: !pendingReady ? (paused ? 'Đang tạm dừng…' : 'Đang đo…') : 'Ghi vào bảng', run: doCommit, icon: TableProperties }
-    : !currentStep
-      ? { label: 'Ghi kết quả của em', run: () => setTab('result'), icon: CheckCircle2 }
-      : currentStep.action === 'measure'
-        ? { label: measureLabel, run: doMeasure, icon: Ruler }
-        : currentStep.action === 'record'
-          ? need > 0
-            ? { label: `${measureLabel} tiếp (còn ${need} lần)`, run: doMeasure, icon: Ruler }
-            : { label: 'Đủ số lần đo – sang bước sau', run: doStep, icon: CheckCircle2 }
-          : currentStep.action === 'adjust'
-            ? { label: 'Chỉnh xong – sang bước sau', run: doStep, icon: CheckCircle2 }
-            : { label: 'Làm bước này', run: doStep, icon: Play };
+  /** Một hành động chính duy nhất cho bước hiện tại (luật ở utils/primaryAction) */
+  const action = primaryAction({ plugin, trials, params, completedSteps: completed, activeIncidents: incidents, pendingTrial: pending, pendingReady, paused, submitted, hasSession: !!session, ctx: st().solveContext() });
+  const primary: { label: string; run: () => void; icon: typeof Play } = {
+    label: action.label,
+    ...{
+      report: { run: () => st().openModal('report'), icon: FileText },
+      session: { run: () => st().openLobby('student'), icon: UserRound },
+      waiting: { run: doCommit, icon: TableProperties },
+      commit: { run: doCommit, icon: TableProperties },
+      remeasure: { run: doMeasure, icon: Ruler },
+      measure: { run: doMeasure, icon: Ruler },
+      step: { run: doStep, icon: currentStep && ['adjust', 'record'].includes(currentStep.action) ? CheckCircle2 : Play },
+      result: { run: () => setTab('result'), icon: CheckCircle2 },
+      adjust: { run: () => openParams(action.param), icon: SlidersHorizontal }
+    }[action.kind]
+  };
+  /** Câu chỉ cách làm đặt ngay TRÊN nút: học sinh đọc trước khi bấm, không bị khuất trên điện thoại */
+  const hint = action.help ?? (!pending && session && !submitted && currentStep?.action === 'record' ? varyMessage : null);
   const PrimaryIcon = primary.icon;
   const primaryBusy = measureBusy && primary.run === doMeasure;
   const tuning = !currentStep || ['adjust', 'measure', 'record'].includes(currentStep.action);
@@ -434,7 +445,7 @@ export function LabHUD() {
   const measured = plugin.steps.some((x) => x.action === 'measure' && completed.includes(x.id));
   const peekPretest = position === 0 && !preSubmitted && plugin.preQuiz.length > 0;
   // Bảng gọn đang giấu thứ mà hướng dẫn cần chỉ (thanh trượt, ô kết quả…) → làm sáng nút mở bảng đầy đủ
-  const peekHides = peek && !!guideTarget && (guideTarget.startsWith('param:') || ['ui:result', 'ui:conclusion', 'ui:report'].includes(guideTarget));
+  const peekHides = peek && !!guideTarget && ((guideTarget.startsWith('param:') && action.kind !== 'adjust') || ['ui:result', 'ui:conclusion', 'ui:report'].includes(guideTarget));
   const conceptual = ['molecule', 'cell', 'membrane', 'signal'].includes(plugin.sceneTemplate);
 
   // Chế độ Tự do thí nghiệm trên mobile (< lg): Tủ dụng cụ chuyển thành bottom sheet trượt mượt từ dưới lên để không che bàn 3D
@@ -617,12 +628,13 @@ export function LabHUD() {
                 </p>
               )}
               {/* Bảng gọn: thanh trượt nằm trong bảng đầy đủ */}
-              {peek && !!session && !submitted && !ppeBlocked && adjustable && (!pending || (pendingReady && !!pendingIssue)) && (
-                <button type="button" className="btn mt-1.5 min-h-[44px] w-full" data-guide={peekHides ? 'hud-open' : undefined} onClick={openParams}>
+              {peek && !!session && !submitted && !ppeBlocked && adjustable && (!pending || (pendingReady && !!pendingIssue)) && action.kind !== 'adjust' && (
+                <button type="button" className="btn mt-1.5 min-h-[44px] w-full" data-guide={peekHides ? 'hud-open' : undefined} onClick={() => openParams()}>
                   <SlidersHorizontal size={16} aria-hidden="true" /> Mở thanh trượt để chỉnh
                 </button>
               )}
               {/* Bảng gọn, còn thiếu bảo hộ: dòng nhắc phía trên đã là nút bấm → bớt nút khóa cho cảnh 3D thêm chỗ */}
+              {!(peek && ppeBlocked) && hint && <p className="mt-1.5 text-sm text-warn" role="status">{hint}</p>}
               {!(peek && ppeBlocked) && (
               <button
                 className={`btn-primary w-full text-base ${peek ? 'mt-1.5 min-h-[46px]' : 'mt-2.5 min-h-[50px]'} ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''} ${primaryBusy ? 'cursor-wait opacity-60' : ''}`}
@@ -636,7 +648,6 @@ export function LabHUD() {
                 {primaryBusy ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <PrimaryIcon size={19} />} {primaryBusy ? 'Đang đo…' : primary.label}
               </button>
               )}
-              {!pending && session && !submitted && currentStep?.action === 'record' && varyMessage && <p className="mt-1.5 text-sm text-warn" role="status">{varyMessage}</p>}
               {pending && session && pendingReady && pendingIssue && (
                 <p className="mt-1.5 rounded border border-amber-500/70 bg-amber-900/40 p-1.5 text-sm text-amber-100" role="alert">
                   <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{pendingIssue}
@@ -648,7 +659,7 @@ export function LabHUD() {
                   Bỏ lần này (đo lỗi)
                 </button>
               )}
-              {!pending && session && measured && !submitted && (!currentStep || (currentStep.action === 'record' && need === 0)) && (
+              {!pending && session && measured && !submitted && (action.kind === 'result' || (action.kind === 'step' && currentStep?.action === 'record')) && (
                 <button className={`btn mt-1.5 w-full ${measureBusy ? 'cursor-wait opacity-60' : ''}`} onClick={doMeasure} disabled={measureBusy} aria-busy={measureBusy}>
                   {measureBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Ruler size={16} />} {measureBusy ? 'Đang đo…' : 'Đo thêm lần nữa'}
                 </button>
@@ -673,7 +684,7 @@ export function LabHUD() {
                 <div ref={paramsRef} className="scroll-mt-16 space-y-2">
                   <ParamControls />
                 </div>
-                {phone && currentStep && !ppeBlocked && !submitted && !!session && (
+                {phone && currentStep && !ppeBlocked && !submitted && !!session && action.kind !== 'adjust' && (
                   <button type="button" className="btn-primary min-h-[46px] w-full" onClick={primary.run} disabled={primaryBusy || (!!pending && !pendingReady)} aria-busy={primaryBusy}>
                     <PrimaryIcon size={18} aria-hidden="true" /> {primary.label}
                   </button>

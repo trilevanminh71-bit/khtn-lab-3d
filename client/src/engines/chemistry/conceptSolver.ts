@@ -12,6 +12,7 @@ import { mean } from '../statistics';
 import { sameConfig } from '../physics/practicalSolver';
 import { SPECIFIC_HEAT } from './chemistrySolver';
 import { coefficientSum, equationText, formatSigned, halfReactionText, REDOX_REACTIONS } from './redox';
+import { needNewValue } from '../../utils/dataGap';
 
 const p = (ctx: SolveContext, k: string, d = 0): number => ctx.params[k] ?? d;
 const h = (ctx: SolveContext, k: string, d = 0): number => ctx.hidden[k] ?? d;
@@ -304,6 +305,8 @@ export const halogenSolver: LabSolver = {
     return { tubeColor: '#7dd3fc', tubeIndex: Math.round(p(ctx, 'sample')), liquidLevel: 0.5, liquidColor: e.color, animMs: 0, bubbles: 0, readout: `Lọ ${'ABCD'[Math.round(p(ctx, 'sample'))] ?? 'A'}` };
   },
   trueResult: (ctx) => halideOf(ctx, TARGET_SAMPLE).Z,
+  // Câu hỏi là về một lọ cụ thể: phải thử tới lọ đó
+  dataGap: (trials, params) => needNewValue(trials, params, 'sample'),
   estimateFromTrials(trials: TrialRecord[]) {
     const t = trials.find((x) => Math.round(x.params.sample) === TARGET_SAMPLE);
     return t ? (HALOGENS.find((x) => x.precipitate === t.values.color)?.Z ?? Number.NaN) : Number.NaN;

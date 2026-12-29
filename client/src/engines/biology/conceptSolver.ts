@@ -11,6 +11,7 @@ import type { InsightBlock, LabSolver, SolveContext, TrialComputation, TrialReco
 import { gaussian, mulberry32, roundTo } from '../../utils/randomizer';
 import { linearRegression, mean } from '../statistics';
 import { PHASE_SHARES } from './biologySolver';
+import { needNewValue } from '../../utils/dataGap';
 
 const p = (ctx: SolveContext, k: string, d = 0): number => ctx.params[k] ?? d;
 const h = (ctx: SolveContext, k: string, d = 0): number => ctx.hidden[k] ?? d;
@@ -103,6 +104,8 @@ export const membraneSolver: LabSolver = {
   },
   preview: (ctx) => ({ ...membraneVisual(ctx), dV: 0, rate: Math.round(p(ctx, 'process')) === 2 ? 0 : transportRate(p(ctx, 'process'), p(ctx, 'Cout'), h(ctx, 'vmax', 5), h(ctx, 'km', 0.15)), animMs: 0, readout: at(PROCESS_TEXT, p(ctx, 'process'))[0] }),
   trueResult: (ctx) => h(ctx, 'cIso', 0.32),
+  // Nồng độ đẳng trương chỉ tìm được từ thẩm thấu, ở ít nhất hai nồng độ ngoài
+  dataGap: (trials, params) => (Math.round(params.process) !== 2 ? { key: 'process', value: 2 } : needNewValue(trials, params, 'Cout')),
   estimateFromTrials(trials) {
     const pts = trials.filter((t) => Math.round(t.params.process) === 2 && t.values.dV > -43 && t.values.dV < 10.5);
     if (new Set(pts.map((t) => t.params.Cout)).size < 2) return Number.NaN;
@@ -147,6 +150,8 @@ export const signalSolver: LabSolver = {
   },
   preview: (ctx) => ({ ...signalVisual(ctx), response: 0, animMs: 0, readout: at(SIGNAL_MODES, p(ctx, 'mode'))[0] }),
   trueResult: (ctx) => h(ctx, 'kd', 30),
+  // Kd suy từ tế bào có thụ thể, mức đáp ứng chưa gần 0 hay bão hòa
+  dataGap: (trials, params) => (Math.round(params.target) !== 0 ? { key: 'target', value: 0 } : needNewValue(trials, params, 'L')),
   estimateFromTrials(trials: TrialRecord[]) {
     const ks = trials.filter((t) => Math.round(t.params.target) === 0 && t.values.R > 10 && t.values.R < 92).map((t) => t.params.L * (100 / t.values.R - 1));
     return ks.length ? mean(ks) : Number.NaN;
@@ -314,6 +319,13 @@ export const growthSolver: LabSolver = {
   },
   preview: (ctx) => ({ ...growthVisual(Math.log10(Math.max(1, p(ctx, 'N0', 10) * 1000))), animMs: 0, readout: `t = ${vi(p(ctx, 't'), 1)} giờ` }),
   trueResult: (ctx) => h(ctx, 'g', 35),
+  // g tính từ hai thời điểm của pha lũy thừa, nuôi không liên tục, đủ chất, không kháng sinh diệt chủng
+  dataGap(trials, params) {
+    if (Math.round(params.culture) !== 0) return { key: 'culture', value: 0 };
+    if (Math.round(params.anti) === 1) return { key: 'anti', value: 0 };
+    if (Math.round(params.factor) !== 0) return { key: 'factor', value: 0 };
+    return needNewValue(trials, params, 't');
+  },
   estimateFromTrials(trials) {
     const pts = trials
       .filter((t) => Math.round(t.params.culture) === 0 && Math.round(t.params.anti) !== 1 && Math.round(t.params.factor) === 0)

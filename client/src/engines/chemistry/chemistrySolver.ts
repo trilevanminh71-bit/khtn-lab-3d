@@ -16,6 +16,7 @@
 import type { LabSolver, SolveContext, TrialRecord } from '../../types/lab';
 import { gaussian, roundTo } from '../../utils/randomizer';
 import { linearRegression, mean } from '../statistics';
+import { needNewValue } from '../../utils/dataGap';
 
 /** Thể tích mol khí ở điều kiện chuẩn (25 °C, 1 bar) theo SGK Hóa học 10: 24,79 L/mol */
 export const MOLAR_VOLUME_L = 24.79;
@@ -77,6 +78,8 @@ export const thiosulfateSolver: LabSolver = {
   estimateFromTrials(trials) {
     return estimateVantHoff(trials.map((tr) => ({ C: tr.params.C, T: tr.params.T, t: tr.values.t })));
   },
+  // γ cần ít nhất hai nhiệt độ khác nhau
+  dataGap: (trials, params) => needNewValue(trials, params, 'T'),
   incidents(ctx) {
     return p(ctx, 'T', 25) > 50 ? ['so2-fumes'] : [];
   }
@@ -203,6 +206,9 @@ export const titrationSolver: LabSolver = {
     const ends = trials.filter((t) => t.values.endpoint === 1);
     if (!ends.length) return Number.NaN;
     return ironConcentration(mean(ends.map((t) => t.values.Vread)), cMn, vFe);
+  },
+  retryParam(trial) {
+    return (trial.params.acid ?? 5) < MIN_ACID_ML ? 'acid' : 'added';
   },
   rejectionReason(trial, ctx) {
     if ((trial.params.acid ?? 5) < MIN_ACID_ML) return TITRATION_REASONS.acid;

@@ -96,3 +96,23 @@ test('phép đo ngắn (chuẩn độ, dưới 1 giây) không làm bảng sụp
   await expect(hud(page).getByText(/Số đo vừa có/)).toBeVisible({ timeout: 40_000 });
   await expect(hud(page)).not.toHaveAttribute('data-was-watching', 'true');
 });
+
+test('số đo chưa ghi được: câu chỉ cách sửa và nút chính cùng nằm trọn trên màn hình', async ({ page }) => {
+  await openAsStudent(page);
+  await enterLesson(page, 'Hóa học', 'Chuẩn độ Fe²⁺ bằng KMnO₄');
+  await skipPretest(page);
+  await wearPpe(page);
+  for (const label of ['Làm bước này', 'Làm bước này', 'Chỉnh xong']) {
+    await expect(primary(page)).toContainText(label);
+    await primary(page).click();
+  }
+  await expect(primary(page)).toHaveText(/Đo$/);
+  await primary(page).click(); // 0 mL → chưa tới điểm cuối
+  const reason = hud(page).getByRole('alert');
+  await expect(reason).toBeVisible({ timeout: 40_000 });
+  await expect(primary(page)).toContainText('Chỉnh thể tích');
+  // Cả hai phải nằm trọn trong phần bảng đang thấy, không bị cắt ở mép dưới
+  await expect(primary(page)).toBeInViewport({ ratio: 1 });
+  await expect(reason).toBeInViewport({ ratio: 1 });
+  expect((await reason.boundingBox())!.y).toBeLessThan((await primary(page).boundingBox())!.y);
+});

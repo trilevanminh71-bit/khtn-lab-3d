@@ -457,6 +457,24 @@ export function LabHUD() {
   // Bảng gọn đang giấu thứ mà hướng dẫn cần chỉ (thanh trượt, ô kết quả…) → làm sáng nút mở bảng đầy đủ
   const peekHides = peek && !!guideTarget && ((guideTarget.startsWith('param:') && action.kind !== 'adjust') || ['ui:result', 'ui:conclusion', 'ui:report'].includes(guideTarget));
   const conceptual = ['molecule', 'cell', 'membrane', 'signal'].includes(plugin.sceneTemplate);
+  // Bảng gọn thấp: chữ phía trên nút dài ra (lí do chưa ghi được, gợi ý) thì cuộn vừa đủ để nút chính không bị khuất.
+  // Theo cả cỡ bảng vì thẻ hướng dẫn phía trên khung 3D có thể cao lên sau đó.
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!peek || !body) return;
+    const reveal = (): void => {
+      const button = primaryRef.current;
+      if (!button) return;
+      const over = button.getBoundingClientRect().bottom + 8 - body.getBoundingClientRect().bottom;
+      if (over > 0) body.scrollTop += over;
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watcher = new ResizeObserver(reveal);
+    watcher.observe(body);
+    return () => watcher.disconnect();
+  }, [peek, tab, action.label, hint, pendingIssue, pendingReady, currentStep?.id]);
 
   // Chế độ Tự do thí nghiệm trên mobile (< lg): Tủ dụng cụ chuyển thành bottom sheet trượt mượt từ dưới lên để không che bàn 3D
   if (sandboxOn && isSmall) {
@@ -653,6 +671,7 @@ export function LabHUD() {
               {!(peek && ppeBlocked) && hint && <p className={watching ? 'sr-only' : 'mt-1.5 text-sm text-warn'} role="status">{hint}</p>}
               {!(peek && ppeBlocked) && (
               <button
+                ref={primaryRef}
                 className={`btn-primary w-full text-base ${watching ? 'min-h-[44px]' : peek ? 'mt-1.5 min-h-[46px]' : 'mt-2.5 min-h-[50px]'} ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''} ${primaryWaiting ? 'cursor-wait opacity-60' : ''}`}
                 data-guide="primary"
                 onClick={ppeBlocked ? pointToPpe : primaryWaiting ? undefined : primary.run}

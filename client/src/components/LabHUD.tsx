@@ -774,9 +774,7 @@ export function LabHUD() {
               <TrialTable plugin={plugin} trials={trials} onDelete={(i) => st().deleteTrial(i)} onFlag={(i) => st().toggleTrialFlag(i)} />
               <ManualRowForm />
               <ChartGrid plugin={plugin} trials={trials} limit={1} />
-              <More title="Cách tính chi tiết (công thức, sai số)">
-                <SummaryPanel />
-              </More>
+              <SummaryPanel wrap={(body) => <More title="Cách tính chi tiết (công thức, sai số)">{body}</More>} />
               <More title="Biểu đồ khác">
                 <ChartGrid plugin={plugin} trials={trials} skip={1} empty="Bài này chỉ có một biểu đồ." />
               </More>

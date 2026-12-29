@@ -7,10 +7,16 @@ import type { AccountLike } from './accountKey';
 import type { SubmissionRecord } from '../types/lab';
 
 export function completedLessonIds(records: SubmissionRecord[], session: AccountLike | null | undefined): Set<string> {
-  if (!session) return new Set();
-  return new Set(
-    records
-      .filter((r) => r.classCode === session.classCode && r.studentCode === session.studentCode && r.source !== 'seed' && !r.serverRejected?.length)
-      .map((r) => r.pluginId)
-  );
+  return new Set(bestScores(records, session).keys());
+}
+
+/** Điểm cao nhất từng bài, tính theo đúng các bài nộp được công nhận ở trên */
+export function bestScores(records: SubmissionRecord[], session: AccountLike | null | undefined): Map<string, number> {
+  const best = new Map<string, number>();
+  if (!session) return best;
+  for (const r of records) {
+    if (r.classCode !== session.classCode || r.studentCode !== session.studentCode || r.source === 'seed' || r.serverRejected?.length) continue;
+    best.set(r.pluginId, Math.max(best.get(r.pluginId) ?? 0, r.score));
+  }
+  return best;
 }

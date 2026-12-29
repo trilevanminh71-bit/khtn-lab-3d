@@ -5,11 +5,12 @@
 import { useLabStore } from '../store/useLabStore';
 import { loadDraft } from '../offline/db';
 import { accountIdOf } from './accountKey';
+import { canResume } from './resume';
 
 export async function openLesson(id: string): Promise<void> {
   const st = useLabStore.getState;
   const d = await loadDraft(accountIdOf(st().session), id).catch(() => undefined);
   const p = st().plugins.find((x) => x.id === id);
-  if (d && p && (d.pluginVersion ?? 1) === p.version && (d.trials.length > 0 || d.completedSteps.length > 0)) st().resumeDraft(d);
+  if (d && canResume(d, p)) st().resumeDraft(d);
   else st().loadPlugin(id);
 }

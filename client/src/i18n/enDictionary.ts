@@ -5990,5 +5990,8 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Viết kết luận đủ ý hơn. Bảng điểm bên dưới ghi ý còn thiếu.": "Make your conclusion more complete. The score table below lists the missing points.",
   "Luyện đọc mặt khum: để mắt ngang đáy mặt khum.": "Practise reading the meniscus: keep your eye level with its bottom.",
   "Em đã làm hết bài và nộp phiếu.": "You finished the lesson and submitted your report.",
-  "Đáp số này phải đúng tuyệt đối. Lần sau đếm lại cẩn thận.": "This answer must be exactly right. Next time, count again carefully."
+  "Đáp số này phải đúng tuyệt đối. Lần sau đếm lại cẩn thận.": "This answer must be exactly right. Next time, count again carefully.",
+  "Làm tiếp:": "Continue:",
+  "Đã hoàn thành.": "Completed.",
+  "Cao nhất": "Best"
 };

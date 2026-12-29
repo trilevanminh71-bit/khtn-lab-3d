@@ -37,7 +37,7 @@ export async function seedTitrationDraft(page: Page, overshoot = false): Promise
             params: { acid: 5, added: over ? 25 : 9.9 },
             trials: over ? [] : [1, 2, 3].map((index) => ({ index, params: { acid: 5, added: 9.9 }, values: { Vread: 9.9, endpoint: 1 }, at: at + index })),
             completedSteps: over ? ['s1', 's2', 's3'] : ['s1', 's2', 's3', 's4', 's5'],
-            ppe: { goggles: true, gloves: true, coat: true, labelCheck: true },
+            ppe: { goggles: true, gloves: true, labelCheck: true },
             notes: '',
             studentValue: over ? '' : '0,0990',
             conclusion: over ? '' : 'KMnO₄ là chất oxi hóa, Fe²⁺ là chất khử.',
@@ -184,5 +184,45 @@ test.describe('Hộp "Chọn cách làm" bằng bàn phím', () => {
     }
     await page.keyboard.press('Escape');
     await expect(chooser(page)).toHaveCount(0);
+  });
+});
+
+test.describe('Làm tiếp và điểm cao nhất', () => {
+  test.use(PHONE);
+  const chooser = (page: Page): Locator => page.locator('[role="dialog"][aria-labelledby="mode-title"]');
+
+  test('có bài làm dở thì làm tiếp được ngay; nộp xong danh sách bài ghi điểm cao nhất', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openAsStudent(page);
+    await seedTitrationDraft(page);
+    await page.reload();
+    const resume = chooser(page).getByRole('button', { name: /Làm tiếp: / });
+    await expect(resume).toContainText(TITRATION, { timeout: 60_000 });
+    await expect(resume).toBeFocused();
+    await shot(page, 'sau-D-lam-tiep-360');
+    await resume.click();
+    await hud(page).getByRole('button', { name: 'Ghi kết quả của em' }).click();
+    await hud(page).locator('[data-guide~="report"]').click();
+    await answerPostQuiz(page);
+    await rateSurvey(page, 4);
+    const sheet = page.getByRole('dialog', { name: 'Phiếu báo cáo thí nghiệm' });
+    await sheet.getByRole('button', { name: 'Xác nhận nộp bài' }).click();
+    const card = sheet.getByTestId('result-card');
+    await expect(card).toBeVisible();
+    const score = /(\d+)\/100/.exec((await card.innerText()).replace(/\s+/g, ''))![1];
+    await card.getByRole('button', { name: 'Chọn bài khác' }).click();
+    const row = page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' }).locator('li', { hasText: TITRATION });
+    await expect(row).toContainText(`Cao nhất ${score}/100`);
+    await shot(page, 'sau-D-diem-cao-nhat-360');
+  });
+
+  test('tài khoản khác trên cùng máy không thấy bài làm dở', async ({ page }) => {
+    await openAsStudent(page);
+    await seedTitrationDraft(page);
+    await page.addInitScript(() => localStorage.setItem('atomix_user_profile', JSON.stringify({ role: 'student', name: 'Trần Thị Bình', classCode: '10A1', studentCode: 'HSKHAC', autoCode: true, savedAt: 2 })));
+    await page.reload();
+    await expect(chooser(page)).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(1500);
+    await expect(chooser(page).getByRole('button', { name: /Làm tiếp: / })).toHaveCount(0);
   });
 });

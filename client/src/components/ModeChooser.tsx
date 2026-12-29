@@ -5,15 +5,46 @@
  * Hiện khi mới vào; sau đó đổi qua lại bằng nút "Thí nghiệm tự do" / "Làm bài tập" trên thanh trên cùng.
  * Bàn phím như mọi hộp thoại (useModalKeyboard): tiêu điểm vào hộp, Tab xoay vòng bên trong, Esc đóng.
  */
-import { Boxes, ClipboardList, FlaskConical, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Boxes, ClipboardList, FlaskConical, History, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { useModalKeyboard } from './ModalShell';
+import { listDrafts } from '../offline/db';
+import { accountIdOf } from '../utils/accountKey';
+import { latestResumable } from '../utils/resume';
+import { openLesson } from '../utils/openLesson';
+import { LessonText } from '../i18n/LessonText';
+import type { LabPluginDef } from '../types/lab';
 
 const st = useLabStore.getState;
 
 export function ModeChooser() {
   const sandboxOn = useLabStore((s) => s.sandboxOn);
   const cardRef = useModalKeyboard<HTMLDivElement>(() => st().setModeChooser(false));
+  // Bài làm dở mới nhất của ĐÚNG tài khoản đang đăng nhập (khách chưa có lớp → phải đăng nhập mới làm bài được)
+  const session = useLabStore((s) => s.session);
+  const plugins = useLabStore((s) => s.plugins);
+  const [resume, setResume] = useState<LabPluginDef | null>(null);
+  const resumeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!session) {
+      setResume(null);
+      return;
+    }
+    let live = true;
+    void listDrafts(accountIdOf(session))
+      .then((list) => {
+        if (live) setResume(latestResumable(list, plugins)?.plugin ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [session, plugins]);
+  useEffect(() => {
+    // Nháp đọc xong sau khi hộp đã mở: chuyển tiêu điểm sang việc nên làm nhất
+    if (resume && cardRef.current?.contains(document.activeElement)) resumeRef.current?.focus({ preventScroll: true });
+  }, [resume, cardRef]);
   const choices = [
     {
       key: 'free',
@@ -61,6 +92,24 @@ export function ModeChooser() {
         <p className="mb-4 text-center text-sm text-slate-400">
           Đổi qua lại bất cứ lúc nào bằng nút "Thí nghiệm tự do" / "Làm bài tập" ở góc trên.
         </p>
+        {resume && (
+          <button
+            ref={resumeRef}
+            type="button"
+            className="btn-primary mb-3 min-h-[52px] w-full justify-center"
+            onClick={() => {
+              st().setModeChooser(false);
+              st().setSandbox(false);
+              void openLesson(resume.id);
+            }}
+          >
+            <History size={18} className="shrink-0" aria-hidden="true" />
+            <span className="min-w-0 text-left">
+              <span>Làm tiếp: </span>
+              <LessonText plugin={resume} text={resume.shortTitle} />
+            </span>
+          </button>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           {choices.map(({ key, Icon, title, text, run, cls }) => (
             <button

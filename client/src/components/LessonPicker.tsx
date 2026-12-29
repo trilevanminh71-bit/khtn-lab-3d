@@ -10,7 +10,8 @@ import { SUBJECT_COLORS, SUBJECT_LABELS } from '../config/appConfig';
 import { listDrafts, listSubmissionsOf } from '../offline/db';
 import { openLesson } from '../utils/openLesson';
 import { lessonNo } from '../utils/resultCard';
-import { completedLessonIds } from '../utils/completedLessons';
+import { bestScores } from '../utils/completedLessons';
+import { canResume } from '../utils/resume';
 import { accountIdOf } from '../utils/accountKey';
 import { loadLatestProcess } from '../utils/processSteps';
 import { matchesQuery } from '../utils/lessonMeta';
@@ -52,8 +53,7 @@ export function LessonPicker() {
       .then((list) => {
         const m = new Map<string, DraftProgress>();
         for (const d of list) {
-          if (d.trials.length === 0 && d.completedSteps.length === 0) continue;
-          if (plugins.find((p) => p.id === d.pluginId)?.version !== (d.pluginVersion ?? 1)) continue;
+          if (!canResume(d, plugins.find((p) => p.id === d.pluginId))) continue;
           m.set(d.pluginId, { steps: d.completedSteps.length, trials: d.trials.length });
         }
         setDrafts(m);
@@ -100,10 +100,10 @@ export function LessonPicker() {
 
   // Bài đã nộp của học sinh đang đăng nhập (trên máy này)
   const session = useLabStore((s) => s.session);
-  const [done, setDone] = useState<Set<string>>(() => new Set());
+  const [done, setDone] = useState<Map<string, number>>(() => new Map());
   useEffect(() => {
     void listSubmissionsOf(session?.studentCode)
-      .then((records) => setDone(completedLessonIds(records, session)))
+      .then((records) => setDone(bestScores(records, session)))
       .catch(() => undefined);
   }, [session]);
   const doneCount = list.filter((p) => done.has(p.id)).length;
@@ -171,7 +171,7 @@ export function LessonPicker() {
                 </span>
                 {done.has(p.id) && (
                   <span className="chip shrink-0 border border-ok text-ok">
-                    <CheckCircle2 size={13} aria-hidden="true" /> Đã hoàn thành
+                    <CheckCircle2 size={13} aria-hidden="true" /> <span className="sr-only">Đã hoàn thành.</span> <span>Cao nhất</span> <span className="font-mono">{done.get(p.id)}/100</span>
                   </span>
                 )}
                 {p.id === currentId ? (

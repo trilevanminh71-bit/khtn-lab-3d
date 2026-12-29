@@ -266,3 +266,43 @@ for (const size of [PHONE, { viewport: { width: 1280, height: 800 }, isMobile: f
     });
   });
 }
+
+/** Thông báo nổi đang đè lên tiêu đề, ô nhập hay nút ở chân hộp thoại đang mở */
+async function toastCovers(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const toasts = [...document.querySelectorAll('[data-toast-region] > *')].map((t) => t.getBoundingClientRect());
+    if (!toasts.length) return ['không còn thông báo nào để kiểm tra'];
+    const dialog = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].pop()!;
+    return [...dialog.querySelectorAll('header, input, footer button')]
+      .filter((el) => toasts.some((t) => {
+        const b = el.getBoundingClientRect();
+        return Math.min(t.right, b.right) - Math.max(t.left, b.left) > 1 && Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 1;
+      }))
+      .map((el) => `${el.tagName} ${(el.textContent ?? el.getAttribute('placeholder') ?? '').slice(0, 30)}`);
+  });
+}
+
+for (const size of [PHONE, { viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false }]) {
+  test.describe(`Thông báo khi đang mở hộp thoại ${size.viewport.width} × ${size.viewport.height}`, () => {
+    test.use(size);
+
+    test('không đè tiêu đề, ô tìm hay nút ở chân hộp', async ({ page }) => {
+      test.setTimeout(120_000);
+      // Giữ thông báo lâu hơn (3 / 4,5 giây → 60 giây): máy dựng 3D bằng CPU mở hộp thoại chậm hơn đời sống của nó
+      await page.addInitScript(() => {
+        const real = window.setTimeout.bind(window);
+        window.setTimeout = ((fn: TimerHandler, ms?: number) => real(fn, ms === 3000 || ms === 4500 ? 60_000 : ms)) as typeof window.setTimeout;
+      });
+      await openAsStudent(page);
+      await seedTitrationDraft(page);
+      await enterLesson(page, SUBJECT, TITRATION);
+      // Thông báo "Đã mở lại bài" còn đang hiện → mở Trợ giúp
+      await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await page.getByRole('menuitem', { name: /Trợ giúp/ }).click();
+      await expect(page.locator('[role="dialog"][aria-modal="true"] input').first()).toBeVisible();
+      const covers = await toastCovers(page);
+      await shot(page, `sau-15-thong-bao-va-hop-thoai-${size.viewport.width}`);
+      expect(covers).toEqual([]);
+    });
+  });
+}

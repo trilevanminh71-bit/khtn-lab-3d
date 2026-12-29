@@ -221,7 +221,10 @@ function LabApp() {
           ? sandboxOn
             ? 'absolute bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] left-[max(0.5rem,env(safe-area-inset-left))] w-[min(calc(100%-11.25rem),420px)] flex-col max-h-[24%] overflow-hidden lg:left-1/2 lg:w-[min(92%,420px)] lg:-translate-x-1/2'
             : 'absolute bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] left-1/2 max-h-[24%] w-[min(92%,420px)] -translate-x-1/2 flex-col overflow-hidden'
-          : 'fixed left-1/2 top-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))] w-[min(92vw,420px)] -translate-x-1/2 flex-col sm:top-16'
+          : modal
+            ? // Đang mở hộp thoại: điện thoại dùng dải trống phía trên tấm trượt, màn rộng nép góc dưới-trái → không đè tiêu đề, ô tìm, nút ở chân hộp
+              'fixed left-1/2 top-[max(0.25rem,env(safe-area-inset-top))] w-[min(92vw,420px)] -translate-x-1/2 flex-col sm:bottom-3 sm:left-3 sm:top-auto sm:w-[min(40vw,360px)] sm:translate-x-0'
+            : 'fixed left-1/2 top-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))] w-[min(92vw,420px)] -translate-x-1/2 flex-col sm:top-16'
       }`}
       aria-live="polite"
       data-toast-region
@@ -326,7 +329,7 @@ function LabApp() {
         </TutorErrorBoundary>
       )}
 
-      {/* Đang mở hộp thoại: thông báo nổi ở đầu màn hình (trên nền mờ của hộp thoại) */}
+      {/* Đang mở hộp thoại hoặc Trợ lý: thông báo nổi nằm trên nền mờ, tránh phần đầu và chân hộp */}
       {(modal || tutorOpen) && toastStack}
     </div>
   );

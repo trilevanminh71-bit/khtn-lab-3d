@@ -4,7 +4,7 @@
  * Bài chuẩn độ được dựng sẵn bằng một bản nháp đủ số liệu để không phải đo lại từ đầu ở mỗi kịch bản.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { answerPostQuiz, enterLesson, hud, openAsStudent, rateSurvey } from './helpers';
+import { answerPostQuiz, enterLesson, hud, openAsStudent, primary, rateSurvey, skipPretest, wearPpe } from './helpers';
 
 const SUBJECT = 'Hóa học';
 const TITRATION = 'Chuẩn độ Fe²⁺ bằng KMnO₄';
@@ -15,11 +15,14 @@ const shot = async (page: Page, name: string): Promise<void> => {
 
 const PHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
 
-/** Ghi thẳng vào bảng nháp của tài khoản thử: ba lần chuẩn độ đạt điểm cuối, đã viết kết quả và kết luận */
-export async function seedTitrationDraft(page: Page): Promise<void> {
+/**
+ * Ghi thẳng vào bảng nháp của tài khoản thử. Mặc định: ba lần chuẩn độ đạt điểm cuối, đã viết kết quả và kết luận;
+ * overshoot = mới làm tới bước đo, đang để sẵn 25 mL (đo là quá điểm cuối → hộp sự cố).
+ */
+export async function seedTitrationDraft(page: Page, overshoot = false): Promise<void> {
   await expect(page.locator('[role="dialog"][aria-labelledby="mode-title"]')).toBeVisible({ timeout: 60_000 });
   await page.evaluate(
-    () =>
+    (over) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('khtn-lab-3d');
         open.onerror = () => reject(open.error);
@@ -31,13 +34,13 @@ export async function seedTitrationDraft(page: Page): Promise<void> {
             accountId: '10A1-HSTEST',
             pluginId: 'hh10-chuan-do-permanganate',
             pluginVersion: 2,
-            params: { acid: 5, added: 9.9 },
-            trials: [1, 2, 3].map((index) => ({ index, params: { acid: 5, added: 9.9 }, values: { Vread: 9.9, endpoint: 1 }, at: at + index })),
-            completedSteps: ['s1', 's2', 's3', 's4', 's5'],
+            params: { acid: 5, added: over ? 25 : 9.9 },
+            trials: over ? [] : [1, 2, 3].map((index) => ({ index, params: { acid: 5, added: 9.9 }, values: { Vread: 9.9, endpoint: 1 }, at: at + index })),
+            completedSteps: over ? ['s1', 's2', 's3'] : ['s1', 's2', 's3', 's4', 's5'],
             ppe: { goggles: true, gloves: true, coat: true, labelCheck: true },
             notes: '',
-            studentValue: '0,0990',
-            conclusion: 'KMnO₄ là chất oxi hóa, Fe²⁺ là chất khử.',
+            studentValue: over ? '' : '0,0990',
+            conclusion: over ? '' : 'KMnO₄ là chất oxi hóa, Fe²⁺ là chất khử.',
             preAnswers: [1, 1, 1],
             postAnswers: [-1, -1, -1],
             startedAt: at,
@@ -49,7 +52,8 @@ export async function seedTitrationDraft(page: Page): Promise<void> {
           };
           tx.onerror = () => reject(tx.error);
         };
-      })
+      }),
+    overshoot
   );
 }
 
@@ -85,5 +89,35 @@ test.describe('Nộp bài trên điện thoại 360 × 740', () => {
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: /Kiểm tra đầu giờ/ })).toBeVisible({ timeout: 40_000 });
     await expect(page.getByRole('dialog', { name: /Kiểm tra đầu giờ/ })).not.toContainText(TITRATION);
+  });
+});
+
+test.describe('Thông báo nổi trên điện thoại 360 × 740', () => {
+  test.use(PHONE);
+
+  test('đang có hộp sự cố thì không chồng thêm thông báo', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openAsStudent(page);
+    await seedTitrationDraft(page, true);
+    await enterLesson(page, SUBJECT, TITRATION);
+    await primary(page).click();
+    const incident = page.locator('section[data-tour="canvas"] [role="alert"]').first();
+    await expect(incident).toBeVisible({ timeout: 40_000 });
+    // Đếm ngay (không chờ thử lại): thông báo tự tắt sau vài giây nên chờ lâu là luôn "đạt"
+    expect(await page.locator('[data-toast-region] > *').count()).toBe(0);
+    await shot(page, 'sau-3-su-co-khong-bi-che-360');
+  });
+
+  test('làm xong một bước: thanh hướng dẫn báo, không thêm thông báo "Xong: …"', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openAsStudent(page);
+    await enterLesson(page, SUBJECT, TITRATION);
+    await skipPretest(page);
+    await wearPpe(page);
+    const toasts = page.locator('[data-toast-region] > *');
+    await primary(page).click();
+    await page.waitForTimeout(250);
+    expect(await toasts.filter({ hasText: 'Xong:' }).count()).toBe(0);
+    expect(await toasts.count()).toBeLessThanOrEqual(1);
   });
 });

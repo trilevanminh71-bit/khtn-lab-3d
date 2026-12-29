@@ -34,6 +34,9 @@ import { RemoteSyncManager } from './offline/RemoteSyncManager';
 import { SOLVER_IDS } from './engines/solverRegistry';
 import { logAction } from './utils/bugSnapshot';
 import { authoredMark } from './i18n/userText';
+import { useGuidedStore } from './store/useGuidedStore';
+import { useIsSmallViewport } from './utils/mobile';
+import { visibleToasts } from './utils/toastView';
 
 const UserGuideModal = lazy(() => import('./components/UserGuideModal'));
 const LabReportModal = lazy(() => import('./components/LabReportModal'));
@@ -205,6 +208,11 @@ function LabApp() {
 
   const sandboxOn = useLabStore((s) => s.sandboxOn);
   const inLab = !modal && !tutorOpen;
+  const narrow = useIsSmallViewport();
+  // Thanh hướng dẫn đang hiện (cùng điều kiện với GuidedCoach) thì nó đã báo "Xong" thay thông báo
+  const coachShown = useLabStore((s) => s.lessonPicked && !s.sandboxOn && !s.modeChooser && !s.lobbyOpen && !s.settings.showOnboarding);
+  const guidedMode = useGuidedStore((s) => s.rec.mode === 'guided');
+  const shownToasts = visibleToasts(toasts, { narrow, incident: inLab && incidents.length > 0, coach: coachShown && guidedMode });
   const toastStack = (
     <div
       className={`pointer-events-none z-[90] flex gap-2 ${
@@ -217,7 +225,7 @@ function LabApp() {
       aria-live="polite"
       data-toast-region
     >
-      {toasts.map((t) => (
+      {shownToasts.map((t) => (
         <ToastCard key={t.id} toast={t} />
       ))}
     </div>

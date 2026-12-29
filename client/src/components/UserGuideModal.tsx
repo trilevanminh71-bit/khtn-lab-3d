@@ -11,14 +11,14 @@ import { ModalShell } from './ModalShell';
 
 const AUDIENCES: Array<GuideSection['audience'] | 'Tất cả mục'> = ['Tất cả mục', 'Học sinh', 'Giáo viên', 'Quản trị'];
 
-export default function UserGuideModal() {
+export default function UserGuideModal({ showTeacherGuides = false }: { showTeacherGuides?: boolean }) {
   const [q, setQ] = useState('');
   const [aud, setAud] = useState<(typeof AUDIENCES)[number]>('Tất cả mục');
   const list = useMemo(() => {
     const nq = normalizeVi(q.trim());
     // Hướng dẫn mở trong Phòng Lab của học sinh: không lộ lối vào Khu vực giáo viên (/giao-vien)
-    return USER_GUIDES.filter((g) => g.id !== 'teacher' && (aud === 'Tất cả mục' || g.audience === aud || g.audience === 'Tất cả') && (!nq || normalizeVi(`${g.title} ${g.body.join(' ')}`).includes(nq)));
-  }, [q, aud]);
+    return USER_GUIDES.filter((g) => (showTeacherGuides || g.id !== 'teacher') && (aud === 'Tất cả mục' || g.audience === aud || g.audience === 'Tất cả') && (!nq || normalizeVi(`${g.title} ${g.body.join(' ')}`).includes(nq)));
+  }, [q, aud, showTeacherGuides]);
   return (
     <ModalShell
       title="Trung tâm hướng dẫn"

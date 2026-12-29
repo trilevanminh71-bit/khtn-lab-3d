@@ -5,7 +5,7 @@
  *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Send, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, HelpCircle, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Send, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
 import { audit, db, flushSyncQueue, isUnsent, requeueUnsent, restoreSubmissions } from '../offline/db';
@@ -391,6 +391,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
           )}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="flex-1 text-xl font-bold">{current.label}</h2>
+            <button className="btn min-h-[40px] px-2.5 text-sm" type="button" onClick={() => st().openModal('guide')}>
+              <HelpCircle size={16} aria-hidden="true" /> Trợ giúp
+            </button>
             {isAdmin && teachers.length > 0 && tab !== 'account' && tab !== 'lessons' && (
               <select className="input w-auto" value={viewAs} onChange={(e) => { setViewAs(e.target.value); clearFilters(); }} aria-label="Xem theo giáo viên">
                 <option value="">Tất cả giáo viên</option>

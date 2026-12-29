@@ -144,7 +144,7 @@ export function StudentForm() {
               <button
                 key={c}
                 type="button"
-                className={`chip border transition ${normalizeClass(cls) === c ? 'border-[#10B981] bg-[#10B981]/15 text-emerald-500' : 'border-slate-600 text-slate-300 hover:border-[#10B981]'}`}
+                className={`chip min-h-[40px] min-w-[44px] justify-center border transition ${normalizeClass(cls) === c ? 'border-[#10B981] bg-[#10B981]/15 text-emerald-500' : 'border-slate-600 text-slate-300 hover:border-[#10B981]'}`}
                 onClick={() => {
                   setCls(c);
                   setTouched((t) => ({ ...t, cls: true }));

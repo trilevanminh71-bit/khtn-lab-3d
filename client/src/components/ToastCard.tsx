@@ -26,7 +26,7 @@ export function ToastCard({ toast }: { toast: Toast }) {
           </button>
         )}
       </div>
-      <button type="button" className="btn-ghost min-h-[36px] min-w-[36px] shrink-0 p-1.5" onClick={dismiss} aria-label="Đóng thông báo" title="Đóng thông báo">
+      <button type="button" className="btn-ghost min-h-[40px] min-w-[40px] shrink-0 p-1.5" onClick={dismiss} aria-label="Đóng thông báo" title="Đóng thông báo">
         <X size={16} aria-hidden="true" />
       </button>
     </div>

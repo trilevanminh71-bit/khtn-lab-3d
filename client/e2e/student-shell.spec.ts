@@ -306,3 +306,24 @@ for (const size of [PHONE, { viewport: { width: 1366, height: 768 }, isMobile: f
     });
   });
 }
+
+test.describe('Nút đủ lớn để chạm trên điện thoại', () => {
+  test.use(PHONE);
+  const height = async (l: Locator): Promise<number> => (await l.boundingBox())!.height;
+
+  test('chip lớp ở sảnh và nút đóng hộp thoại cao ít nhất 40 px', async ({ page }) => {
+    await page.route('**/api/**', (route) => route.abort());
+    await page.goto('/');
+    const chips = page.locator('[aria-label="Gợi ý lớp"] button');
+    await expect(chips.first()).toBeVisible();
+    for (const chip of await chips.all()) expect(await height(chip)).toBeGreaterThanOrEqual(40);
+    await shot(page, 'sau-16-sanh-360');
+    await openAsStudent(page);
+    const chooser = page.locator('[role="dialog"][aria-labelledby="mode-title"]');
+    await expect(chooser).toBeVisible({ timeout: 60_000 });
+    expect(await height(chooser.getByRole('button', { name: /Đóng/ }))).toBeGreaterThanOrEqual(40);
+    await chooser.getByRole('button', { name: /Làm bài tập/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' });
+    expect(await height(picker.getByRole('button', { name: 'Đóng', exact: true }))).toBeGreaterThanOrEqual(40);
+  });
+});

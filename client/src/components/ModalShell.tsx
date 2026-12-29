@@ -181,7 +181,7 @@ export function ModalShell({ title, onClose, children, wide, footer, icon, onTop
         <header className="flex items-center gap-2 border-b border-slate-700 px-4 py-3 max-sm:px-3 max-sm:py-2">
           {icon}
           <h2 className="min-w-0 flex-1 text-base font-bold text-slate-100 max-sm:text-sm max-sm:leading-snug">{title}</h2>
-          <button className="btn-ghost min-h-0 p-1.5" onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">
+          <button className="btn-ghost -my-1 -mr-1.5 min-h-[40px] min-w-[40px] shrink-0 p-1.5" onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">
             <X size={18} />
           </button>
         </header>

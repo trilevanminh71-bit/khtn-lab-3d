@@ -78,7 +78,7 @@ export function ModeChooser() {
     >
       <div ref={cardRef} tabIndex={-1} className="modal-card card relative max-h-full w-full max-w-3xl overflow-y-auto p-4 outline-none sm:p-6">
         <button
-          className="absolute right-2 top-2 rounded p-2 text-slate-400 hover:bg-slate-800"
+          className="absolute right-1 top-1 flex min-h-[40px] min-w-[40px] items-center justify-center rounded text-slate-400 hover:bg-slate-800"
           onClick={() => st().setModeChooser(false)}
           aria-label="Đóng, giữ chế độ hiện tại"
           title="Đóng"

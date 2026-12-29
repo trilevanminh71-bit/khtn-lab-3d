@@ -38,6 +38,7 @@ import { useGuidedStore } from './store/useGuidedStore';
 import { useIsSmallViewport } from './utils/mobile';
 import { visibleToasts } from './utils/toastView';
 import { createThrottle } from './utils/throttle';
+import { useBackGuard } from './utils/backGuard';
 
 const UserGuideModal = lazy(() => import('./components/UserGuideModal'));
 const LabReportModal = lazy(() => import('./components/LabReportModal'));
@@ -213,6 +214,9 @@ function LabApp() {
       save.cancel();
     };
   }, []);
+
+  // Nút lùi: đóng hộp đang mở hoặc hỏi "Ra sảnh?" thay vì thoát ứng dụng
+  useBackGuard();
 
   const onContextLost = useCallback(() => {
     useLabStore.getState().toast('warning', 'Mất ngữ cảnh đồ họa — đang khôi phục cảnh 3D…');

@@ -343,3 +343,32 @@ test('chữ vừa gõ ở ô kết luận còn nguyên khi tải lại ngay', as
   const drafts = await readTable<{ conclusion: string }>(page, 'accountDrafts');
   expect(drafts.map((d) => d.conclusion)).toEqual(['Điểm cuối có màu hồng nhạt bền.']);
 });
+
+test.describe('Nút lùi của trình duyệt', () => {
+  test.use(PHONE);
+
+  test('đóng hộp thoại đang mở, hết hộp thì hỏi "Ra sảnh?" chứ không thoát app', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openAsStudent(page);
+    await enterLesson(page, SUBJECT, TITRATION);
+    await skipPretest(page);
+    const app = page.locator('header[data-tour="navbar"]');
+    await page.getByRole('button', { name: /^Đổi bài/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' });
+    await expect(picker).toBeVisible();
+    await page.goBack();
+    await expect(picker).toHaveCount(0);
+    await expect(app).toBeVisible();
+    await page.goBack();
+    const ask = page.getByRole('dialog', { name: 'Ra sảnh?' });
+    await expect(ask).toBeVisible();
+    await shot(page, 'sau-13-hoi-ra-sanh-360');
+    // Lùi lần nữa = đóng câu hỏi, vẫn ở trong bài
+    await page.goBack();
+    await expect(ask).toHaveCount(0);
+    await expect(app).toBeVisible();
+    await page.goBack();
+    await ask.getByRole('button', { name: 'Ra sảnh', exact: true }).click();
+    await expect(page.locator('#lobby-title')).toBeVisible();
+  });
+});

@@ -3687,6 +3687,7 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Máy chủ mạng LAN lớp học": "Classroom LAN server",
   "Máy chủ trả lỗi {0}": "Server returned error {0}",
   "Máy chủ trả về mã {0}": "Server returned code {0}",
+  "Chưa có mã lớp của học sinh thật. Sang Tổng quan lớp để chọn lớp, hoặc thu bài trước.": "There are no class codes from real students yet. Go to Class overview to select a class, or collect a submission first.",
   "Máy chủ chưa đặt mã quản trị nên chưa nhận được sao lưu. Hãy dùng nút Sao lưu JSON toàn bộ để lưu dữ liệu trên máy này.": "The server has not configured an admin token, so it did not receive the backup. Use the Full JSON backup button to save the data on this device.",
   "Máy chủ yêu cầu nhập mã quản trị.": "The server requires an admin token.",
   "Máy chủ yêu cầu mã quản trị.": "The server requires an admin token.",

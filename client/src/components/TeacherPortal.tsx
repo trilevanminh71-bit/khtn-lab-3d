@@ -157,7 +157,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       // Lớp chỉ có bài mẫu không cần hỏi máy chủ
       const realClasses = [...new Set(rows.filter((r) => r.source !== 'seed').map((r) => r.classCode))];
       const targets = cls !== 'Tất cả' ? [cls] : teacher?.classes.length ? teacher.classes : realClasses;
-      if (targets.length === 0) throw new Error('Chưa có mã lớp của học sinh thật — hãy chọn lớp hoặc thu bài trước.');
+      if (targets.length === 0) throw new Error('Chưa có mã lớp của học sinh thật. Sang Tổng quan lớp để chọn lớp, hoặc thu bài trước.');
       let added = 0;
       let flagged = 0;
       let checks = true;
@@ -366,7 +366,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
     <PortalFrame page={page} onClose={() => st().closeModal()}>
       <nav className={`no-print flex shrink-0 gap-1.5 border-b max-md:flex-wrap border-slate-800 px-2 py-2 md:w-56 md:flex-col md:border-b-0 md:border-r ${page ? 'md:sticky md:top-14 md:self-start' : ''}`} aria-label="Mục Cổng giáo viên">
         {NAV.map(({ key, label, Icon, badge }) => (
-          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${tab === key ? 'bg-lab-700 text-white' : 'hover:bg-slate-800'}`} onClick={() => setTab(key)}>
+          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${tab === key ? 'bg-lab-700 text-white' : 'hover:bg-slate-800'}`} onClick={() => { setMsg(''); setTab(key); }}>
             <Icon size={17} aria-hidden="true" />
             <span className="whitespace-nowrap md:flex-1 md:whitespace-normal">{label}</span>
             {badge !== undefined && <span className="chip border border-slate-600" title={`${badge} ${BADGE_HINT[key]}`}>{badge}</span>}

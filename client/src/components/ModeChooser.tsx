@@ -3,14 +3,17 @@
  *  1) Thí nghiệm tự do (tủ dụng cụ, không chấm điểm) 2) Làm bài tập (24 bài chuẩn).
  * Chỉ dành cho học sinh / khách — giáo viên đăng nhập ở tab "Giáo viên" của sảnh và chỉ thấy Cổng giáo viên.
  * Hiện khi mới vào; sau đó đổi qua lại bằng nút "Thí nghiệm tự do" / "Làm bài tập" trên thanh trên cùng.
+ * Bàn phím như mọi hộp thoại (useModalKeyboard): tiêu điểm vào hộp, Tab xoay vòng bên trong, Esc đóng.
  */
 import { Boxes, ClipboardList, FlaskConical, X } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
+import { useModalKeyboard } from './ModalShell';
 
 const st = useLabStore.getState;
 
 export function ModeChooser() {
   const sandboxOn = useLabStore((s) => s.sandboxOn);
+  const cardRef = useModalKeyboard<HTMLDivElement>(() => st().setModeChooser(false));
   const choices = [
     {
       key: 'free',
@@ -42,7 +45,7 @@ export function ModeChooser() {
       aria-modal="true"
       aria-labelledby="mode-title"
     >
-      <div className="modal-card card relative w-full max-w-3xl p-4 sm:p-6">
+      <div ref={cardRef} tabIndex={-1} className="modal-card card relative max-h-full w-full max-w-3xl overflow-y-auto p-4 outline-none sm:p-6">
         <button
           className="absolute right-2 top-2 rounded p-2 text-slate-400 hover:bg-slate-800"
           onClick={() => st().setModeChooser(false)}
@@ -62,6 +65,7 @@ export function ModeChooser() {
           {choices.map(({ key, Icon, title, text, run, cls }) => (
             <button
               key={key}
+              data-autofocus={key === 'lesson' ? true : undefined}
               className={`flex min-h-[150px] flex-col items-center gap-2 rounded-xl border-2 p-4 text-center transition ${cls} ${key === 'free' && sandboxOn ? 'ring-2 ring-emerald-400' : ''}`}
               onClick={() => {
                 st().setModeChooser(false);

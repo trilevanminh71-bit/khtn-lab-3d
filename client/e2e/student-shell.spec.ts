@@ -168,3 +168,21 @@ test.describe('Thanh trên cùng', () => {
     });
   }
 });
+
+test.describe('Hộp "Chọn cách làm" bằng bàn phím', () => {
+  const chooser = (page: Page): Locator => page.locator('[role="dialog"][aria-labelledby="mode-title"]');
+  const focusInside = (page: Page): Promise<boolean> => page.evaluate(() => !!document.activeElement?.closest('[aria-labelledby="mode-title"]'));
+
+  test('tự nhận tiêu điểm, Tab xoay vòng trong hộp và Esc đóng', async ({ page }) => {
+    await openAsStudent(page);
+    await expect(chooser(page)).toBeVisible({ timeout: 60_000 });
+    await expect.poll(() => focusInside(page)).toBe(true);
+    await expect(chooser(page).getByRole('button', { name: /Làm bài tập/ })).toBeFocused();
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => (document.activeElement?.closest('[aria-labelledby="mode-title"], [data-toast-region]') ? 'trong' : document.activeElement?.outerHTML.slice(0, 200)))).toBe('trong');
+    }
+    await page.keyboard.press('Escape');
+    await expect(chooser(page)).toHaveCount(0);
+  });
+});

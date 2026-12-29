@@ -1634,7 +1634,6 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Dựa vào sự thẩm thấu, giải thích hiện tượng co nguyên sinh trong dung dịch ưu trương và phản co nguyên sinh trong dung dịch nhược trương; ghi nồng độ đẳng trương tìm được.": "Use osmosis to explain plasmolysis in a hypertonic solution and deplasmolysis in a hypotonic solution; record the isotonic concentration you found.",
   "dừng": "stopped",
   "Dừng": "Pause",
-  "Dừng đo vì không an toàn. Chỉnh lại thông số.": "Measurement stopped because it's unsafe. Adjust the parameters.",
   "Dừng đúng điểm cuối rồi ghi": "Stop at the end point and record",
   "Dừng ghi": "Stop recording",
   "Dừng ghi âm": "Stop recording",
@@ -5988,5 +5987,6 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Chưa đọc được số ở ô kết quả — chỉ gõ số, không gõ đơn vị.": "The result box could not be read as a number — type only the number, without the unit.",
   "Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo.": "Check the sign: your result has the opposite sign to your measured data.",
   "Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo. Tỏa nhiệt thì ΔrH âm, thu nhiệt thì ΔrH dương.": "Check the sign: your result has the opposite sign to your measured data. Exothermic means ΔrH is negative, endothermic means ΔrH is positive.",
-  "Em kiểm tra lại đơn vị: ô này tính bằng {0}, nhớ đổi đơn vị trước khi gõ.": "Check the unit: this box is in {0}, so convert before you type."
+  "Em kiểm tra lại đơn vị: ô này tính bằng {0}, nhớ đổi đơn vị trước khi gõ.": "Check the unit: this box is in {0}, so convert before you type.",
+  "Đặt chưa đúng nên chưa đo được. Chỉnh lại thông số.": "The setup is not right, so nothing was measured. Adjust the settings."
 };

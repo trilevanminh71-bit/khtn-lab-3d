@@ -192,7 +192,8 @@ describe('Chữ trên nút ở đúng chỗ báo cáo soi lỗi', () => {
     while (actionNow().kind === 'step') st().performCurrentStep();
     st().setParam('xF', st().plugin.params.find((p) => p.key === 'xF')!.min);
     st().setParam('xE', st().plugin.params.find((p) => p.key === 'xE')!.max);
-    expect(st().takeMeasurement().ok).toBe(false);
+    // Câu báo nói rõ là do đặt chưa đúng, không doạ "không an toàn"
+    expect(st().takeMeasurement()).toEqual({ ok: false, message: 'Đặt chưa đúng nên chưa đo được. Chỉnh lại thông số.' });
     expect(actionNow()).toMatchObject({ kind: 'adjust', label: 'Chỉnh lại thông số rồi đo' });
   });
 });

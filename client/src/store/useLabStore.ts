@@ -857,7 +857,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
     if (danger) {
       set({ visual: { ...st.visual, danger: true }, visualNonce: st.visualNonce + 1 });
-      return { ok: false, message: 'Dừng đo vì không an toàn. Chỉnh lại thông số.' };
+      return { ok: false, message: 'Đặt chưa đúng nên chưa đo được. Chỉnh lại thông số.' };
     }
     const measureStep = st.plugin.steps.find((s) => s.action === 'measure');
     if (measureStep?.requiresPpe && st.plugin.ppeRequired.some((k) => !st.ppe[k])) {

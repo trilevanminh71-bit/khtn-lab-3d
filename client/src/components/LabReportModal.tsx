@@ -454,7 +454,7 @@ export default function LabReportModal() {
             <LessonText plugin={s.plugin} text={s.plugin.result.label} />: <b>{fmtResult(report.studentValue)}</b> {s.plugin.result.unit}
             {(saved || s.submitted) && (
               <>
-                {' '}— Giá trị thực (ẩn) của em: <b>{Number.isFinite(report.trueValue) ? fmtVi(report.trueValue, s.plugin.result.decimals + 1) : 'không tính được (công thức bài lỗi)'}</b> {s.plugin.result.unit}; sai số tương đối: <b>{report.relativeErrorPercent >= 999 ? '—' : `${fmtVi(report.relativeErrorPercent, 1)}%`}</b>
+                {' '}— Đáp án đúng cho bộ số của em: <b>{Number.isFinite(report.trueValue) ? fmtVi(report.trueValue, s.plugin.result.decimals + 1) : 'không tính được (công thức bài lỗi)'}</b> {s.plugin.result.unit}; sai số tương đối: <b>{report.relativeErrorPercent >= 999 ? '—' : `${fmtVi(report.relativeErrorPercent, 1)}%`}</b>
               </>
             )}
           </p>

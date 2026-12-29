@@ -7,4 +7,7 @@ describe('chữ ở khung học sinh khi chọn tiếng Anh', () => {
     expect(translateToEnglish('Tài khoản: GV: Trần Thị Bình')).toBe('Account: GV: Trần Thị Bình');
   });
 
+  it('câu đáp án trên phiếu có bản tiếng Anh', () => {
+    expect(translateToEnglish('— Đáp án đúng cho bộ số của em:')).toBe('— Correct answer for your numbers:');
+  });
 });

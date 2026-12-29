@@ -6003,5 +6003,6 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Làm việc trên bàn": "Working on the bench",
   "Bắt đầu từ đây": "Start here",
   "Làm bài kiểm tra ngắn trước. Sau đó việc cần làm tiếp luôn hiện ở bảng này.": "Do the short quiz first. After that, your next task always shows on this panel.",
-  "Trước khi thao tác, bấm lần lượt các nút ở thanh này.": "Before you start, tap each button on this bar."
+  "Trước khi thao tác, bấm lần lượt các nút ở thanh này.": "Before you start, tap each button on this bar.",
+  "— Đáp án đúng cho bộ số của em:": "— Correct answer for your numbers:"
 };

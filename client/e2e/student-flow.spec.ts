@@ -178,7 +178,7 @@ test.describe('Điện thoại 390 × 844', () => {
     await expect(banner).toContainText('Chưa lưu được bài trên máy này');
     await expect(banner).toBeInViewport({ ratio: 1 });
     await expect(sheet.getByAltText('Mã QR nộp bài')).toBeVisible();
-    await expect(sheet.getByText(/Giá trị thực \(ẩn\)/)).toHaveCount(0);
+    await expect(sheet.getByText(/Đáp án đúng cho bộ số của em/)).toHaveCount(0);
     expect(await readTable(page, 'submissions')).toHaveLength(0);
     await expectDraft(page);
     // Thử lại vẫn lỗi: được báo ngay, chưa khép lượt làm

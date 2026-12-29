@@ -4,15 +4,15 @@
  * Tiêu chí (tổng luôn = 100):
  *  1. Xử lí số liệu (30đ, hoặc 25đ nếu bài có kĩ năng đọc mặt khum): kết quả HS so với giá trị suy ra từ chính số liệu đo.
  *  2. Độ chính xác thực nghiệm (15đ): kết quả HS so với giá trị thực (ẩn) — trong sai số cho phép.
+ *     Đáp số đếm (result.exact): tiêu chí 1 và 2 chỉ có đúng tuyệt đối hoặc 0 điểm, không tính theo sai số phần trăm.
  *  3. Quy trình (20đ): tỉ lệ bước đã hoàn thành đúng thứ tự.
  *  4. Số lần đo (10đ): đủ số lần đo tối thiểu để tính trung bình; bài có validity.varyParam còn phải đủ số giá trị khác nhau.
  *  5. An toàn (15đ): trang bị bảo hộ (10đ) + không gây sự cố (5đ). Bỏ qua Bước 2 – PPE Gate (bài cần bảo hộ)
  *     → phần bảo hộ tối đa 5/10đ, dù sau đó có đeo bổ sung.
- *  6. Kết luận (10đ): độ dài tối thiểu + từ khóa khoa học.
+ *  6. Kết luận (10đ): độ dài tối thiểu + từ khóa khoa học (tiếng Việt hoặc cách nói tiếng Anh tương đương).
  *  7. Đọc mặt khum (5đ, chỉ bài có burette/ống đong).
  */
 import type { GradeCriterion, GradeInput, GradeReport } from '../types/lab';
-import { KEYWORD_ENGLISH } from '../data/keywordEnglish';
 import { varyProgress } from '../utils/trialTable';
 
 const PPE_NAMES: Record<string, string> = { goggles: 'kính bảo hộ', gloves: 'găng tay', labelCheck: 'kiểm tra nhãn hóa chất' };
@@ -34,13 +34,83 @@ export function normalizeVi(s: string): string {
     .toLowerCase();
 }
 
-/** Dạng so khớp từ khóa: như normalizeVi, và dấu phẩy thập phân thành dấu chấm ("9,8" ≡ "9.8") */
-const keywordForm = (s: string): string => normalizeVi(s).replace(/(\d),(?=\d)/g, '$1.');
+/** Dạng so khớp từ khóa: như normalizeVi; "9,8" ≡ "9.8"; hai cách viết "tỉ"/"tỷ" và "oxi hóa"/"oxy hóa" là một */
+const keywordForm = (s: string): string =>
+  normalizeVi(s)
+    .replace(/(\d),(?=\d)/g, '$1.')
+    .replace(/\bty\b/g, 'ti')
+    .replace(/\boxy hoa\b/g, 'oxi hoa');
 
-/** Bài viết có nhắc từ khóa không: đúng chữ tiếng Việt, hoặc một cách viết tiếng Anh (khớp từ đầu một từ) */
-function mentions(conc: string, keyword: string): boolean {
+/**
+ * Cách nói tiếng Anh tương đương của từng từ khóa kết luận (biểu thức chính quy, khớp trọn từ).
+ * Giữ đúng nghĩa: "tỉ lệ thuận" không nhận "inversely proportional"; "không bị tiêu hao" phải có ý phủ định.
+ * Từ viết giống nhau ở hai thứ tiếng (ATP, pH, S/V, electron, enthalpy, halogen, 9.8) khớp sẵn, không cần liệt kê.
+ */
+export const KEYWORD_EN: Record<string, string> = {
+  'nhân sơ': 'prokaryot(?:e|es|ic|ically)',
+  'nhân thực': 'eukaryot(?:e|es|ic|ically)',
+  'màng nhân': 'nuclear (?:membranes?|envelopes?)',
+  'kích thước': 'sizes?|sized|sizing|dimensions?|dimensional(?:ly)?|larger|smaller|bigger',
+  'trao đổi chất': 'exchang(?:e|es|ed|ing)|metaboli(?:sm|sms|c|cal|cally|se|ses|sed|sing|ze|zes|zed|zing)',
+  'ưu trương': 'hypertonic(?:ity|ally)?',
+  'nhược trương': 'hypotonic(?:ity|ally)?',
+  'đẳng trương': 'isotonic(?:ity|ally)?',
+  'thẩm thấu': 'osmosis|osmotic(?:al|ally)?',
+  'thụ thể': 'receptors?',
+  'tiếp nhận': 'reception|receptive|receiv(?:e|es|ed|ing)|bind(?:s|ing)?|bound',
+  'đáp ứng': 'respons(?:e|es|ive|iveness)|respond(?:s|ed|ing)?',
+  'biến tính': 'denatur(?:e|es|ed|ing|ation|ations|ant|ants)',
+  'hoạt tính': 'activity|activities|active(?:ly)?',
+  'nhiệt độ': 'temperatures?',
+  'nhiệt độ tối ưu': 'optim(?:um|al) temperatures?|temperature optim(?:um|a)',
+  'lũy thừa': 'exponential(?:ly)?|logarithmic(?:al|ally)?|log phase',
+  'cân bằng': 'stationary|equilibri(?:um|a)|equilibrat(?:e|es|ed|ing|ion)|balanc(?:e|es|ed|ing)',
+  'thế hệ': 'generations?|generational(?:ly)?|doubling times?',
+  'nguyên phân': 'mitosis|mitotic(?:al|ally)?',
+  'giảm phân': 'meiosis|meiotic(?:al|ally)?',
+  'nhiễm sắc thể': 'chromosomes?',
+  'độ âm điện': 'electronegativ(?:e|ely|ity|ities)',
+  'phân cực': 'polar|polarly|polarit(?:y|ies)|polari[sz](?:e|es|ed|ing|ation)',
+  'số oxi hóa': 'oxidation (?:numbers?|states?)',
+  'chất khử': 'reducing agents?|reductants?',
+  'chất oxi hóa': 'oxidi[sz]ing agents?|oxidants?',
+  'tốc độ': 'speeds?|rates?|velocity|velocities',
+  'tốc độ phản ứng': 'reaction rates?|rates? of (?:the |this )?reactions?',
+  'nồng độ': 'concentrations?',
+  'tăng': 'increas(?:e|es|ed|ing|ingly)|faster|higher|ris(?:e|es|en|ing)|rose|goes up',
+  'kết tủa': 'precipitat(?:e|es|ed|ing|ion|ions)',
+  'lọ': 'bottles?|jars?|vials?|flasks?',
+  'điểm cuối': 'end[ -]?points?',
+  'tỏa nhiệt': 'exothermic(?:al|ally)?|exothermally|releas(?:e|es|ed|ing) heat',
+  'thu nhiệt': 'endothermic(?:al|ally)?|endothermally|absorb(?:s|ed|ing)? heat',
+  'xúc tác': 'catalys(?:t|ts|is|e|es|ed|ing)|catalytic(?:al|ally)?|catalyz(?:e|es|ed|ing)',
+  'không bị tiêu hao': "(?:not|never|n't) (?:(?:being|been|get|gets|got) )?(?:used up|consumed)|unchanged",
+  'suất điện động': 'electromotive forces?|e\\.?m\\.?f',
+  'điện trở trong': 'internal resistances?',
+  'đồ thị': 'graphs?|graphed|graphing|graphical(?:ly)?|plots?|plotted|plotting',
+  'lực cản': 'drags?|resistive forces?|resistance forces?|(?:air|fluid|water) resistance',
+  'tốc độ giới hạn': 'terminal (?:speeds?|velocity|velocities)',
+  'lực nâng': 'lift(?:s|ed|ing)?|upthrust|buoyan(?:cy|t|tly)',
+  'hợp lực': 'resultants?|net forces?',
+  'hình bình hành': 'parallelograms?',
+  'sai lệch': 'deviat(?:e|es|ed|ing|ion|ions)|differ(?:s|ed|ing|ent|ently|ence|ences)?|discrepanc(?:y|ies)|errors?',
+  'gia tốc': 'accelerat(?:e|es|ed|ing|ion|ions)',
+  'sai số': 'errors?|uncertaint(?:y|ies)',
+  'trung bình': 'average[ds]?|averaging|mean|mean values?',
+  'động lượng': 'momentum|momenta',
+  'bảo toàn': 'conserv(?:e|es|ed|ing|ation|ational)',
+  'va chạm': 'collisions?|collid(?:e|es|ed|ing)',
+  'tỉ lệ thuận': '(?:directly|linearly) proportional(?:ly)?|direct(?:ly)? proportion(?:ality)?',
+  'tỉ lệ nghịch': 'inversely proportional(?:ly)?|inverse(?:ly)? proportion(?:ality|al)?',
+  'khối lượng': 'mass|masses'
+};
+
+/** Kết luận (tiếng Việt hoặc tiếng Anh) có nêu từ khóa này không */
+export function keywordHit(keyword: string, conclusion: string): boolean {
+  const conc = keywordForm(conclusion);
   if (conc.includes(keywordForm(keyword))) return true;
-  return (KEYWORD_ENGLISH[keyword] ?? []).some((term) => new RegExp(`\\b${term.replace(/\./g, '\\.')}`).test(conc));
+  const en = KEYWORD_EN[keyword];
+  return !!en && new RegExp(`(?<![a-z])(?:${en})(?![a-z])`).test(conc);
 }
 
 const pct = (x: number): string => x.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
@@ -53,6 +123,10 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   /** Đơn vị kèm dấu cách; đại lượng không có đơn vị thì bỏ trống */
   const unit = plugin.result.unit ? ` ${plugin.result.unit}` : '';
 
+  // Đáp số đếm: chỉ chấp nhận đúng bằng (trừ sai số làm tròn của máy)
+  const exact = plugin.result.exact === true;
+  const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
+
   // 1. Xử lí số liệu
   const calcErr = relativeError(studentValue, dataEstimate);
   let calc = 0;
@@ -61,6 +135,8 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
     calcExp = `Chưa nhập kết quả ${plugin.result.label} → trừ ${calcMax} điểm.`;
   } else if (!Number.isFinite(dataEstimate)) {
     calcExp = `Số liệu chưa đủ để suy ra ${plugin.result.label} — ${plugin.result.hint} → trừ ${calcMax} điểm.`;
+  } else if (exact && !same(studentValue, dataEstimate)) {
+    calcExp = `Đáp số này phải đúng tuyệt đối: em nhập ${fmt(studentValue)}, từ số liệu của em suy ra ${fmt(dataEstimate)} → trừ ${calcMax} điểm. Gợi ý: ${plugin.result.hint}`;
   } else {
     calc = calcErr <= 1 ? calcMax : Math.max(0, Math.round(calcMax * (1 - (calcErr - 1) / 19)));
     calcExp =
@@ -74,7 +150,8 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   const relErr = relativeError(studentValue, trueValue);
   const tol = plugin.result.tolerancePercent;
   let acc = 0;
-  if (relErr <= tol) acc = 15;
+  if (exact) acc = same(studentValue, trueValue) ? 15 : 0;
+  else if (relErr <= tol) acc = 15;
   else if (relErr <= 2 * tol) acc = 10;
   else if (relErr <= 4 * tol) acc = 5;
   criteria.push({
@@ -82,8 +159,11 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
     label: 'Độ chính xác thực nghiệm',
     max: 15,
     earned: acc,
-    explanation:
-      acc === 15
+    explanation: exact
+      ? acc === 15
+        ? 'Đáp số đúng tuyệt đối.'
+        : 'Đáp số này phải đúng tuyệt đối, không tính theo sai số phần trăm → trừ 15 điểm.'
+      : acc === 15
         ? `Sai số tương đối ${pct(relErr)}% ≤ ${tol}% cho phép.`
         : Number.isFinite(relErr)
           ? `Sai số tương đối ${pct(relErr)}% vượt mức ${tol}% → trừ ${15 - acc} điểm. Nguyên nhân thường gặp: ít lần đo, đọc sai dụng cụ, chưa loại bỏ lần đo bất thường.`
@@ -146,7 +226,7 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   // 6. Kết luận
   const conc = keywordForm(input.conclusion.trim());
   const kws = plugin.conclusionKeywords;
-  const hits = kws.filter((k) => mentions(conc, k));
+  const hits = kws.filter((k) => keywordHit(k, input.conclusion));
   const lenScore = conc.length >= 40 ? 4 : conc.length >= 15 ? 2 : 0;
   const kwScore = kws.length ? Math.round((hits.length / kws.length) * 6) : conc.length >= 40 ? 6 : 0;
   const missKw = kws.filter((k) => !hits.includes(k));

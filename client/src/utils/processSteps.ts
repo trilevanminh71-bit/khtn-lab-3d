@@ -11,6 +11,7 @@
  */
 
 import type { LabPluginDef, PpeState } from '../types/lab';
+import { parseViNumber } from './viNumber';
 
 export type ProcessStepId = 'pretest' | 'ppe' | 'simulate' | 'data' | 'report';
 export type ProcessState = 'done' | 'skipped' | 'current' | 'todo';
@@ -39,7 +40,7 @@ export interface ProcessInput {
   missingPpe: number;
   /** Đã làm xong hết các bước mô phỏng */
   simDone: boolean;
-  /** Đã ghi kết quả tính được */
+  /** Đã ghi kết quả tính được (phải là một con số, cùng điều kiện với nút Nộp bài) */
   hasResult: boolean;
   submitted: boolean;
   hasPostQuiz: boolean;
@@ -113,7 +114,7 @@ export function processInputOf(s: ProcessSource): ProcessInput {
     preAnswered: s.preAnswers.some((a) => a >= 0),
     missingPpe: s.plugin.ppeRequired.filter((k) => !s.ppe[k]).length,
     simDone: s.plugin.steps.every((st) => s.completedSteps.includes(st.id)),
-    hasResult: s.studentValue.trim() !== '',
+    hasResult: Number.isFinite(parseViNumber(s.studentValue)),
     submitted: s.submitted,
     hasPostQuiz: s.plugin.postQuiz.length > 0,
     postSubmitted: s.postSubmitted,

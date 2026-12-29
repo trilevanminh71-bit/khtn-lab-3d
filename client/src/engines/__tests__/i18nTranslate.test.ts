@@ -42,3 +42,40 @@ describe('translateToEnglish', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('nhãn 3D trên canvas', () => {
+  it('nhãn hai xe của bài va chạm có bản tiếng Anh', () => {
+    expect(translateToEnglish('Xe 1')).toBe('Cart 1');
+    expect(translateToEnglish('Xe 2')).toBe('Cart 2');
+  });
+});
+
+describe('chuỗi ghép gặp khi đi qua các bài ở chế độ English', () => {
+  const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+  it.each([
+    'Chưa nhập gia tốc rơi tự do ḡ.',
+    'Chưa nhập hiệu độ âm điện |Δχ| của phân tử ghi cuối cùng.',
+    'Đeo kính (bắt buộc cho bài này)',
+    'K: +1 (kim loại có số oxi hóa không đổi)',
+    'O: −2 (quy tắc thông thường của O)',
+    'Tốc độ v̄ (mmol/(L·s))',
+    'N0 (nghìn TB/mL)',
+    'Hình dạng',
+    '0 bài nộp',
+    '0 loại ngộ nhận',
+    '0 lớp',
+    '0 bài chưa gửi máy chủ',
+    '24 bài học',
+    'Thang đo min',
+    'Vị trí cổng E default',
+    'Bước 1/5: Làm bài kiểm tra đầu giờ. Thu gọn hướng dẫn',
+    'Bước 1/5: Làm bài kiểm tra đầu giờ. Mở rộng hướng dẫn',
+    'Đo thời gian chính xác tới 0,001 s, nối với cổng quang điện. — kéo thả vào khung 3D để đặt đúng chỗ'
+  ])('dịch hết: %s', (s) => {
+    expect(translateToEnglish(s)).not.toMatch(VI);
+  });
+
+  it('danh sách có phần lạ thì giữ nguyên cả câu', () => {
+    expect(translateToEnglish('găng tay, một thứ chưa có trong từ điển')).toBe('găng tay, một thứ chưa có trong từ điển');
+  });
+});

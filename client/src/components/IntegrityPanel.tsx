@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { ShieldAlert, X } from 'lucide-react';
-import { apiFetch } from '../services/appServices';
+import { apiFetch, readAdminToken, saveAdminToken } from '../services/appServices';
 import { useLabStore } from '../store/useLabStore';
 import { lessonNameMark, NO_I18N } from '../i18n/userText';
 
@@ -37,13 +37,7 @@ const EVENT_NAMES: Record<string, string> = {
 };
 
 function EventsViewer({ uid, onClose }: { uid: string; onClose: () => void }) {
-  const [token, setToken] = useState(() => {
-    try {
-      return sessionStorage.getItem('khtn-admin-token') ?? '';
-    } catch {
-      return '';
-    }
-  });
+  const [token, setToken] = useState(readAdminToken);
   const [data, setData] = useState<{ flags: string[]; events: EventRow[] } | null>(null);
   const [err, setErr] = useState('');
   /** true = cần mã quản trị (401) → hiện ô nhập mã */
@@ -81,11 +75,7 @@ function EventsViewer({ uid, onClose }: { uid: string; onClose: () => void }) {
           className="flex flex-wrap items-center gap-1 text-xs"
           onSubmit={(e) => {
             e.preventDefault();
-            try {
-              sessionStorage.setItem('khtn-admin-token', token);
-            } catch {
-              /* trình duyệt chặn bộ nhớ phiên → vẫn dùng mã cho lần này */
-            }
+            saveAdminToken(token);
             void load(token);
           }}
         >

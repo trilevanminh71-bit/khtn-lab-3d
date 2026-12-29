@@ -1,6 +1,6 @@
 /**
  * Bản dịch EN không được đụng vào chữ của người dùng (tên, lớp, kết luận, ghi chép, bài giáo viên soạn)
- * và nhận xét chấm điểm phải dịch hết phần khung, giữ nguyên từ khóa tiếng Việt vì bộ chấm so khớp chữ tiếng Việt.
+ * và nhận xét chấm điểm phải dịch hết phần khung, giữ nguyên từ khóa tiếng Việt đúng như bài soạn.
  * Phép so ở đây so đúng cả câu, nên bắt được cả từ tiếng Việt không dấu ("Trong", "Cho") còn sót.
  */
 import { readdirSync, readFileSync } from 'node:fs';

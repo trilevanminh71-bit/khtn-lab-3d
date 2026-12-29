@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { Flag, PencilLine, Plus, Trash2 } from 'lucide-react';
 import type { LabPluginDef, TrialRecord } from '../types/lab';
 import { buildColumns, cellText, columnTitle, derivedValues, exampleTrial, matchShowIf, screenColumns, trialIssue } from '../utils/trialTable';
-import { parseViNumber } from '../services/appServices';
+import { parseViNumber, numberInputMode } from '../services/appServices';
 import { useLabStore } from '../store/useLabStore';
 import { LessonText } from '../i18n/LessonText';
 import { authoredMark, lessonMark } from '../i18n/userText';
@@ -37,6 +37,8 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
   // Trên màn hình: kết quả đứng trước, thông số giữ nguyên gom thành một dòng. Phiếu in giữ đủ cột theo thứ tự gốc.
   const { shown: cols, constant } = print ? { shown: allCols, constant: [] } : screenColumns(allCols, rows);
   const cell = print ? 'border border-slate-400 p-1 text-center' : 'p-1';
+  // Điện thoại: cột nút cờ / xóa đứng yên ở mép phải khi vuốt ngang bảng rộng
+  const pinned = 'max-sm:sticky max-sm:right-0 max-sm:bg-[color:var(--surface-card)]';
   const tone = { param: '', measure: print ? '' : 'text-amber-200', derived: print ? 'bg-slate-100' : 'text-lab-400' } as const;
   return (
     <div>
@@ -62,7 +64,7 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
                 </th>
               ))}
               {showStatus && <th className={cell}>Tình trạng</th>}
-              {onDelete && <th className={cell} aria-label="Xóa" />}
+              {onDelete && <th className={`${cell} ${pinned}`} aria-label="Xóa" />}
             </tr>
           </thead>
           <tbody>
@@ -85,7 +87,7 @@ function OneTable({ plugin, trials, onDelete, onFlag, print, example, title }: P
                   </td>
                   )}
                   {onDelete && (
-                    <td className={`${cell} whitespace-nowrap`} style={{ textDecoration: 'none' }}>
+                    <td className={`${cell} ${pinned} whitespace-nowrap`} style={{ textDecoration: 'none' }}>
                       {!isSample && onFlag && (
                         <button className={`mr-1 ${t.flagged ? 'text-warn' : 'text-slate-500 hover:text-warn'}`} onClick={() => onFlag(t.index)} aria-label={t.flagged ? `Bỏ đánh dấu lỗi lần ${t.index}` : `Đánh dấu lần ${t.index} đo lỗi`} title={t.flagged ? 'Bỏ đánh dấu đo lỗi' : 'Đánh dấu đo lỗi (không tính)'}>
                           <Flag size={13} />
@@ -159,7 +161,7 @@ export function ManualRowForm() {
           <LessonText plugin={plugin} text={m.label} />
           {m.unit ? ` (${m.unit})` : ''}
           {m.valueLabels && <span className="text-xs text-slate-400"> — mã: {Object.entries(m.valueLabels).map(([k, v]) => `${k} = ${v}`).join('; ')}</span>}
-          <input className="input mt-0.5 font-mono" inputMode="decimal" value={text[m.key] ?? ''} onChange={(e) => setText({ ...text, [m.key]: e.target.value })} />
+          <input className="input mt-0.5 font-mono" inputMode={numberInputMode(plugin.solverId, 'row')} value={text[m.key] ?? ''} onChange={(e) => setText({ ...text, [m.key]: e.target.value })} />
         </label>
       ))}
       <div className="flex gap-1.5">

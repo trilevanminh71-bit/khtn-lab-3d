@@ -204,7 +204,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
     <section className={`no-print z-10 text-slate-100 ${place}`} aria-label="Hướng dẫn từng bước" data-testid="guided-coach" data-step={stepId}>
       <div className="flex items-center gap-1 px-1.5 py-0.5">
         <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded px-1 text-left" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${label}${step ? `: ${step.title}` : ''}. ${open ? 'Thu gọn' : 'Mở rộng'} hướng dẫn`}>
-          <span className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${flash || !step ? 'bg-emerald-900/60 text-ok' : 'bg-lab-700 text-white'}`}>
+          <span className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${flash || !step ? 'bg-emerald-900/50 text-emerald-100' : 'bg-lab-700 text-white'}`}>
             {flash || !step ? <Check size={13} aria-hidden="true" /> : <Footprints size={13} aria-hidden="true" />}
             {flash ? 'Xong' : label}
           </span>
@@ -226,7 +226,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
         <div className={`space-y-2 overflow-y-auto p-2 ${bar ? 'max-h-[30dvh]' : 'max-h-[min(24rem,55dvh)]'}`}>
           <div key={flash ? `done-${flash}` : stepId} className="guide-step-in" aria-live="polite">
             {flash ? (
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-ok">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
                 <Check size={17} aria-hidden="true" /> {flash}
               </p>
             ) : step ? (

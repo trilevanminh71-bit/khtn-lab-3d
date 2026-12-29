@@ -1,6 +1,6 @@
 /**
  * components/Lobby.tsx — Tầng 1: Sảnh đăng nhập ngoài Phòng Lab (toàn màn hình, KHÔNG tải cảnh 3D → vào trang rất nhanh).
- *  - Cột trái: giới thiệu Atomix 3D bằng vài dòng ngắn, nút Sáng/Tối.
+ *  - Cột trái: giới thiệu KHTN-Lab 3D bằng vài dòng ngắn, nút Sáng/Tối.
  *    Màn hình nhỏ (dưới lg): thẻ đăng nhập lên ngay dưới tiêu đề (nút "Vào phòng thí nghiệm" không bị đẩy khỏi màn hình),
  *    phần giới thiệu dài gom vào mục gập "Tìm hiểu thêm" phía dưới.
  *  - Cột phải: thẻ đăng nhập 2 tab Học sinh / Giáo viên (components/LoginForms.tsx), cùng một địa chỉ trang chính.
@@ -167,7 +167,7 @@ export function Lobby() {
               >
                 <FlaskConical size={22} className="text-white" />
               </span>
-              <span className="text-lg font-bold">Atomix 3D</span>
+              <span className="text-lg font-bold">KHTN-Lab 3D</span>
             </div>
             <div className="flex items-center gap-2">
             <LangToggle className="rounded-full" />

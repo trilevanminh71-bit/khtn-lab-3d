@@ -318,7 +318,7 @@ export function SandboxPanel({ onCloseSheet }: { onCloseSheet?: () => void }) {
                         <CircleCheck size={11} aria-hidden="true" /> Đang dùng
                       </p>
                     ) : (
-                      <p className="truncate text-[11px] text-slate-400">{PPE_DESC[k]}</p>
+                      <p className="line-clamp-2 text-[11px] text-slate-400 sm:line-clamp-1">{PPE_DESC[k]}</p>
                     )}
                   </div>
                   <button
@@ -366,7 +366,7 @@ export function SandboxPanel({ onCloseSheet }: { onCloseSheet?: () => void }) {
                         ))}
                       </div>
                     ) : (
-                      <p className="truncate text-[11px] text-slate-400">{e.description}</p>
+                      <p className="line-clamp-2 text-[11px] text-slate-400 sm:line-clamp-1">{e.description}</p>
                     )}
                   </div>
                   {count > 0 && (

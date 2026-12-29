@@ -15,7 +15,7 @@ Trước khi sửa bất kỳ file nào, hãy đọc CLAUDE.md và tuân thủ �
 ## Cổng kiểm thử bắt buộc trước khi báo hoàn thành
 ```
 cd client && npm install && npx tsc --noEmit && npm run test && npm run build
-python -m py_compile server/app/main.py server/app/database.py server/app/models.py server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py server/app/api/submissions.py server/app/api/tutor.py
+python -m py_compile server/app/main.py server/app/database.py server/app/models.py server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py server/app/api/submissions.py server/app/api/tutor.py server/app/ratelimit.py
 ```
 
 ## Khi người dùng gõ "Tiếp tục"

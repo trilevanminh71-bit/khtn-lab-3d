@@ -137,6 +137,8 @@ export interface ResultTarget {
   tolerancePercent: number;
   decimals: number;
   hint: string;
+  /** Đáp số đếm (tổng hệ số, số hiệu Z…): phải đúng tuyệt đối, không chấm theo sai số phần trăm */
+  exact?: boolean;
 }
 
 /** Kiểu thao tác của một bước thí nghiệm */

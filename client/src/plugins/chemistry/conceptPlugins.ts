@@ -108,7 +108,7 @@ export const redoxBalancePlugin: LabPluginDef = {
   ],
   tools: ['oxidation'],
   minTrials: 3,
-  result: { key: 'sum', label: 'Tổng các hệ số (nguyên, tối giản) của phản ứng ghi cuối cùng', unit: '', tolerancePercent: 0.5, decimals: 0, hint: 'Cân bằng theo thăng bằng electron rồi cộng mọi hệ số ở hai vế (kể cả hệ số 1).' },
+  result: { key: 'sum', label: 'Tổng các hệ số (nguyên, tối giản) của phản ứng ghi cuối cùng', unit: '', tolerancePercent: 0.5, decimals: 0, exact: true, hint: 'Cân bằng theo thăng bằng electron rồi cộng mọi hệ số ở hai vế (kể cả hệ số 1).' },
   steps: exploreSteps({ observe: 'Chạm vào bệ mô hình để xem nguyên tử nhường và nhận electron.', click: 'atom', adjust: 'Chọn phản ứng và lần lượt xem các bước hướng dẫn.', measure: 'Chạm vào mô hình (hoặc nút Đo) để ghi sự thay đổi số oxi hóa.', trigger: 'molecule', record: 'Ghi ít nhất 3 phản ứng, tự cân bằng và nhập tổng hệ số.' }),
   ppeRequired: [],
   chemicals: [],
@@ -241,7 +241,7 @@ export const halogenPlugin: LabPluginDef = {
   measurements: [{ key: 'color', label: 'Hiện tượng với AgNO₃', unit: '', decimals: 0, valueLabels: { '0': 'Không kết tủa', '1': 'Kết tủa trắng', '2': 'Kết tủa vàng nhạt', '3': 'Kết tủa vàng' } }],
   charts: [{ id: 'color', title: 'Hiện tượng theo lọ (0: không · 1: trắng · 2: vàng nhạt · 3: vàng)', kind: 'bar', x: 'sample', y: 'color', xLabel: 'Lọ', yLabel: 'Mức màu' }],
   minTrials: 4,
-  result: { key: 'Z', label: 'Số hiệu nguyên tử Z của halogen trong LỌ C', unit: '', tolerancePercent: 0.5, decimals: 0, hint: 'Đối chiếu màu kết tủa của lọ C: không → F (9); trắng → Cl (17); vàng nhạt → Br (35); vàng → I (53).' },
+  result: { key: 'Z', label: 'Số hiệu nguyên tử Z của halogen trong LỌ C', unit: '', tolerancePercent: 0.5, decimals: 0, exact: true, hint: 'Đối chiếu màu kết tủa của lọ C: không → F (9); trắng → Cl (17); vàng nhạt → Br (35); vàng → I (53).' },
   steps: [
     { id: 's1', title: 'Bảo hộ và kiểm tra nhãn AgNO₃', instruction: 'Đeo kính, găng tay; đọc nhãn silver nitrate.', action: 'click', trigger: 'reagent-a', requiresPpe: true },
     { id: 's2', title: 'Đặt giá ống nghiệm', instruction: 'Kéo giá ống nghiệm vào điểm gắn.', action: 'snap', trigger: 'beaker-slot' },

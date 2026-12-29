@@ -43,7 +43,7 @@ export function SafetyPpeBar() {
         const on = ppe[key];
         const need = required.includes(key);
         return (
-          <div key={key} className="flex min-w-0 flex-1 items-center sm:flex-none sm:shrink-0 sm:gap-1">
+          <div key={key} className="flex min-w-0 flex-1 items-center gap-0.5 max-sm:max-w-[9rem] sm:flex-none sm:shrink-0 sm:gap-1">
             <button
               className={`btn min-h-[44px] min-w-0 flex-1 flex-col gap-0 whitespace-nowrap !px-1 py-1 text-[11px] leading-tight sm:flex-none sm:flex-row sm:gap-2 sm:!px-2 sm:text-xs md:min-h-[40px] ${on ? 'border-ok bg-emerald-900/50 text-ok' : need ? 'border-amber-500/70' : ''}`}
               data-guide={on ? undefined : 'ppe'}
@@ -55,7 +55,7 @@ export function SafetyPpeBar() {
               <Icon size={14} className={on ? 'hidden sm:block' : ''} aria-hidden="true" /> {label} {on && <Check size={14} className="order-first sm:order-none" aria-label="đã xong" />}
             </button>
             {/* Trên thanh bảo hộ chỉ hiện biểu tượng "i" (nhãn chữ vẫn còn ở aria-label / title) */}
-            <PpeInfoButton item={key} className="border-transparent !bg-transparent [&>span]:!hidden" />
+            <PpeInfoButton item={key} className="border-transparent !bg-transparent max-sm:!min-w-[32px] max-sm:!px-1 [&>span]:!hidden" />
           </div>
         );
       })}

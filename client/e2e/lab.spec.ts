@@ -93,8 +93,16 @@ test('Cổng bảo hộ: hiện tiến độ và bấm "Chỉ cho em" làm thanh
   await enterExercise(page, { subject: 'Sinh học', title: 'Bài 18 – Nguyên phân, giảm phân' });
   const banner = page.getByRole('status').filter({ hasText: /Bảo hộ 0\/\d/ });
   await expect(banner).toBeVisible();
+  // Hiệu ứng tự gỡ sau 2,2 s nên máy tải nặng có thể dò trễ: ghi lại ngay lúc lớp được gắn, theo dõi từ TRƯỚC khi bấm
+  const bar = page.locator('[data-tour="ppe"]');
+  await expect(bar).not.toHaveClass(/ppe-flash/);
+  await bar.evaluate((el) => {
+    new MutationObserver(() => {
+      if (el.classList.contains('ppe-flash')) el.setAttribute('data-flashed', '1');
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
   await banner.click();
-  await expect(page.locator('[data-tour="ppe"]')).toHaveClass(/ppe-flash/);
+  await expect(bar).toHaveAttribute('data-flashed', '1');
 });
 
 test('Thí nghiệm tự do: mở kịch bản qua link, rót hóa chất thấy phản ứng mất màu và sổ phản ứng', async ({ page }) => {
@@ -145,3 +153,128 @@ test.describe('Điện thoại 375 px', () => {
     expect(overflow).toBe(false);
   });
 });
+
+/** Phần tử con nào của vùng chọn bị cắt theo chiều ngang (tràn khỏi mép vùng đó) */
+async function clippedIn(page: Page, selector: string): Promise<string[]> {
+  return page.locator(selector).evaluate((box) => {
+    const r = box.getBoundingClientRect();
+    return [...box.querySelectorAll('button')]
+      .filter((b) => b.getBoundingClientRect().left < r.left - 0.5 || b.getBoundingClientRect().right > Math.min(r.right, window.innerWidth) + 0.5)
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '');
+  });
+}
+
+test('Sang thao tác mới thì bảng phải cuộn về thẻ thao tác (nút chính không trôi mất)', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await asStudent(page);
+  await page.goto('/');
+  await enterExercise(page);
+  const card = page.getByRole('region', { name: 'Bước hiện tại' });
+  const primary = card.locator('[data-guide="primary"]');
+  // Đi tới thao tác chỉnh thông số (các thao tác trước đó chỉ cần bấm nút chính)
+  for (let i = 0; i < 4 && !(await primary.textContent())?.includes('Chỉnh xong'); i++) {
+    const before = await card.getByRole('heading').textContent();
+    await primary.click();
+    await expect(card.getByRole('heading')).not.toHaveText(before!);
+  }
+  await expect(primary).toContainText('Chỉnh xong');
+  // Học sinh cuộn xuống chỉnh thanh trượt rồi bấm sang bước sau
+  await card.evaluate((el) => {
+    el.parentElement!.scrollTop = el.parentElement!.scrollHeight;
+  });
+  await primary.dispatchEvent('click');
+  await expect(primary).not.toContainText('Chỉnh xong');
+  await expect.poll(() => card.evaluate((el) => el.parentElement!.scrollTop)).toBe(0);
+  await expect(primary).toBeInViewport({ ratio: 1 });
+});
+
+test('Huy hiệu "Xong" đọc được trên giao diện sáng (tương phản ≥ 4,5 : 1)', async ({ page }) => {
+  await asStudent(page);
+  await page.goto('/');
+  await enterExercise(page);
+  // Huy hiệu chỉ hiện khoảng 1 giây → theo dõi sẵn trong trang rồi mới bấm
+  await page.evaluate(() => {
+    const lum = (css: string): number => {
+      const [r, g, b] = css.match(/[\d.]+/g)!.map(Number).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    new MutationObserver(() => {
+      const el = [...document.querySelectorAll('[data-testid="guided-coach"] span')].find((x) => x.textContent === 'Xong');
+      if (!el) return;
+      const s = getComputedStyle(el);
+      // Nền bán trong suốt: pha lên thẻ trắng rồi mới đo
+      const [r, g, b, alpha = 1] = s.backgroundColor.match(/[\d.]+/g)!.map(Number);
+      const bg = `rgb(${[r, g, b].map((v) => v * alpha + 255 * (1 - alpha)).join(',')})`;
+      const [hi, lo] = [lum(s.color), lum(bg)].sort((a, b) => b - a);
+      (window as unknown as { badgeRatio: number }).badgeRatio = (hi + 0.05) / (lo + 0.05);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  const badgeRatio = (): Promise<number> => page.evaluate(() => (window as unknown as { badgeRatio?: number }).badgeRatio ?? 0);
+  const card = page.getByRole('region', { name: 'Bước hiện tại' });
+  // Bấm tới khi một việc trong thẻ hướng dẫn được làm xong
+  for (let i = 0; i < 4 && !(await badgeRatio()); i++) {
+    const before = await card.getByRole('heading').textContent();
+    await card.locator('[data-guide="primary"]').click();
+    await expect(card.getByRole('heading')).not.toHaveText(before!);
+  }
+  await expect.poll(badgeRatio).toBeGreaterThan(0);
+  const ratio = await badgeRatio();
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+test('Tiếng Anh: nhãn trên thanh 5 bước không bị cắt chữ', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => localStorage.setItem('atomix_lang', 'en'));
+  await asStudent(page);
+  await page.goto('/');
+  const chooser = page.locator('[role="dialog"][aria-labelledby="mode-title"]');
+  await chooser.getByRole('button', { name: /Assignments/ }).click();
+  await page.getByText('Lesson 6', { exact: false }).first().click();
+  const steps = page.getByRole('region', { name: '5-step practical procedure' });
+  await expect(steps).toContainText('Simulation');
+  const cut = await steps.evaluate((el) => [...el.querySelectorAll('ol span.truncate')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent));
+  expect(cut).toEqual([]);
+});
+
+test.describe('Điện thoại 375 px — không nút nào bị cắt', () => {
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  test('thanh điều khiển mô phỏng và thanh bảo hộ hiện đủ mọi nút', async ({ page }) => {
+    await asStudent(page);
+    await page.goto('/');
+    await enterExercise(page, { subject: 'Hóa học', title: 'Bài 19 – Nồng độ, nhiệt độ' });
+    expect(await clippedIn(page, '[data-tour="ppe"]')).toEqual([]);
+    // Đeo đủ (nút có thêm dấu tích) vẫn không tràn
+    await page.locator('[data-tour="ppe"]').getByRole('button', { name: /Đeo kính/ }).click();
+    await page.locator('[data-tour="ppe"]').getByRole('button', { name: /Đeo găng/ }).click();
+    expect(await clippedIn(page, '[data-tour="ppe"]')).toEqual([]);
+    expect(await clippedIn(page, '[role="toolbar"][aria-label="Điều khiển mô phỏng"]')).toEqual([]);
+  });
+});
+
+for (const width of [375, 390]) {
+  test.describe(`Điện thoại ${width} px — bố cục gọn`, () => {
+    test.use({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true });
+    test('tên bài đọc được, bảng "Thêm" và máy tính nằm trong màn hình, bảng mở rộng đủ cao', async ({ page }) => {
+      await asStudent(page);
+      await page.goto('/');
+      await enterExercise(page, { subject: 'Hóa học', title: 'Chuẩn độ Fe²⁺ bằng KMnO₄' });
+      // Nút đổi bài ở bảng mở đầy đủ: tên bài không bị nhãn "Mở rộng" và các nút bên cạnh ép mất
+      await page.getByRole('button', { name: 'Mở đầy đủ bảng bài học' }).click();
+      const title = page.getByRole('button', { name: /^Đổi bài/ }).locator('span span').first();
+      expect((await title.boundingBox())!.width).toBeGreaterThan(90);
+      // Bảng mở đầy đủ chiếm ít nhất 45 % chiều cao màn hình
+      expect((await page.getByRole('complementary', { name: 'Bảng điều khiển thí nghiệm' }).boundingBox())!.height).toBeGreaterThan(300);
+      await page.getByRole('button', { name: 'Thêm điều khiển' }).click();
+      const more = page.locator('[data-tour="sim"] > .panel').first();
+      expect((await more.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+      await page.getByRole('button', { name: 'Thêm điều khiển' }).click();
+      await page.getByRole('button', { name: 'Công cụ', exact: true }).click();
+      await page.getByRole('button', { name: 'Máy tính' }).click();
+      const calc = page.getByLabel('Biểu thức').locator('xpath=ancestor::div[contains(@class,"card")][1]');
+      const box = (await calc.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(667);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    });
+  });
+}

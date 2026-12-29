@@ -5825,6 +5825,8 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Xanh methylene nhuộm màu da và quần áo rất khó rửa; găng tay giúp tay sạch để cầm lam kính, lamen và không dụi thuốc nhuộm vào mắt.": "Methylene blue stains skin and clothes and is very hard to wash out; gloves keep your hands clean for handling slides and coverslips and stop you rubbing stain into your eyes.",
   "xanh tím": "blue-black",
   "xanh tím (tinh bột + iodine)": "blue-black (starch + iodine)",
+  "Xe 1": "Cart 1",
+  "Xe 2": "Cart 2",
   "Xe 1 (tấm cản quang L = 0,1 m)": "Cart 1 (flag L = 0.1 m)",
   "Xe 1 bật ngược cùng tốc độ": "Cart 1 bounces back at the same speed",
   "Xe 1 dừng, xe 2 chuyển động với tốc độ ban đầu của xe 1": "Cart 1 stops and cart 2 moves with cart 1's initial speed",
@@ -5955,5 +5957,17 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "ΣΔfH°(sp) − ΣΔfH°(cđ)": "ΣΔfH°(products) − ΣΔfH°(reactants)",
   "χ nguyên tử 1": "χ of atom 1",
   "χ nguyên tử 2": "χ of atom 2",
-  "Ω (ôm)": "Ω (ohm)"
+  "Ω (ôm)": "Ω (ohm)",
+  "(mã từ bản cũ — kiểm tra lại tên bài)": "(code from an older version — check the lesson title)",
+  "trong gốc SO₄": "in the SO₄ group",
+  "trong gốc NO₃": "in the NO₃ group",
+  "trong gốc CO₃": "in the CO₃ group",
+  "trong gốc PO₄": "in the PO₄ group",
+  "N0 (nghìn TB/mL)": "N0 (thousand cells/mL)",
+  "{0}: {1}. Thu gọn hướng dẫn": "{0}: {1}. Collapse guide",
+  "{0}: {1}. Mở rộng hướng dẫn": "{0}: {1}. Expand guide",
+  "thang 100": "out of 100",
+  "Đáp số này phải đúng tuyệt đối: em nhập {0}, từ số liệu của em suy ra {1} → trừ {2} điểm. Gợi ý: {3}": "This answer must be exactly right: you entered {0}, your data gives {1} → {2} points deducted. Hint: {3}",
+  "Đáp số đúng tuyệt đối.": "The answer is exactly right.",
+  "Đáp số này phải đúng tuyệt đối, không tính theo sai số phần trăm → trừ 15 điểm.": "This answer must be exactly right; percentage error does not apply → 15 points deducted."
 };

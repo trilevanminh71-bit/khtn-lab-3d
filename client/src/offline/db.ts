@@ -302,10 +302,12 @@ async function sendOneByOne(apiUrl: string, items: SyncQueueItem[], timeoutMs: n
       failsInRow = 0;
       continue;
     }
+    // Bị giới hạn tần suất: chưa phải lỗi của bài → giữ nguyên, không tính lần thử
+    if (r.status === 429) return { sent, stop: true };
     const permanent = isPermanentHttpError(r.status);
     await markFailedAttempt([it], `Máy chủ trả lỗi ${r.status}`, permanent);
     failsInRow = permanent ? 0 : failsInRow + 1;
-    if (r.status === 408 || r.status === 429 || failsInRow >= SYNC_OUTAGE_AFTER) return { sent, stop: true };
+    if (r.status === 408 || failsInRow >= SYNC_OUTAGE_AFTER) return { sent, stop: true };
   }
   return { sent, stop: false };
 }
@@ -316,7 +318,8 @@ let inFlight: Promise<number> | null = null;
 /**
  * Gửi hàng đợi lên server LAN/Cloud theo lô ≤ SYNC_CHUNK_SIZE bài.
  *  - Lô lỗi 4xx → gửi lại từng bài; bài lỗi vĩnh viễn được gắn cờ `failed` (giữ trên máy, không chặn các bài sau).
- *  - Lỗi 5xx / 408 / 429 → dừng, giữ nguyên trong hàng đợi để lần sau thử tiếp (không giới hạn số lần);
+ *  - 429 (máy chủ giới hạn tần suất) → dừng, không tính lần thử, lần sau gửi lại.
+ *  - Lỗi 5xx / 408 → dừng, giữ nguyên trong hàng đợi để lần sau thử tiếp (không giới hạn số lần);
  *    lô lỗi 5xx lặp lại từ SYNC_SPLIT_AFTER lần → gửi riêng từng bài.
  *  - Mất mạng / hết thời gian chờ → giữ nguyên để thử lại sau.
  * Đầu vào: apiUrl, thời gian chờ mỗi lô. Đầu ra: số bài máy chủ đã nhận.
@@ -347,7 +350,8 @@ async function flushOnce(apiUrl: string, timeoutMs: number): Promise<number> {
         sent += await markDelivered(batch, r.rejected);
         continue;
       }
-      if (r.kind === 'network') break;
+      // Mất mạng hoặc bị giới hạn tần suất: chưa phải lỗi của bài → dừng, lần sau gửi lại
+      if (r.kind === 'network' || r.status === 429) break;
       if (isPermanentHttpError(r.status)) {
         if (batch.length === 1) {
           await markFailedAttempt(batch, `Máy chủ trả lỗi ${r.status}`, true);
@@ -358,7 +362,7 @@ async function flushOnce(apiUrl: string, timeoutMs: number): Promise<number> {
         if (one.stop) break;
         continue;
       }
-      // 5xx / 408 / 429: máy chủ đang trục trặc → giữ lại để lần sau; lỗi 5xx lặp mãi có thể do một bài hỏng trong lô
+      // 5xx / 408: máy chủ đang trục trặc → giữ lại để lần sau; lỗi 5xx lặp mãi có thể do một bài hỏng trong lô
       await markFailedAttempt(batch, `Máy chủ trả lỗi ${r.status}`, false);
       if (r.status < 500 || batch.length === 1 || !batch.some((i) => i.tries >= SYNC_SPLIT_AFTER)) break;
       const one = await sendOneByOne(apiUrl, batch, timeoutMs);

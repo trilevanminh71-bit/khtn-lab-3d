@@ -129,10 +129,16 @@ function translateCore(text: string, depth: number): string | null {
     if (items !== null) return `"${items}"`;
   }
   // "Thời gian t (s)", "Bước 5/5 (chưa tới)": dịch riêng phần tên và phần trong ngoặc
+  // Phần trong ngoặc chưa dịch được thì để các mẫu cụ thể hơn thử trước, cuối cùng mới dùng bản dịch nửa vời
+  let half: string | null = null;
   const paren = /^(.+?) \(([^()]+)\)$/.exec(text);
   if (paren) {
     const head = exact.get(paren[1]);
-    if (head !== undefined) return `${head} (${translateCore(paren[2], depth + 1) ?? paren[2]})`;
+    if (head !== undefined) {
+      const note = translateCore(paren[2], depth + 1);
+      if (note !== null || !VI_LETTER.test(paren[2])) return `${head} (${note ?? paren[2]})`;
+      half = `${head} (${paren[2]})`;
+    }
   }
   // Nhiều ý ghép bằng "; " (nhận xét trên phiếu, tóm tắt số liệu): dịch từng ý khi mọi ý đều dịch được
   if (text.includes('; ') && VI_LETTER.test(text)) {
@@ -175,7 +181,7 @@ function translateCore(text: string, depth: number): string | null {
     const parts = text.split(', ');
     if (depth > 0 || parts.every((p) => /^\p{Lu}.* /u.test(p) && exact.has(p))) return translateParts(parts, ', ', depth);
   }
-  return null;
+  return half;
 }
 
 /** Chú giải nhiều dòng (title ghép bằng xuống dòng) → dịch từng dòng; câu JSX bị ngắt dòng thì không dòng nào khớp, dịch cả câu */

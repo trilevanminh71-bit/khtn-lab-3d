@@ -27,6 +27,7 @@ import pytest  # noqa: E402
 
 from app import database  # noqa: E402
 from app.main import app  # noqa: E402
+from app.ratelimit import sync_limiter  # noqa: E402
 
 
 class Lab:
@@ -48,6 +49,12 @@ class Lab:
                 await database.engine.dispose()
 
         return asyncio.run(main())
+
+
+@pytest.fixture(autouse=True)
+def fresh_sync_limiter():  # type: ignore[no-untyped-def]
+    """Bộ đếm nộp bài nằm trong bộ nhớ tiến trình → xóa để bài kiểm thử trước không ăn vào hạn mức bài sau"""
+    sync_limiter.reset()
 
 
 @pytest.fixture

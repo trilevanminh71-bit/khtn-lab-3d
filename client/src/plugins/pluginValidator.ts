@@ -244,7 +244,7 @@ export function validatePluginDef(raw: unknown, knownSolvers: string[]): Validat
   checkQuiz(r.postQuiz, 'Câu hỏi sau');
   if (!isObj(r.result) || !isStr(r.result.key) || !isNum(r.result.tolerancePercent)) {
     errors.push('Thiếu đại lượng kết quả (result.key, result.tolerancePercent).');
-  } else if (!shape({ label, unit: label, hint: label, decimals: opt(isDecimals) })(r.result)) {
+  } else if (!shape({ label, unit: label, hint: label, decimals: opt(isDecimals), exact: opt(isBool) })(r.result)) {
     errors.push('Đại lượng kết quả (result) sai cấu trúc: label, unit, hint là chuỗi; decimals là số nguyên 0–10.');
   }
   errors.push(...noteErrors(r));

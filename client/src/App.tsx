@@ -243,7 +243,8 @@ function LabApp() {
       <Navbar />
       <SafetyPpeBar />
       <GuidedCoach placement="bar" quiet={incidents.length > 0} />
-      <main className="relative flex min-h-0 flex-1 flex-col landscape:flex-row lg:flex-row">
+      {/* Điện thoại dọc mở đầy đủ bảng bài học: thu bớt cảnh 3D để bảng số liệu / kết quả có chỗ */}
+      <main className="relative flex min-h-0 flex-1 flex-col landscape:flex-row lg:flex-row [&:has([data-expanded=true])>section]:portrait:min-h-[24vh]">
         <section className="relative min-h-[42vh] min-w-0 flex-1" style={{ filter: canvasFilter }} data-tour="canvas">
           <WebGLCheckGuard>
             <SceneErrorBoundary resetKey={glKey}>

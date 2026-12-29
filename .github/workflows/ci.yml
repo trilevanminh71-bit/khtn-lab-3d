@@ -69,7 +69,7 @@ jobs:
         run: >
           python -m py_compile server/app/main.py server/app/database.py server/app/models.py
           server/app/schemas.py server/app/integrity.py server/app/api/auth.py server/app/api/assignments.py
-          server/app/api/submissions.py server/app/api/tutor.py
+          server/app/api/submissions.py server/app/api/tutor.py server/app/ratelimit.py
       - name: Cài đúng các phiên bản thư viện đã ghim
         run: pip install -r server/requirements-dev.txt
       - name: Kiểm thử máy chủ (pytest, SQLite tạm)

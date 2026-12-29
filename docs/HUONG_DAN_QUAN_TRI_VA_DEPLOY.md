@@ -22,7 +22,8 @@ Học sinh cùng Wi-Fi mở `http://<IP máy GV>:5175` (xem IP: `ipconfig` trên
 | `AI_DAILY_QUOTA`, `AI_GLOBAL_DAILY` | Lượt hỏi AI mỗi ngày: một học sinh (mặc định 30; mỗi IP được 5 lần con số này, cả trường chung một Wi-Fi thường là một IP) và tổng toàn máy chủ (mặc định 2000) |
 | `ALLOWED_ORIGINS` | Tên miền frontend thêm, phân cách dấu phẩy (đã tự cho phép localhost:5175, IP LAN nội bộ khi chạy cục bộ, `khtn-lab-3d.vercel.app` và bản preview `khtn-lab-3d-*.vercel.app`). Tên cũ `CORS_ORIGINS` vẫn được đọc. |
 | `PORT` | Cổng lắng nghe. Render tự cấp — không cần đặt; chạy máy riêng mặc định 8001 |
-| `ADMIN_TOKEN` | Bảo vệ `GET /api/backup` và `POST /api/plugins` (header `X-Admin-Token`) |
+| `SYNC_IP_LIMIT` / `SYNC_GLOBAL_LIMIT` | Số bài nộp tối đa trong 5 phút theo IP / toàn máy chủ (mặc định 1000 / 3000). Vượt → 429, bài nằm lại trên máy học sinh và tự gửi lại |
+| `ADMIN_TOKEN` | Bảo vệ `GET`/`POST /api/backup` và `POST /api/plugins` (header `X-Admin-Token`). Trên Render mà chưa đặt thì các thao tác này bị từ chối |
 
 ## 3. API
 | Phương thức | Đường dẫn | Chức năng |

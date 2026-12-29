@@ -45,6 +45,8 @@ import { lessonMark } from '../i18n/userText';
 
 const MEASURE_GUARD_MS = 700;
 const measureGuard = createGuard(MEASURE_GUARD_MS);
+/** Phép đo phải chờ ít nhất chừng này (ms) thì bảng mới thu — ngắn hơn mà thu rồi mở ngay chỉ làm giật mắt */
+const WATCH_MIN_MS = 1500;
 type Tab = 'steps' | 'data' | 'result';
 const TABS: Tab[] = ['steps', 'data', 'result'];
 /** Vị trí bước "Thực hành mô phỏng 3D" trong quy trình 5 bước */
@@ -235,6 +237,8 @@ export function LabHUD() {
     if (t !== 'steps') setExpanded(true);
   };
   const peek = phone && !expanded;
+  // Bảng nằm DƯỚI khung 3D chỉ khi điện thoại cầm dọc — lúc đó thu bảng mới trả thêm chỗ cho cảnh
+  const portrait = useMediaQuery('(orientation: portrait)');
   // Mở bảng và cuộn thẳng tới thanh trượt; biết thông số cần đổi thì đưa tiêu điểm tới đúng thanh đó và làm nó nhấp nháy
   const paramsRef = useRef<HTMLDivElement>(null);
   const [toParams, setToParams] = useState<{ n: number; key?: string }>({ n: 0 });
@@ -439,6 +443,12 @@ export function LabHUD() {
   const hint = action.help ?? (!pending && session && !submitted && currentStep?.action === 'record' ? varyMessage : null);
   const PrimaryIcon = primary.icon;
   const primaryBusy = measureBusy && primary.run === doMeasure;
+  /** Đang chờ hoạt cảnh đo: nút chính đứng yên nhưng vẫn giữ tiêu điểm bàn phím (aria-disabled, không dùng disabled) */
+  const primaryWaiting = primaryBusy || (!!pending && !!session && !pendingReady);
+  // Điện thoại dọc đang đo, không có sự cố → bảng chỉ còn một dải (nút chính + nút mở bảng) để nhìn thí nghiệm.
+  // Chỉ ẩn bằng CSS, không tháo phần tử; phần đang giữ tiêu điểm bàn phím thì không ẩn. Không có chuyển động.
+  const watching = peek && portrait && !!session && !!pending && !pendingReady && readyAt - pending.at >= WATCH_MIN_MS && !paused && !incidents.some((id) => plugin.incidents.find((d) => d.id === id)?.severity !== 'info');
+  const quiet = watching ? '[&:not(:focus-within)]:hidden' : '';
   const tuning = !currentStep || ['adjust', 'measure', 'record'].includes(currentStep.action);
   /** Còn thông số học sinh được đổi ở bước này → bảng gọn có lối tắt tới thanh trượt */
   const adjustable = !!currentStep && tuning && plugin.params.some((p) => matchShowIf(p.showIf, params) && !currentStep.lockParams?.includes(p.key));
@@ -501,7 +511,7 @@ export function LabHUD() {
   }
 
   return (
-    <aside ref={asideRef} className={`panel no-print m-1 flex min-h-0 flex-col ${phone && expanded ? 'overflow-y-auto' : ''} landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] ${phone && expanded ? 'portrait:max-h-[70dvh]' : 'portrait:max-h-[54vh] portrait:max-h-[54dvh]'}`} data-expanded={phone && expanded} data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
+    <aside ref={asideRef} className={`panel no-print m-1 flex min-h-0 ${watching ? 'flex-row items-center' : 'flex-col'} ${phone && expanded ? 'overflow-y-auto' : ''} landscape:w-[320px] lg:m-0 lg:w-[380px] lg:max-w-[40vw] lg:rounded-none xl:w-[420px] xl:landscape:w-[420px] ${phone && expanded ? 'portrait:max-h-[70dvh]' : 'portrait:max-h-[54vh] portrait:max-h-[54dvh]'}`} data-expanded={phone && expanded} data-watching={watching || undefined} data-tour="hud" aria-label="Bảng điều khiển thí nghiệm">
       {sandboxOn ? (
         <SandboxPanel />
       ) : !lessonPicked ? (
@@ -514,8 +524,8 @@ export function LabHUD() {
         </div>
       ) : (
       <>
-      <div className={`flex gap-1.5 px-2 pt-2 ${phone && expanded ? 'sticky top-0 z-10 bg-slate-900 pb-1.5' : ''}`}>
-          <button className="btn min-h-[44px] min-w-0 flex-1 justify-between text-left max-sm:px-2" onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${plugin.shortTitle}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
+      <div className={`flex gap-1.5 ${watching ? 'order-2 shrink-0 py-1.5 pr-1.5' : 'px-2 pt-2'} ${phone && expanded ? 'sticky top-0 z-10 bg-slate-900 pb-1.5' : ''}`}>
+          <button className={`btn min-h-[44px] min-w-0 flex-1 justify-between text-left max-sm:px-2 ${quiet}`} onClick={() => st().openLessons(subject)} aria-label={`Đổi bài. Đang mở: ${plugin.shortTitle}`} style={{ borderLeft: `4px solid ${SUBJECT_COLORS[subject]}` }}>
             {/* Điện thoại: tên bài được 2 dòng, nhãn "Mở rộng" xuống dòng dưới, chữ "Đổi bài" thay bằng biểu tượng; bảng đầy đủ có thêm 2 nút nên bỏ nhãn để nhường chỗ (vẫn ở aria-label) */}
             <span className="flex min-w-0 items-center gap-1.5 max-sm:flex-col max-sm:items-start max-sm:gap-0"><span className={phone && expanded ? 'line-clamp-2 text-xs font-semibold leading-tight' : 'font-semibold max-sm:line-clamp-2 max-sm:leading-tight sm:truncate'} data-testid="hud-lesson-title" {...lessonMark(plugin, plugin.shortTitle)}>{plugin.shortTitle}</span>{!(phone && expanded) && <ExtensionBadge plugin={plugin} />}</span>
             {!(phone && expanded) && <span className="hidden shrink-0 text-xs text-lab-400 sm:inline">Đổi bài</span>}
@@ -532,7 +542,7 @@ export function LabHUD() {
               {expanded ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}
             </button>
           )}
-          <button className="btn min-h-[44px] px-2" onClick={() => st().setHudCollapsed(true)} aria-label="Thu gọn bảng điều khiển" title="Thu gọn bảng để xem cảnh 3D rộng hơn">
+          <button className={`btn min-h-[44px] px-2 ${quiet}`} onClick={() => st().setHudCollapsed(true)} aria-label="Thu gọn bảng điều khiển" title="Thu gọn bảng để xem cảnh 3D rộng hơn">
             <PanelRightClose size={17} />
           </button>
       </div>
@@ -573,7 +583,7 @@ export function LabHUD() {
       </div>
       )}
 
-      <div ref={bodyRef} key={`${plugin.id}-${tab}`} className={phone && expanded ? 'shrink-0 space-y-2.5 p-2' : `min-h-0 flex-1 overflow-y-auto p-2 ${peek ? 'space-y-1.5' : 'space-y-2.5'}`}>
+      <div ref={bodyRef} key={`${plugin.id}-${tab}`} className={phone && expanded ? 'shrink-0 space-y-2.5 p-2' : `min-h-0 flex-1 overflow-y-auto ${watching ? 'min-w-0 p-1.5' : `p-2 ${peek ? 'space-y-1.5' : 'space-y-2.5'}`}`}>
         <ResumeCard />
         {/* Bước 1 bài kiểm tra đầu giờ: hộp thoại GIỮA màn hình (portal ra body để không bị khung panel cắt) — học sinh thấy ngay khi vào bài */}
         {quizOpen &&
@@ -590,21 +600,21 @@ export function LabHUD() {
 
             {/* Bảng gọn: lối tắt tới bài đầu giờ (nút gốc nằm trong thanh quy trình ở bảng đầy đủ) */}
             {peek && peekPretest && (
-              <button type="button" className="btn min-h-[44px] w-full" data-guide="pretest" onClick={() => setQuizOpen(true)}>
+              <button type="button" className={`btn min-h-[44px] w-full ${quiet}`} data-guide="pretest" onClick={() => setQuizOpen(true)}>
                 <ClipboardCheck size={16} aria-hidden="true" /> Làm bài kiểm tra đầu giờ
               </button>
             )}
             {/* Bước hiện tại: một thẻ, một nút chính */}
-            <section className={`rounded-xl border-2 border-lab-500 bg-lab-900/40 ${peek ? 'px-2.5 py-2' : 'p-3'}`} aria-label="Bước hiện tại">
+            <section className={watching ? '' : `rounded-xl border-2 border-lab-500 bg-lab-900/40 ${peek ? 'px-2.5 py-2' : 'p-3'}`} aria-label="Bước hiện tại">
               {/* Không đánh số thao tác: "Bước n/5" (thẻ hướng dẫn / thanh quy trình) là bộ đếm duy nhất */}
               {(!peek || !guided) && (
-                <p className="flex items-center gap-2 text-xs font-bold text-lab-400">
+                <p className={`flex items-center gap-2 text-xs font-bold text-lab-400 ${quiet}`}>
                   {peek && position >= 0 && <span className="rounded-full bg-lab-700 px-2 py-0.5 text-white">{`Bước ${position + 1}/5`}</span>}
                   <span>{!currentStep ? 'Đã làm xong phần trên bàn' : position >= 0 && position < SIMULATE_INDEX ? 'Thao tác sắp tới trên bàn' : 'Thao tác trên bàn'}</span>
                 </p>
               )}
-              <h2 className={peek ? 'truncate text-sm font-bold' : 'mt-1 text-base font-bold leading-snug'} {...lessonMark(plugin, currentStep?.title)}>{currentStep ? currentStep.title : 'Tính và ghi kết quả'}</h2>
-              <p className={peek ? (guided ? 'hidden' : 'line-clamp-2 text-xs text-slate-300') : 'mt-0.5 text-sm text-slate-200'} {...lessonMark(plugin, currentStep?.instruction)}>{currentStep ? currentStep.instruction : 'Mở thẻ Kết quả, ghi con số em tính được và vài câu nhận xét.'}</p>
+              <h2 className={watching ? 'sr-only' : peek ? 'truncate text-sm font-bold' : 'mt-1 text-base font-bold leading-snug'} {...lessonMark(plugin, currentStep?.title)}>{currentStep ? currentStep.title : 'Tính và ghi kết quả'}</h2>
+              <p className={watching ? 'sr-only' : peek ? (guided ? 'hidden' : 'line-clamp-2 text-xs text-slate-300') : 'mt-0.5 text-sm text-slate-200'} {...lessonMark(plugin, currentStep?.instruction)}>{currentStep ? currentStep.instruction : 'Mở thẻ Kết quả, ghi con số em tính được và vài câu nhận xét.'}</p>
               {missingPpe.length > 0 && (
                 <button type="button" className="mt-1.5 flex w-full items-center gap-1.5 rounded bg-amber-900/50 p-1.5 text-left text-sm text-amber-100 hover:bg-amber-900/70" role="status" onClick={pointToPpe}>
                   <ShieldAlert size={16} className="shrink-0" aria-hidden="true" />
@@ -621,7 +631,7 @@ export function LabHUD() {
                 </div>
               )}
               {!session && <p className="mt-1.5 rounded bg-sky-900/40 p-1.5 text-sm text-sky-100">Ghi tên, mã học sinh và lớp của em trước đã nhé.</p>}
-              {pending && session && !pendingReady && <p className="mt-1.5 animate-pulse rounded bg-slate-800 p-1.5 text-sm text-slate-200" role="status"><Timer size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" />Đang đo – nhìn vật chuyển động và đồng hồ trong khung 3D…</p>}
+              {pending && session && !pendingReady && <p className={watching ? 'sr-only' : 'mt-1.5 animate-pulse rounded bg-slate-800 p-1.5 text-sm text-slate-200'} role="status"><Timer size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" />Đang đo – nhìn vật chuyển động và đồng hồ trong khung 3D…</p>}
               {pending && session && pendingReady && (
                 <p className="mt-1.5 rounded bg-slate-800 p-1.5 font-mono text-sm text-amber-200" role="status">
                   Số đo vừa có: {Object.entries(pending.values).map(([k, v]) => { const m = plugin.measurements.find((x) => x.key === k); return `${m?.label ?? k} = ${m?.valueLabels?.[String(v)] ?? fmtVi(v, m?.decimals ?? 3)}${m?.unit ? ` ${m.unit}` : ''}`; }).join('; ')}
@@ -640,23 +650,22 @@ export function LabHUD() {
                 </button>
               )}
               {/* Bảng gọn, còn thiếu bảo hộ: dòng nhắc phía trên đã là nút bấm → bớt nút khóa cho cảnh 3D thêm chỗ */}
-              {!(peek && ppeBlocked) && hint && <p className="mt-1.5 text-sm text-warn" role="status">{hint}</p>}
+              {!(peek && ppeBlocked) && hint && <p className={watching ? 'sr-only' : 'mt-1.5 text-sm text-warn'} role="status">{hint}</p>}
               {!(peek && ppeBlocked) && (
               <button
-                className={`btn-primary w-full text-base ${peek ? 'mt-1.5 min-h-[46px]' : 'mt-2.5 min-h-[50px]'} ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''} ${primaryBusy ? 'cursor-wait opacity-60' : ''}`}
+                className={`btn-primary w-full text-base ${watching ? 'min-h-[44px]' : peek ? 'mt-1.5 min-h-[46px]' : 'mt-2.5 min-h-[50px]'} ${ppeBlocked ? 'cursor-not-allowed opacity-40' : ''} ${primaryWaiting ? 'cursor-wait opacity-60' : ''}`}
                 data-guide="primary"
-                onClick={ppeBlocked ? pointToPpe : primary.run}
-                aria-disabled={ppeBlocked}
+                onClick={ppeBlocked ? pointToPpe : primaryWaiting ? undefined : primary.run}
+                aria-disabled={ppeBlocked || primaryWaiting}
                 aria-busy={primaryBusy}
                 title={ppeBlocked ? 'Cần đeo đủ đồ bảo hộ trước' : undefined}
-                disabled={primaryBusy || (!!pending && !!session && !pendingReady)}
               >
                 {primaryBusy ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <PrimaryIcon size={19} />} {primaryBusy ? 'Đang đo…' : primary.label}
               </button>
               )}
               {pending && session && pendingReady && !pendingIssue && !peek && <LiveChart pending={pending} />}
               {pending && session && (
-                <button className="btn-ghost mt-1 w-full text-xs" onClick={() => st().discardPending()} title="Lần đo bất thường — không ghi vào bảng">
+                <button className={`btn-ghost mt-1 w-full text-xs ${quiet}`} onClick={() => st().discardPending()} title="Lần đo bất thường — không ghi vào bảng">
                   Bỏ lần này (đo lỗi)
                 </button>
               )}

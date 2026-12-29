@@ -5980,5 +5980,8 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Chọn lại {0} rồi đo": "Choose {0} again, then measure",
   "Chọn “{0}” thì mới tính được kết quả.": "Choose “{0}” so the result can be calculated.",
   "Đo thêm ở một giá trị khác thì mới tính được kết quả.": "Measure at another value so the result can be calculated.",
-  "Chỉnh {0} rồi đo": "Adjust {0}, then measure"
+  "Chỉnh {0} rồi đo": "Adjust {0}, then measure",
+  "Chưa hồng": "Not pink yet",
+  "Đã hồng": "Pale pink",
+  "Quá đậm": "Too dark"
 };

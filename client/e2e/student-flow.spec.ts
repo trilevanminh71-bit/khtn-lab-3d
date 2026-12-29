@@ -120,6 +120,11 @@ test.describe('Điện thoại 390 × 844', () => {
       if (/Ghi vào bảng/.test(text)) break;
       if (/Chưa tới điểm cuối/.test(text)) lo = v;
       else hi = v;
+      // Câu chỉ cách sửa đứng trên nút chính, học sinh thấy ngay không phải cuộn; màu ghi bằng chữ, không ghi 0/1
+      const why = hud(page).getByRole('alert');
+      await expect(why).toBeInViewport({ ratio: 1 });
+      expect((await why.boundingBox())!.y).toBeLessThan((await primary(page).boundingBox())!.y);
+      await expect(hud(page).getByText(/Màu dung dịch = (Chưa hồng|Quá đậm)/)).toBeVisible();
       // Số đo bị từ chối: nút chính tự đổi thành việc cần làm và đưa tới đúng thanh trượt
       await expect(primary(page)).toContainText('Chỉnh thể tích KMnO₄');
       await primary(page).click();

@@ -7,7 +7,7 @@ import { BUILTIN_PLUGINS } from '../../plugins/pluginRegistry';
 import type { LabPluginDef, ParamDef } from '../../types/lab';
 import { primaryAction, type PrimaryAction } from '../../utils/primaryAction';
 import { checkSubmission } from '../../utils/submitCheck';
-import { computeResult, rejectionMessage, validTrials } from '../../utils/trialTable';
+import { buildColumns, cellText, computeResult, rejectionMessage, validTrials } from '../../utils/trialTable';
 
 vi.mock('dexie', () => import('./helpers/memoryDexie'));
 const { useLabStore } = await import('../../store/useLabStore');
@@ -155,6 +155,20 @@ describe('Chữ trên nút ở đúng chỗ báo cáo soi lỗi', () => {
     expect(actionNow()).toEqual({ kind: 'adjust', label: 'Chỉnh thể tích KMnO₄ đã nhỏ rồi đo', param: 'added' });
     st().setParam('added', 5);
     expect(actionNow()).toEqual({ kind: 'remeasure', label: 'Đo lại' });
+  });
+
+  it('chuẩn độ: số đo ghi màu bằng chữ; nhỏ quá tay là "Quá đậm", không phải "Chưa hồng"', () => {
+    titrationAtFirstMeasure();
+    const column = buildColumns(st().plugin, []).find((c) => c.key === 'endpoint')!;
+    const colour = (added: number): string => {
+      st().setParam('added', added);
+      st().takeMeasurement();
+      expect(actionNow().kind).not.toBe('commit');
+      return cellText(column, st().pendingTrial!, {});
+    };
+    expect(column.label).toBe('Màu dung dịch');
+    expect(colour(0)).toBe('Chưa hồng');
+    expect(colour(25)).toBe('Quá đậm');
   });
 
   it('chuẩn độ thiếu acid → chỉ sang thanh trượt acid', () => {

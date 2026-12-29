@@ -627,6 +627,12 @@ export function LabHUD() {
                   Số đo vừa có: {Object.entries(pending.values).map(([k, v]) => { const m = plugin.measurements.find((x) => x.key === k); return `${m?.label ?? k} = ${m?.valueLabels?.[String(v)] ?? fmtVi(v, m?.decimals ?? 3)}${m?.unit ? ` ${m.unit}` : ''}`; }).join('; ')}
                 </p>
               )}
+              {/* Vì sao số đo chưa ghi được và cách sửa: đứng trước mọi nút */}
+              {pending && session && pendingReady && pendingIssue && (
+                <p className="mt-1.5 rounded border border-amber-500/70 bg-amber-900/40 p-1.5 text-sm text-amber-100" role="alert">
+                  <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{pendingIssue}
+                </p>
+              )}
               {/* Bảng gọn: thanh trượt nằm trong bảng đầy đủ */}
               {peek && !!session && !submitted && !ppeBlocked && adjustable && (!pending || (pendingReady && !!pendingIssue)) && action.kind !== 'adjust' && (
                 <button type="button" className="btn mt-1.5 min-h-[44px] w-full" data-guide={peekHides ? 'hud-open' : undefined} onClick={() => openParams()}>
@@ -647,11 +653,6 @@ export function LabHUD() {
               >
                 {primaryBusy ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <PrimaryIcon size={19} />} {primaryBusy ? 'Đang đo…' : primary.label}
               </button>
-              )}
-              {pending && session && pendingReady && pendingIssue && (
-                <p className="mt-1.5 rounded border border-amber-500/70 bg-amber-900/40 p-1.5 text-sm text-amber-100" role="alert">
-                  <TriangleAlert size={14} className="mr-1 inline shrink-0 align-[-2px]" aria-hidden="true" />{pendingIssue}
-                </p>
               )}
               {pending && session && pendingReady && !pendingIssue && !peek && <LiveChart pending={pending} />}
               {pending && session && (

@@ -1,0 +1,89 @@
+/**
+ * e2e/student-shell.spec.ts — Khung học sinh trên bản build: thẻ kết quả sau khi nộp, thông báo và thanh trên cùng ở
+ * màn hẹp, bàn phím ở hộp "Chọn cách làm", làm tiếp bài dở, hướng dẫn lần đầu và nút lùi của trình duyệt.
+ * Bài chuẩn độ được dựng sẵn bằng một bản nháp đủ số liệu để không phải đo lại từ đầu ở mỗi kịch bản.
+ */
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { answerPostQuiz, enterLesson, hud, openAsStudent, rateSurvey } from './helpers';
+
+const SUBJECT = 'Hóa học';
+const TITRATION = 'Chuẩn độ Fe²⁺ bằng KMnO₄';
+/** Chụp ảnh đối chiếu khi đặt biến SHOT_DIR; bình thường không làm gì */
+const shot = async (page: Page, name: string): Promise<void> => {
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` });
+};
+
+const PHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
+
+/** Ghi thẳng vào bảng nháp của tài khoản thử: ba lần chuẩn độ đạt điểm cuối, đã viết kết quả và kết luận */
+export async function seedTitrationDraft(page: Page): Promise<void> {
+  await expect(page.locator('[role="dialog"][aria-labelledby="mode-title"]')).toBeVisible({ timeout: 60_000 });
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('khtn-lab-3d');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const at = Date.now() - 600_000;
+          const tx = open.result.transaction('accountDrafts', 'readwrite');
+          tx.objectStore('accountDrafts').put({
+            key: '10A1-HSTEST::hh10-chuan-do-permanganate',
+            accountId: '10A1-HSTEST',
+            pluginId: 'hh10-chuan-do-permanganate',
+            pluginVersion: 2,
+            params: { acid: 5, added: 9.9 },
+            trials: [1, 2, 3].map((index) => ({ index, params: { acid: 5, added: 9.9 }, values: { Vread: 9.9, endpoint: 1 }, at: at + index })),
+            completedSteps: ['s1', 's2', 's3', 's4', 's5'],
+            ppe: { goggles: true, gloves: true, coat: true, labelCheck: true },
+            notes: '',
+            studentValue: '0,0990',
+            conclusion: 'KMnO₄ là chất oxi hóa, Fe²⁺ là chất khử.',
+            preAnswers: [1, 1, 1],
+            postAnswers: [-1, -1, -1],
+            startedAt: at,
+            savedAt: Date.now()
+          });
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      })
+  );
+}
+
+/** Mở bài dựng sẵn rồi đi tới phiếu báo cáo, đã chấm đủ khảo sát */
+async function openFilledReport(page: Page): Promise<Locator> {
+  await openAsStudent(page);
+  await seedTitrationDraft(page);
+  await enterLesson(page, SUBJECT, TITRATION);
+  await hud(page).getByRole('button', { name: 'Ghi kết quả của em' }).click();
+  await hud(page).locator('[data-guide~="report"]').click();
+  await answerPostQuiz(page);
+  await rateSurvey(page, 4);
+  return page.getByRole('dialog', { name: 'Phiếu báo cáo thí nghiệm' });
+}
+
+test.describe('Nộp bài trên điện thoại 360 × 740', () => {
+  test.use(PHONE);
+
+  test('thấy ngay thẻ kết quả ở chỗ đang nhìn và đi tiếp được sang bài sau', async ({ page }) => {
+    const sheet = await openFilledReport(page);
+    await sheet.getByRole('button', { name: 'Xác nhận nộp bài' }).click();
+    const card = sheet.getByTestId('result-card');
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await expect(card).toContainText('/100');
+    await expect(card).toContainText('Em làm tốt');
+    await expect(card).toContainText('Nên sửa');
+    await shot(page, 'sau-4-the-ket-qua-360');
+    // Phiếu in giữ nguyên: thẻ kết quả nằm ngoài vùng được in
+    await expect(page.locator('#print-report [data-testid="result-card"]')).toHaveCount(0);
+    const next = card.getByRole('button', { name: /Bài tiếp theo/ });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await next.click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: /Kiểm tra đầu giờ/ })).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByRole('dialog', { name: /Kiểm tra đầu giờ/ })).not.toContainText(TITRATION);
+  });
+});

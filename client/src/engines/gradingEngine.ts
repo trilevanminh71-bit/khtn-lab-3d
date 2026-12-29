@@ -116,6 +116,9 @@ export function keywordHit(keyword: string, conclusion: string): boolean {
 const pct = (x: number): string => x.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const fmt = (x: number): string => (Number.isFinite(x) ? x.toLocaleString('vi-VN', { maximumSignificantDigits: 4 }) : '—');
 
+/** Xếp loại theo tổng điểm */
+export const rankOf = (total: number): GradeReport['rank'] => (total >= 90 ? 'Xuất sắc' : total >= 75 ? 'Tốt' : total >= 50 ? 'Đạt' : 'Chưa đạt');
+
 export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeReport {
   const { plugin, trials, studentValue, trueValue } = input;
   const criteria: GradeCriterion[] = [];
@@ -265,7 +268,6 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
   }
 
   const total = criteria.reduce((s, c) => s + c.earned, 0);
-  const rank: GradeReport['rank'] = total >= 90 ? 'Xuất sắc' : total >= 75 ? 'Tốt' : total >= 50 ? 'Đạt' : 'Chưa đạt';
   return {
     total,
     max: 100,
@@ -273,7 +275,7 @@ export function gradeSubmission(input: GradeInput, dataEstimate: number): GradeR
     relativeErrorPercent: Number.isFinite(relErr) ? relErr : 999,
     trueValue,
     studentValue,
-    rank
+    rank: rankOf(total)
   };
 }
 

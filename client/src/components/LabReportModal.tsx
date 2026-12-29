@@ -9,11 +9,14 @@ import { checkSubmission } from '../utils/submitCheck';
 import { getActionLog } from '../utils/bugSnapshot';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { CheckCircle2, CircleAlert, Printer, Send, TrendingUp, TriangleAlert } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CircleAlert, ListChecks, Printer, Send, ThumbsUp, TrendingUp, TriangleAlert, Wrench } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLabStore, type LabState } from '../store/useLabStore';
-import { gradeQuiz, gradeSubmission } from '../engines/gradingEngine';
-import { audit, db, flushSyncQueue, storeSubmission } from '../offline/db';
+import { gradeQuiz, gradeSubmission, rankOf } from '../engines/gradingEngine';
+import { audit, db, flushSyncQueue, listSubmissionsOf, storeSubmission } from '../offline/db';
+import { completedLessonIds } from '../utils/completedLessons';
+import { nextLesson, resultAdvice } from '../utils/resultCard';
+import { openLesson } from '../utils/openLesson';
 import { encodeQrPayload } from '../utils/qrSyncCodec';
 import { misconceptionsToMask, getMisconception } from '../data/misconceptionKB';
 import { pluginIndexOf } from '../plugins/pluginRegistry';
@@ -122,6 +125,69 @@ function SubmitBanner({ done, missing, onSurvey, onRetry }: { done: Submitted | 
   );
 }
 
+/** Thẻ kết quả ngay sau khi nộp (không in): điểm, một lời khen, việc nên sửa và lối đi tiếp */
+function ResultCard({ rec }: { rec: SubmissionRecord }) {
+  const plugins = useLabStore((s) => s.plugins);
+  const session = useLabStore((s) => s.session);
+  const [passed, setPassed] = useState<Set<string>>(() => new Set([rec.pluginId]));
+  useEffect(() => {
+    void listSubmissionsOf(session?.studentCode)
+      .then((records) => setPassed(new Set([...completedLessonIds(records, session), rec.pluginId])))
+      .catch(() => undefined);
+  }, [session, rec.pluginId]);
+  const advice = resultAdvice(rec.sheet?.criteria ?? [], plugins.find((p) => p.id === rec.pluginId)?.result.exact === true);
+  const next = nextLesson(plugins, rec.pluginId, passed);
+  const goNext = async (id: string): Promise<void> => {
+    await openLesson(id);
+    useLabStore.getState().closeModal();
+  };
+  return (
+    <section className="mx-auto mb-3 max-w-[210mm] space-y-2 rounded-xl border-2 border-emerald-600 bg-white p-3 text-sm text-slate-900" aria-label="Kết quả của em" data-testid="result-card">
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span>
+          <b className="font-mono text-3xl">{rec.score}</b>/100
+        </span>
+        <b className="text-base">{rankOf(rec.score)}</b>
+      </p>
+      <p className="flex gap-2">
+        <ThumbsUp size={16} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+        <span>
+          <b>Em làm tốt:</b> <span>{advice.praise}</span>
+        </span>
+      </p>
+      {advice.fixes.length > 0 && (
+        <div className="flex gap-2">
+          <Wrench size={16} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+          <div>
+            <b>Nên sửa:</b>
+            <ul className="list-disc pl-4">
+              {advice.fixes.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {next && (
+          <button type="button" className="btn-primary min-h-[44px] max-w-full flex-1" onClick={() => void goNext(next.id)}>
+            <span className="min-w-0 text-left">
+              <span className="block">Bài tiếp theo</span>
+              <span className="block truncate text-xs font-normal">
+                <LessonText plugin={next} text={next.shortTitle} />
+              </span>
+            </span>
+            <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+          </button>
+        )}
+        <button type="button" className="btn min-h-[44px]" onClick={() => useLabStore.getState().openLessons(plugins.find((p) => p.id === rec.pluginId)?.subject ?? useLabStore.getState().subject)}>
+          <ListChecks size={16} /> Chọn bài khác
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export default function LabReportModal() {
   // Chỉ theo dõi những gì in trên phiếu (kho còn chứa camera, hiệu năng, thông báo… đổi liên tục)
   const s = useLabStore(
@@ -144,11 +210,12 @@ export default function LabReportModal() {
   const saved = !!done?.saved;
   const failed = !!done && (!done.saved || done.delivery === 'rejected');
   const bannerRef = useRef<HTMLDivElement>(null);
-  const showBanner = (): void => bannerRef.current?.scrollIntoView({ block: 'center' });
+  const showBanner = (block: ScrollLogicalPosition = 'center'): void => bannerRef.current?.scrollIntoView({ block });
   useEffect(() => {
-    // Nút nộp ở cuối phiếu, dải báo lỗi ở đầu phiếu → đưa lỗi vào tầm mắt
+    // Nút nộp ở cuối phiếu, dải báo và thẻ kết quả ở đầu phiếu → đưa vào tầm mắt
     if (failed) showBanner();
-  }, [failed]);
+    else if (saved) showBanner('start');
+  }, [failed, saved]);
   const close = (): void => st().closeModal();
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -357,6 +424,7 @@ export default function LabReportModal() {
     >
       <div ref={bannerRef}>
         <SubmitBanner done={done} missing={likertMissing} onSurvey={goToSurvey} onRetry={retrySave} />
+        {done && saved && !failed && <ResultCard rec={done.rec} />}
       </div>
       <div ref={sheetRef} id="print-report" className="mx-auto max-w-[210mm] space-y-3 bg-white p-4 text-slate-900 sm:p-6">
         <header className="border-b-2 border-slate-800 pb-2 text-center">

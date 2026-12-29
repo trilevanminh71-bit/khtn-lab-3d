@@ -33,6 +33,7 @@ import { clearActionLog, logAction } from '../utils/bugSnapshot';
 import { loadLatestProcess, loadProcess, saveProcess, type KeyValueStore, type ProcessStepId } from '../utils/processSteps';
 import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
 import { accountIdOf } from '../utils/accountKey';
+import { loadSandboxTable, saveSandboxTable } from '../utils/sandboxAutosave';
 import { saveDraft } from '../offline/db';
 import { resolveQualityLevel } from '../core/deviceTier';
 
@@ -424,6 +425,8 @@ const initialSession: StudentSession | null =
 // Máy đã có phiên học sinh từ bản cũ → chuyển thành hồ sơ, không bắt nhập lại
 const initialProfile: UserProfile | null =
   storedProfile ?? (initialSession ? { role: 'student', name: initialSession.studentName, classCode: initialSession.classCode, studentCode: initialSession.studentCode, autoCode: false, savedAt: Date.now() } : null);
+// Bàn Thí nghiệm tự do đã tự lưu của đúng tài khoản đang đăng nhập
+const initialBench = loadSandboxTable(accountIdOf(initialSession));
 soundEngine.setEnabled(initialSettings.soundEnabled);
 setHapticsEnabled(initialSettings.hapticsEnabled);
 
@@ -466,8 +469,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   pickerSubject: BUILTIN_PLUGINS[0].subject,
   sandboxOn: false,
   lessonPicked: false,
-  sandboxItems: [],
-  sandboxWorld: createWorld([]),
+  sandboxItems: initialBench.items,
+  sandboxWorld: initialBench.world,
   sandboxSel: null,
   sandboxSheetOpen: false,
   modeChooser: true,
@@ -1208,4 +1211,36 @@ function stableJson(v: unknown): string {
 function pickCompareId(plugins: LabPluginDef[], current: LabPluginDef, preferred: string | null): string | null {
   if (preferred && preferred !== current.id && plugins.some((p) => p.id === preferred)) return preferred;
   return plugins.find((p) => p.id !== current.id && p.subject === current.subject)?.id ?? plugins.find((p) => p.id !== current.id)?.id ?? null;
+}
+
+/* ------------------ Tự lưu bàn Thí nghiệm tự do theo tài khoản ------------------ */
+/** Đang chạy mô phỏng thì bàn đổi từng khung hình → chỉ ghi sau mỗi khoảng này */
+const BENCH_SAVE_DELAY_MS = 800;
+let benchTimer: ReturnType<typeof setTimeout> | null = null;
+
+function saveBench(s: LabState): void {
+  if (benchTimer) clearTimeout(benchTimer);
+  benchTimer = null;
+  saveSandboxTable(accountIdOf(s.session), { items: s.sandboxItems, world: s.sandboxWorld });
+}
+
+useLabStore.subscribe((s, prev) => {
+  const account = accountIdOf(s.session);
+  if (account !== accountIdOf(prev.session)) {
+    // Đổi người dùng (đăng nhập, đăng xuất, giáo viên vào): cất bàn đúng tài khoản cũ rồi bày bàn của người mới
+    saveBench(prev);
+    const t = loadSandboxTable(account);
+    useLabStore.setState({ sandboxItems: t.items, sandboxWorld: t.world, sandboxSel: null, sandboxSheetOpen: false });
+    return;
+  }
+  if ((s.sandboxItems !== prev.sandboxItems || s.sandboxWorld !== prev.sandboxWorld) && !benchTimer) benchTimer = setTimeout(() => saveBench(useLabStore.getState()), BENCH_SAVE_DELAY_MS);
+});
+
+// Đóng tab / chuyển ứng dụng trước lượt ghi → ghi ngay
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  const flush = (): void => {
+    if (benchTimer) saveBench(useLabStore.getState());
+  };
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('visibilitychange', flush);
 }

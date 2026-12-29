@@ -4,8 +4,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pushBackupToServer } from '../../services/appServices';
 
-function stubFetch(status: number) {
-  const fn = vi.fn(async (_url: string, _init: RequestInit) => new Response('{"stored":0}', { status }));
+function stubFetch(status: number, body: unknown = { stored: 0 }) {
+  const fn = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify(body), { status }));
   vi.stubGlobal('fetch', fn);
   return fn;
 }
@@ -28,8 +28,24 @@ describe('pushBackupToServer', () => {
     expect(new Headers(fn.mock.calls[0][1].headers).has('X-Admin-Token')).toBe(false);
   });
 
-  it('báo lỗi 401 để giao diện hỏi mã', async () => {
-    stubFetch(401);
-    await expect(pushBackupToServer([], '')).rejects.toThrow('401');
+  it('không yêu cầu mã khi máy chủ chưa đặt ADMIN_TOKEN', async () => {
+    stubFetch(401, { detail: 'Máy chủ chưa đặt ADMIN_TOKEN nên từ chối thao tác quản trị.' });
+    await expect(pushBackupToServer([], '')).rejects.toMatchObject({
+      reason: 'server-unconfigured'
+    });
+  });
+
+  it('yêu cầu nhập mã khi máy chủ đã đặt ADMIN_TOKEN', async () => {
+    stubFetch(401, { detail: 'Sai hoặc thiếu mã quản trị (X-Admin-Token).' });
+    await expect(pushBackupToServer([], '')).rejects.toMatchObject({
+      reason: 'token-required'
+    });
+  });
+
+  it('giữ trạng thái lỗi mã khi mã đã nhập không đúng', async () => {
+    stubFetch(401, { detail: 'Sai hoặc thiếu mã quản trị (X-Admin-Token).' });
+    await expect(pushBackupToServer([], 'ma-sai')).rejects.toMatchObject({
+      reason: 'token-invalid'
+    });
   });
 });

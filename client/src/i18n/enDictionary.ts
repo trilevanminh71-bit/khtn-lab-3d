@@ -5983,5 +5983,10 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Chỉnh {0} rồi đo": "Adjust {0}, then measure",
   "Chưa hồng": "Not pink yet",
   "Đã hồng": "Pale pink",
-  "Quá đậm": "Too dark"
+  "Quá đậm": "Too dark",
+  // Lời báo ở ô kết quả
+  "Chưa đọc được số ở ô kết quả — chỉ gõ số, không gõ đơn vị.": "The result box could not be read as a number — type only the number, without the unit.",
+  "Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo.": "Check the sign: your result has the opposite sign to your measured data.",
+  "Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo. Tỏa nhiệt thì ΔrH âm, thu nhiệt thì ΔrH dương.": "Check the sign: your result has the opposite sign to your measured data. Exothermic means ΔrH is negative, endothermic means ΔrH is positive.",
+  "Em kiểm tra lại đơn vị: ô này tính bằng {0}, nhớ đổi đơn vị trước khi gõ.": "Check the unit: this box is in {0}, so convert before you type."
 };

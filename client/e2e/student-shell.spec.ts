@@ -4,7 +4,7 @@
  * Bài chuẩn độ được dựng sẵn bằng một bản nháp đủ số liệu để không phải đo lại từ đầu ở mỗi kịch bản.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { answerPostQuiz, enterLesson, hud, openAsStudent, primary, rateSurvey, skipPretest, wearPpe } from './helpers';
+import { answerPostQuiz, enterLesson, hud, openAsStudent, primary, rateSurvey, readTable, skipPretest, wearPpe } from './helpers';
 
 const SUBJECT = 'Hóa học';
 const TITRATION = 'Chuẩn độ Fe²⁺ bằng KMnO₄';
@@ -326,4 +326,20 @@ test.describe('Nút đủ lớn để chạm trên điện thoại', () => {
     const picker = page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' });
     expect(await height(picker.getByRole('button', { name: 'Đóng', exact: true }))).toBeGreaterThanOrEqual(40);
   });
+});
+
+test('chữ vừa gõ ở ô kết luận còn nguyên khi tải lại ngay', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openAsStudent(page);
+  await seedTitrationDraft(page);
+  await enterLesson(page, SUBJECT, TITRATION);
+  await hud(page).getByRole('button', { name: 'Ghi kết quả của em' }).click();
+  // Gõ từng phím như học sinh rồi tải lại sau 0,2 giây (chưa tới chu kì tự lưu 5 giây)
+  await page.locator('#conclusion').fill('');
+  await page.locator('#conclusion').pressSequentially('Điểm cuối có màu hồng nhạt bền.', { delay: 20 });
+  await page.waitForTimeout(200);
+  await page.reload();
+  await expect(page.locator('[role="dialog"][aria-labelledby="mode-title"]')).toBeVisible({ timeout: 60_000 });
+  const drafts = await readTable<{ conclusion: string }>(page, 'accountDrafts');
+  expect(drafts.map((d) => d.conclusion)).toEqual(['Điểm cuối có màu hồng nhạt bền.']);
 });

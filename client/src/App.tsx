@@ -37,6 +37,7 @@ import { authoredMark } from './i18n/userText';
 import { useGuidedStore } from './store/useGuidedStore';
 import { useIsSmallViewport } from './utils/mobile';
 import { visibleToasts } from './utils/toastView';
+import { createThrottle } from './utils/throttle';
 
 const UserGuideModal = lazy(() => import('./components/UserGuideModal'));
 const LabReportModal = lazy(() => import('./components/LabReportModal'));
@@ -197,6 +198,19 @@ function LabApp() {
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
+    };
+  }, []);
+
+  // Chữ học sinh đang gõ (kết quả, kết luận, ghi chép) lưu nháp ngay, giãn nhịp 0,15 giây: tải lại trang liền tay cũng
+  // không mất (chu kì tự lưu 5 giây quá thưa, còn lần lưu lúc đóng trang có thể không kịp ghi)
+  useEffect(() => {
+    const save = createThrottle(() => void useLabStore.getState().flushDraft(), 150);
+    const stop = useLabStore.subscribe((s, prev) => {
+      if (s.studentValue !== prev.studentValue || s.conclusion !== prev.conclusion || s.notes !== prev.notes) save.call();
+    });
+    return () => {
+      stop();
+      save.cancel();
     };
   }, []);
 

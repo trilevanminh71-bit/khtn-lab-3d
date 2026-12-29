@@ -47,13 +47,29 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}, timeoutM
       headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
       signal: ctrl.signal
     });
-    if (!res.ok) throw new Error(`Máy chủ trả lỗi ${res.status}`);
+    if (!res.ok) {
+      let detail: string | undefined;
+      try {
+        const body: unknown = await res.json();
+        if (typeof body === 'object' && body !== null && 'detail' in body && typeof body.detail === 'string') detail = body.detail;
+      } catch {
+        /* Phản hồi lỗi không phải JSON → vẫn báo mã HTTP */
+      }
+      throw new ApiError(res.status, detail);
+    }
     return (await res.json()) as T;
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') throw new Error('Hết thời gian chờ máy chủ.');
     throw e instanceof Error ? e : new Error(String(e));
   } finally {
     clearTimeout(timer);
+  }
+}
+
+class ApiError extends Error {
+  constructor(readonly status: number, readonly detail?: string) {
+    super(`Máy chủ trả lỗi ${status}`);
+    this.name = 'ApiError';
   }
 }
 
@@ -82,10 +98,27 @@ export interface BackupResult {
   rejected?: Array<{ uid: string; reasons: string[] }>;
 }
 
-/** Gửi sao lưu (POST /api/backup). Lỗi chứa "401" nghĩa là máy chủ cần mã quản trị. */
-export function pushBackupToServer(submissions: unknown[], token: string): Promise<BackupResult> {
+export type BackupAuthFailure = 'server-unconfigured' | 'token-required' | 'token-invalid';
+
+export class BackupAuthError extends Error {
+  constructor(readonly reason: BackupAuthFailure) {
+    super('Máy chủ yêu cầu mã quản trị.');
+    this.name = 'BackupAuthError';
+  }
+}
+
+/** Gửi sao lưu; phân biệt máy chủ chưa đặt mã với mã chưa nhập hoặc không đúng. */
+export async function pushBackupToServer(submissions: unknown[], token: string): Promise<BackupResult> {
   const headers: Record<string, string> = token ? { 'X-Admin-Token': token } : {};
-  return apiFetch<BackupResult>('/api/backup', { method: 'POST', headers, body: JSON.stringify({ submissions }) }, 15000);
+  try {
+    return await apiFetch<BackupResult>('/api/backup', { method: 'POST', headers, body: JSON.stringify({ submissions }) }, 15000);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) {
+      if (e.detail?.includes('chưa đặt ADMIN_TOKEN')) throw new BackupAuthError('server-unconfigured');
+      throw new BackupAuthError(token ? 'token-invalid' : 'token-required');
+    }
+    throw e;
+  }
 }
 
 /** Định dạng số kiểu Việt Nam (dấu phẩy thập phân) */

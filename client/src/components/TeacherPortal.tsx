@@ -12,7 +12,7 @@ import { audit, db, flushSyncQueue, isUnsent, requeueUnsent, restoreSubmissions 
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception } from '../data/misconceptionKB';
 import { mean, normalizedGain } from '../engines/statistics';
-import { apiFetch, brokenCustomPlugins, currentApiUrl, fmtVi, pushBackupToServer, readAdminToken, saveAdminToken } from '../services/appServices';
+import { apiFetch, BackupAuthError, brokenCustomPlugins, currentApiUrl, fmtVi, pushBackupToServer, readAdminToken, saveAdminToken } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
@@ -294,9 +294,12 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       setMsg(`Máy chủ đã nhận sao lưu: ${parts.join(' · ')}.`);
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
-      if (m.includes('401')) {
+      if (e instanceof BackupAuthError && e.reason === 'server-unconfigured') {
+        setNeedToken(false);
+        setMsg('Máy chủ chưa đặt mã quản trị nên chưa nhận được sao lưu. Hãy dùng nút Sao lưu JSON toàn bộ để lưu dữ liệu trên máy này.');
+      } else if (e instanceof BackupAuthError) {
         setNeedToken(true);
-        setMsg('Máy chủ yêu cầu mã quản trị.');
+        setMsg(e.reason === 'token-invalid' ? 'Mã quản trị không đúng.' : 'Máy chủ yêu cầu nhập mã quản trị.');
       } else setMsg(`Không gửi được sao lưu: ${m}`);
     }
   };

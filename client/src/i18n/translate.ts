@@ -16,6 +16,7 @@ const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹ�
 const VERBATIM_HOLES: Record<string, number[]> = {
   'chưa nêu các ý: {0} → −{1}đ': [0],
   'Xem bài của {0}': [0],
+  'Tài khoản: {0}': [0],
   'Bài của {0}': [0],
   'Ẩn tài khoản {0}': [0],
   'Xóa tài khoản {0}?': [0],

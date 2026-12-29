@@ -26,15 +26,18 @@ export default function UserGuideModal({ showTeacherGuides = false }: { showTeac
       icon={<BookOpenCheck size={18} />}
       wide
       footer={
-        <button
-          className="btn"
-          onClick={() => {
-            useLabStore.getState().closeModal();
-            useLabStore.getState().updateSettings({ showOnboarding: true });
-          }}
-        >
-          Xem lại tour hướng dẫn
-        </button>
+        // Tour chỉ có trong Phòng Lab của học sinh; ở khu vực giáo viên nút này bấm không ra gì
+        showTeacherGuides ? undefined : (
+          <button
+            className="btn"
+            onClick={() => {
+              useLabStore.getState().closeModal();
+              useLabStore.getState().updateSettings({ showOnboarding: true });
+            }}
+          >
+            Xem lại tour hướng dẫn
+          </button>
+        )
       }
     >
       <div className="mb-3 flex flex-wrap gap-2">

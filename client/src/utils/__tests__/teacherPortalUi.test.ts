@@ -27,6 +27,13 @@ describe('Trợ giúp Cổng giáo viên', () => {
     expect(teacherGuide).toContain('<h3 class="flex-1 font-bold">Cổng giáo viên</h3>');
   });
 
+  it('không mời xem lại tour ở khu vực giáo viên (ở đó không có tour)', () => {
+    const studentGuide = renderToStaticMarkup(createElement(UserGuideModal));
+    const teacherGuide = renderToStaticMarkup(createElement(UserGuideModal, { showTeacherGuides: true }));
+    expect(studentGuide).toContain('Xem lại tour hướng dẫn');
+    expect(teacherGuide).not.toContain('Xem lại tour hướng dẫn');
+  });
+
   it('nối nút Trợ giúp ở Cổng giáo viên với bài hướng dẫn', () => {
     expect(portal).toContain("onClick={() => st().openModal('guide')}");
     expect(teacherApp).toContain("{modal === 'guide' && <UserGuideModal showTeacherGuides />}");

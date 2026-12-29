@@ -5993,5 +5993,15 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Đáp số này phải đúng tuyệt đối. Lần sau đếm lại cẩn thận.": "This answer must be exactly right. Next time, count again carefully.",
   "Làm tiếp:": "Continue:",
   "Đã hoàn thành.": "Completed.",
-  "Cao nhất": "Best"
+  "Cao nhất": "Best",
+  "Lấy dụng cụ ở đây": "Get equipment here",
+  "Mở Tủ dụng cụ rồi bấm vào thứ em cần để đặt nó ra bàn.": "Open the equipment cabinet and tap what you need to put it on the bench.",
+  "Kéo để xoay, chụm 2 ngón để phóng to. Chạm dụng cụ để rót, nối, bật.": "Drag to rotate, pinch to zoom. Tap equipment to pour, connect or switch on.",
+  "Làm theo bảng này": "Follow this panel",
+  "Việc cần làm tiếp luôn nằm ở đây. Xong hết thì mở \"Kết quả\" để nộp bài.": "Your next task is always here. When everything is done, open \"Results\" to submit.",
+  "Đeo đồ bảo hộ": "Put on protective gear",
+  "Làm việc trên bàn": "Working on the bench",
+  "Bắt đầu từ đây": "Start here",
+  "Làm bài kiểm tra ngắn trước. Sau đó việc cần làm tiếp luôn hiện ở bảng này.": "Do the short quiz first. After that, your next task always shows on this panel.",
+  "Trước khi thao tác, bấm lần lượt các nút ở thanh này.": "Before you start, tap each button on this bar."
 };

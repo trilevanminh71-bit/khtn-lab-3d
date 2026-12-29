@@ -207,6 +207,7 @@ function LabApp() {
   }, []);
 
   const sandboxOn = useLabStore((s) => s.sandboxOn);
+  const lessonPicked = useLabStore((s) => s.lessonPicked);
   const inLab = !modal && !tutorOpen;
   const narrow = useIsSmallViewport();
   // Thanh hướng dẫn đang hiện (cùng điều kiện với GuidedCoach) thì nó đã báo "Xong" thay thông báo
@@ -295,7 +296,8 @@ function LabApp() {
       {debug && <DevDebugPanel />}
       {modal === 'lessons' && <LessonPicker />}
       {modeChooser && <ModeChooser />}
-      {settings.showOnboarding && !modeChooser && <OnboardingTour />}
+      {/* Hướng dẫn lần đầu chỉ hiện khi đã ở trong bài / bàn tự do và không có hộp nào đang mở */}
+      {settings.showOnboarding && !modeChooser && !modal && !tutorOpen && (lessonPicked || sandboxOn) && <OnboardingTour />}
       <ConfirmDialogModal />
       <PinGuardModal />
 

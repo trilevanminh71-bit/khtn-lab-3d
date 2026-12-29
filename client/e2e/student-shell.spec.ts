@@ -226,3 +226,43 @@ test.describe('Làm tiếp và điểm cao nhất', () => {
     await expect(chooser(page).getByRole('button', { name: /Làm tiếp: / })).toHaveCount(0);
   });
 });
+
+/** Diện tích phần thẻ hướng dẫn đè lên vùng đang được chỉ */
+async function tourOverlap(page: Page): Promise<number> {
+  const a = (await page.getByTestId('tour-card').boundingBox())!;
+  const b = (await page.getByTestId('tour-target').boundingBox())!;
+  return Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+}
+
+for (const size of [PHONE, { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false }]) {
+  test.describe(`Hướng dẫn lần đầu ${size.viewport.width} × ${size.viewport.height}`, () => {
+    test.use(size);
+
+    test('chỉ hiện khi đã vào bài, tối đa hai bước, không che chỗ đang chỉ', async ({ page }) => {
+      test.setTimeout(120_000);
+      await openAsStudent(page);
+      await page.addInitScript(() => localStorage.setItem('khtn-lab-settings', JSON.stringify({ showOnboarding: true })));
+      await page.reload();
+      const tour = page.getByRole('dialog', { name: 'Hướng dẫn nhanh' });
+      const chooser = page.locator('[role="dialog"][aria-labelledby="mode-title"]');
+      await chooser.getByRole('button', { name: /Làm bài tập/ }).click({ timeout: 60_000 });
+      const picker = page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' });
+      await expect(picker).toBeVisible();
+      await expect(tour).toHaveCount(0);
+      await picker.getByRole('tab', { name: SUBJECT }).click();
+      await picker.getByText(TITRATION, { exact: true }).last().click();
+      await expect(tour).toContainText('1/2');
+      await expect(tour).toContainText('kiểm tra');
+      await expect.poll(() => tourOverlap(page)).toBe(0);
+      await shot(page, `sau-10-huong-dan-1-${size.viewport.width}`);
+      await tour.getByRole('button', { name: 'Tiếp' }).click();
+      await expect(tour).toContainText('2/2');
+      await expect(tour).toContainText('bảo hộ');
+      await expect.poll(() => tourOverlap(page)).toBe(0);
+      await shot(page, `sau-10-huong-dan-2-${size.viewport.width}`);
+      await tour.getByRole('button', { name: 'Bắt đầu' }).click();
+      await expect(tour).toHaveCount(0);
+      await expect(page.getByRole('dialog', { name: /Kiểm tra đầu giờ/ })).toBeVisible();
+    });
+  });
+}

@@ -63,8 +63,11 @@ test('Sảnh nhẹ (không tải 3D) → đăng nhập học sinh → Phòng Lab
   await page.locator('#lg-class').fill('10A1');
   await page.getByRole('button', { name: /Vào phòng thí nghiệm/ }).click();
   await enterExercise(page, null);
-  // Lần đầu vào: tour hướng dẫn hiện ra, có ô "Không hiển thị lại" → bấm Bỏ qua
+  // Lần đầu: tour hướng dẫn chỉ hiện khi đã vào bài (chưa chọn bài thì chưa có gì để chỉ) → bấm Bỏ qua
   const tour = page.getByRole('dialog', { name: 'Hướng dẫn nhanh' });
+  await expect(tour).toHaveCount(0);
+  await page.getByRole('button', { name: 'Chọn bài', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' }).getByText('Bài 6 – Thực hành: Đo tốc độ', { exact: true }).click();
   await expect(tour).toBeVisible();
   await tour.getByRole('button', { name: 'Bỏ qua', exact: true }).click();
   await expect(tour).toHaveCount(0);

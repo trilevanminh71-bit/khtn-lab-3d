@@ -335,3 +335,51 @@ html:not(.theme-light) :focus-visible {
 .skip-link:focus {
   top: 8px;
 }
+
+/*
+ * Thanh trên cùng: chữ và nút phụ chỉ hiện khi CHÍNH THANH còn đủ chỗ. Ngưỡng tính bằng rem trong container query nên
+ * tự lớn theo cỡ chữ trong Cài đặt (media query theo px không biết cỡ chữ → các nút đè lên nhau). Trình duyệt quá cũ
+ * không hiểu container query → chỉ còn biểu tượng, mọi mục vẫn có trong Menu.
+ */
+.navbar-fit {
+  container: navbar / inline-size;
+  position: relative;
+  z-index: 30;
+}
+.nav-t1,
+.nav-t2,
+.nav-t3,
+.nav-t4,
+.nav-t4-btn,
+.nav-save [role='status'] > span {
+  display: none;
+}
+@container navbar (min-width: 46rem) {
+  .nav-t1 {
+    display: inline;
+  }
+}
+@container navbar (min-width: 60rem) {
+  .nav-t2 {
+    display: inline;
+  }
+}
+@container navbar (min-width: 72rem) {
+  .nav-t3 {
+    display: inline;
+  }
+  .nav-save [role='status'] > span {
+    display: inline;
+  }
+}
+@container navbar (min-width: 86rem) {
+  .nav-t4 {
+    display: inline;
+  }
+  .nav-t4-btn {
+    display: inline-flex;
+  }
+  .nav-t4-hide {
+    display: none;
+  }
+}

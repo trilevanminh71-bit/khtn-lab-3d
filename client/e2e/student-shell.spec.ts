@@ -121,3 +121,50 @@ test.describe('Thông báo nổi trên điện thoại 360 × 740', () => {
     expect(await toasts.count()).toBeLessThanOrEqual(1);
   });
 });
+
+/** Các cặp điều khiển trên thanh trên cùng đang đè lên nhau hoặc tràn ra ngoài màn hình */
+async function headerClashes(page: Page): Promise<string[]> {
+  return page.locator('header[data-tour="navbar"]').evaluate((header) => {
+    const items = [...header.querySelectorAll<HTMLElement>('button, [role="status"], span.line-clamp-2')]
+      .filter((el) => el.offsetParent !== null && !el.closest('[role="menu"]'))
+      .map((el) => ({ name: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30), box: el.getBoundingClientRect() }));
+    const out: string[] = [];
+    items.forEach((a, i) => {
+      if (a.box.left < -0.5 || a.box.right > window.innerWidth + 0.5) out.push(`${a.name} tràn khỏi màn hình`);
+      for (const b of items.slice(i + 1)) {
+        const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        if (x > 1 && y > 1) out.push(`${a.name} ↔ ${b.name}: ${Math.round(x)} px`);
+      }
+    });
+    return out;
+  });
+}
+
+const HEADER_CASES = [
+  { width: 360, height: 740, scale: 1 },
+  { width: 844, height: 390, scale: 1 },
+  { width: 911, height: 512, scale: 1.25 },
+  { width: 768, height: 1024, scale: 1.25 },
+  { width: 1024, height: 768, scale: 1.25 },
+  { width: 1280, height: 800, scale: 1 }
+];
+
+test.describe('Thanh trên cùng', () => {
+  for (const c of HEADER_CASES) {
+    test(`không đè nhau ở ${c.width}×${c.height}, cỡ chữ ${c.scale * 100}%`, async ({ page, context }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await page.addInitScript((scale) => localStorage.setItem('khtn-lab-settings', JSON.stringify({ fontScale: scale })), c.scale);
+      await openAsStudent(page);
+      await seedTitrationDraft(page);
+      await enterLesson(page, SUBJECT, TITRATION);
+      // Trường hợp chật nhất: có cả chip "Đã lưu" và chip mất mạng
+      if (c.width >= 768) await expect(page.locator('header [role="status"][aria-label^="Đã lưu"]')).toBeVisible({ timeout: 20_000 });
+      await context.setOffline(true);
+      await expect(page.locator('header [title^="Không có mạng"]')).toBeVisible();
+      await shot(page, `sau-5-thanh-tren-${c.width}x${c.height}-${c.scale * 100}`);
+      expect(await headerClashes(page)).toEqual([]);
+    });
+  }
+});

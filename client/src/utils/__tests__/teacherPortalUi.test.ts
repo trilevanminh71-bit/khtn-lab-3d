@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import UserGuideModal from '../../components/UserGuideModal';
+import { KhktView } from '../../components/teacher/KhktView';
 
 const portal = readFileSync(new URL('../../components/TeacherPortal.tsx', import.meta.url), 'utf8');
 const teacherApp = readFileSync(new URL('../../TeacherApp.tsx', import.meta.url), 'utf8');
+const khktView = readFileSync(new URL('../../components/teacher/KhktView.tsx', import.meta.url), 'utf8');
 
 describe('thông báo Cổng giáo viên', () => {
   it('xóa thông báo cũ khi chuyển mục', () => {
@@ -28,5 +30,16 @@ describe('Trợ giúp Cổng giáo viên', () => {
   it('nối nút Trợ giúp ở Cổng giáo viên với bài hướng dẫn', () => {
     expect(portal).toContain("onClick={() => st().openModal('guide')}");
     expect(teacherApp).toContain("{modal === 'guide' && <UserGuideModal showTeacherGuides />}");
+  });
+});
+
+describe('nút dữ liệu mẫu KHKT', () => {
+  it('chỉ giữ nút nạp trong thẻ KHKT và vẫn cho xóa dữ liệu mẫu', () => {
+    expect(portal).not.toContain('onClick={() => void loadSeed()}');
+    expect(khktView).toContain('Nạp dữ liệu mẫu 80 HS (10T1 & 10T2)');
+    expect(khktView).toContain('Xóa dữ liệu mẫu');
+    const markup = renderToStaticMarkup(createElement(KhktView, { mine: [], onLoadSeed: vi.fn(), onClearSeed: vi.fn() }));
+    expect(markup.match(/Nạp dữ liệu mẫu/g)).toHaveLength(1);
+    expect(markup).toContain('Xóa dữ liệu mẫu');
   });
 });

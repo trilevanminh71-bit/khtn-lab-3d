@@ -432,7 +432,6 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                 <button className="btn-primary min-h-[72px] text-base" onClick={() => st().openModal('scanner')}><QrCode size={24} /> Quét mã QR thu bài</button>
                 <button className="btn min-h-[72px] text-base" onClick={() => void syncLan()}><RefreshCw size={24} /> Đồng bộ mạng LAN</button>
                 <button className="btn min-h-[72px] text-base" onClick={exportCsv} disabled={filtered.length === 0}><Download size={24} /> Xuất Excel/CSV ({filtered.length} bài)</button>
-                <button className="btn min-h-[72px] text-base" onClick={() => void loadSeed()}><Database size={24} /> Nạp dữ liệu mẫu demo</button>
               </div>
               {unsentCount > 0 && (
                 <button className="btn min-h-[44px]" onClick={() => void resend()}><Send size={16} /> Gửi lại {unsentCount} bài chưa lên máy chủ</button>

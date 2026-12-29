@@ -40,19 +40,25 @@ async function readyToMeasure(page: Page, concentration?: string): Promise<void>
   await expect(primary(page)).toHaveText(/Đo$/);
 }
 
+/** Đứng đồng hồ của trang (hoạt cảnh đo không tự xong) để kiểm tra bảng lúc đang đo mà không phải chạy đua với 3 giây */
+const freeze = (page: Page): Promise<void> => page.clock.pauseAt(Date.now() + 60_000);
+
 const height = async (page: Page, part: 'panel' | 'scene'): Promise<number> =>
   (await (part === 'panel' ? hud(page) : page.locator('[aria-label="Không gian thí nghiệm 3D"]')).boundingBox())!.height;
 
 test('đang đo thì bảng dưới thu còn một dải, đo xong mở lại; tiêu điểm vẫn ở nút chính', async ({ page }) => {
+  await page.clock.install();
   await readyToMeasure(page);
   const idleScene = await height(page, 'scene');
   await primary(page).focus();
+  await freeze(page);
   await page.keyboard.press('Enter');
   await expect(hud(page)).toHaveAttribute('data-watching', 'true');
   await expect(primary(page)).toBeDisabled();
   await expect(primary(page)).toBeFocused();
   expect(await height(page, 'panel')).toBeLessThanOrEqual(90);
   expect(await height(page, 'scene')).toBeGreaterThan(idleScene + 100);
+  await page.clock.resume();
   await expect(hud(page).getByText(/Số đo vừa có/)).toBeVisible({ timeout: 20_000 });
   await expect(hud(page)).not.toHaveAttribute('data-watching', 'true');
   await expect(primary(page)).toBeFocused();
@@ -60,7 +66,9 @@ test('đang đo thì bảng dưới thu còn một dải, đo xong mở lại; t
 });
 
 test('đang đo vẫn mở bảng bằng tay được', async ({ page }) => {
+  await page.clock.install();
   await readyToMeasure(page);
+  await freeze(page);
   await primary(page).click();
   await expect(hud(page)).toHaveAttribute('data-watching', 'true');
   await hud(page).getByRole('button', { name: 'Mở đầy đủ bảng bài học' }).click();

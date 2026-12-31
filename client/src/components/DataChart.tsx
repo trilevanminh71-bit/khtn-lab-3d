@@ -278,7 +278,8 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
               <g key={`${b.si}-${b.x}`} {...interact(b.si, b.i, `${series[b.si].name}, ${b.xText}: ${valueLabel(yLabels, b.y)}`)} style={{ outline: 'none' }}>
                 <rect x={sx(b.x) - band / 2} y={M.t} width={band} height={H - M.t - M.b} fill="transparent" pointerEvents={series.length > 1 ? 'none' : 'all'} />
                 <path d={path} fill={C.series[series[b.si].slot]} opacity={active && !(active.s === b.si && active.i === b.i) ? 0.55 : 1} />
-                {(mode === 'print' || bars.length <= 6) && (
+                {/* Trục đã ghi tên hiện tượng thì không ghi lại mã số lên đầu cột */}
+                {!hasDiscreteYLabels && (mode === 'print' || bars.length <= 6) && (
                   <text x={x + barW / 2} y={up ? yTop - 3 : yTop + h + 10} textAnchor="middle" fontSize="9.5" fill={C.ink}>
                     {fmt(b.y)}
                   </text>

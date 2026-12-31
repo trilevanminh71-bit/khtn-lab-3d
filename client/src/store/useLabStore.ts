@@ -1237,7 +1237,8 @@ useLabStore.subscribe((s, prev) => {
     // Đổi người dùng (đăng nhập, đăng xuất, giáo viên vào): cất bàn đúng tài khoản cũ rồi bày bàn của người mới
     // Chỉ cất khi còn thay đổi chưa ghi: tab cũ đang giữ bàn lỗi thời không được đè / xóa bản tab khác đã lưu
     if (benchTimer) saveBench(prev);
-    let table = loadSandboxTable(account);
+    // Đăng xuất / giáo viên vào: bàn trống. Bàn khách đã lưu có thể của người dùng máy trước, không bày ra (vẫn giữ trong máy)
+    let table = account === accountIdOf(null) ? { items: [], world: createWorld([]) } : loadSandboxTable(account);
     let notice = '';
     // Đang xem bàn khi chưa đăng nhập rồi đăng nhập: bàn đi theo em, trừ khi em đã có bàn riêng
     if (before === accountIdOf(null) && guestUsedBench && prev.sandboxItems.length) {

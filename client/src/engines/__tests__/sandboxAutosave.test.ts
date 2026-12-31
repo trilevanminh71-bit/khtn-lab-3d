@@ -138,6 +138,20 @@ describe('tự lưu bàn thí nghiệm tự do', () => {
     expect(memory.get('atomix_sandbox_table:khach')).toContain('den-con');
   });
 
+  it('đăng xuất xong không bày bàn khách ra cho người sau, mà cũng không xóa nó', async () => {
+    let st = await open();
+    st().loadSandboxScenario(scenario);
+    settle();
+    st = await open();
+    st().loginStudent(student('01'));
+    st().logout();
+    expect(st().sandboxItems).toEqual([]);
+    // người tiếp theo không bị gán bàn lạ
+    st().loginStudent(student('02'));
+    expect(st().sandboxItems).toEqual([]);
+    expect(memory.get('atomix_sandbox_table:khach')).toContain('den-con');
+  });
+
   it('dọn bàn rồi tải lại: bàn trống', async () => {
     let st = await open();
     st().loginStudent(student('01'));

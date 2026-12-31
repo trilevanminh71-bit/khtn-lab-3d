@@ -52,7 +52,7 @@ function farOffMessage(value: number, est: number, result: LabPluginDef['result'
       ? 'Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo. Tỏa nhiệt thì ΔrH âm, thu nhiệt thì ΔrH dương.'
       : 'Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo.';
   }
-  if (result.unit && UNIT_SLIPS.some((k) => Math.abs(ratio / k - 1) <= SAME_SIZE)) return `Em kiểm tra lại đơn vị: ô này tính bằng ${result.unit}, nhớ đổi đơn vị trước khi gõ.`;
+  if (result.unit && UNIT_SLIPS.some((k) => Math.abs(ratio / k - 1) <= SAME_SIZE)) return `Em kiểm tra lại đơn vị (ô này tính bằng ${result.unit}) hoặc dấu phẩy thập phân.`;
   return 'Kết quả em nhập lệch quá xa so với số liệu em đã đo — kiểm tra lại phép tính và đơn vị.';
 }
 

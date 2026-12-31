@@ -22,7 +22,7 @@ const blockers = (studentValue: string, lesson: LabPluginDef = plugin): string[]
 const UNREADABLE = 'Chưa đọc được số ở ô kết quả — chỉ gõ số, không gõ đơn vị.';
 const FAR = 'Kết quả em nhập lệch quá xa so với số liệu em đã đo — kiểm tra lại phép tính và đơn vị.';
 const SIGN = 'Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo. Tỏa nhiệt thì ΔrH âm, thu nhiệt thì ΔrH dương.';
-const UNIT = 'Em kiểm tra lại đơn vị: ô này tính bằng kJ/mol, nhớ đổi đơn vị trước khi gõ.';
+const UNIT = 'Em kiểm tra lại đơn vị (ô này tính bằng kJ/mol) hoặc dấu phẩy thập phân.';
 
 describe('lời báo ở ô kết quả', () => {
   it('bài mẫu có số liệu âm và đúng số thì nộp được', () => {

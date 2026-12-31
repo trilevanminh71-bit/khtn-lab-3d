@@ -7,6 +7,7 @@
  */
 import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
 import { BENCH_BOUNDS } from '../engines/sandboxSim';
+import { fromB64Url, toB64Url } from './base64url';
 
 export interface SandboxScenario {
   name: string;
@@ -26,20 +27,6 @@ interface Wire {
   /** Toạ độ theo cm (số nguyên) cho mã ngắn */
   p: number[][];
   l: number[];
-}
-
-function toB64Url(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let bin = '';
-  bytes.forEach((b) => {
-    bin += String.fromCharCode(b);
-  });
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-function fromB64Url(code: string): string {
-  const b64 = code.replace(/-/g, '+').replace(/_/g, '/');
-  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
 const clampNum = (v: unknown, lo: number, hi: number): number => {

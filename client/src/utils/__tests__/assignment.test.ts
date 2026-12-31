@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import {
+  NOTE_MAX, assignmentCodeFrom, assignmentUrl, cleanNote, decodeAssignment, dueState, encodeAssignment, formatDue, studentBaseUrl,
+  type Assignment
+} from '../assignment';
+import { BUILTIN_PLUGINS } from '../../plugins/pluginRegistry';
+
+const A: Assignment = { pluginId: 'hh10-chuan-do-permanganate', classCode: '10A1', due: '2027-01-05', note: 'Đo đủ 3 lần, nhớ đeo kính.' };
+
+/** Gói tùy ý thành mã như link thật (để thử dữ liệu xấu) */
+const pack = (wire: unknown): string => Buffer.from(typeof wire === 'string' ? wire : JSON.stringify(wire), 'utf8').toString('base64url');
+const wire = (over: Record<string, unknown> = {}) => ({ v: 1, b: A.pluginId, l: A.classCode, h: A.due, n: A.note, ...over });
+
+describe('link giao bài', () => {
+  it('đóng gói rồi mở ra đúng bài, lớp, hạn, lời dặn (có dấu)', () => {
+    expect(decodeAssignment(encodeAssignment(A))).toEqual(A);
+    const bare = { ...A, due: '', note: '' };
+    expect(decodeAssignment(encodeAssignment(bare))).toEqual(bare);
+  });
+
+  it('nằm sau dấu # và chỉ chở mã bài, lớp, hạn, lời dặn', () => {
+    const url = assignmentUrl(A, 'https://lab.example/');
+    expect(url.startsWith('https://lab.example/#giao=')).toBe(true);
+    const code = assignmentCodeFrom(new URL(url).hash) ?? '';
+    expect(Object.keys(JSON.parse(Buffer.from(code, 'base64url').toString('utf8')) as object).sort()).toEqual(['b', 'h', 'l', 'n', 'v']);
+  });
+
+  it('chỉ nhận phần #giao=', () => {
+    expect(assignmentCodeFrom('#giao=abc')).toBe('abc');
+    expect(assignmentCodeFrom('#sb=abc')).toBeNull();
+    expect(assignmentCodeFrom('')).toBeNull();
+  });
+
+  it('mọi bài mặc định đều giao được (mã bài hợp lệ)', () => {
+    for (const p of BUILTIN_PLUGINS) expect(decodeAssignment(encodeAssignment({ ...A, pluginId: p.id }))?.pluginId).toBe(p.id);
+  });
+
+  it('lời dặn có thẻ HTML vẫn chỉ là chữ', () => {
+    expect(decodeAssignment(pack(wire({ n: '<img src=x onerror=alert(1)>' })))?.note).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it.each([
+    ['rỗng', ''],
+    ['không phải base64', '!!!***'],
+    ['không phải JSON', pack('xin chao')],
+    ['không phải đối tượng', pack('[1,2]')],
+    ['sai phiên bản', pack(wire({ v: 2 }))],
+    ['mã bài có kí tự lạ', pack(wire({ b: '../etc' }))],
+    ['mã bài quá dài', pack(wire({ b: 'a'.repeat(61) }))],
+    ['lớp sai', pack(wire({ l: 'lớp của tớ' }))],
+    ['lớp không phải chữ', pack(wire({ l: 10 }))],
+    ['ngày không có thật', pack(wire({ h: '2027-02-30' }))],
+    ['hạn không phải ngày', pack(wire({ h: 'mai nhé' }))],
+    ['lời dặn quá dài', pack(wire({ n: 'a'.repeat(NOTE_MAX + 1) }))],
+    ['lời dặn có kí tự điều khiển', pack(wire({ n: 'a\u0007b' }))],
+    ['lời dặn có kí tự đảo chiều chữ', pack(wire({ n: 'a\u202Eb' }))],
+    ['mã dài bất thường', 'A'.repeat(5000)]
+  ])('từ chối dữ liệu %s', (_name, code) => {
+    expect(decodeAssignment(code)).toBeNull();
+  });
+});
+
+describe('cleanNote — lời dặn giáo viên gõ vào', () => {
+  it('bỏ kí tự ẩn, gộp khoảng trắng và xuống dòng', () => {
+    expect(cleanNote('  Đo\n\n đủ\t3 lần\u202E\u0007  ')).toBe('Đo đủ 3 lần');
+  });
+  it('cắt đúng giới hạn mà không xé đôi biểu tượng', () => {
+    const out = cleanNote(`${'a'.repeat(NOTE_MAX - 1)}🧪`);
+    expect(out).toBe('a'.repeat(NOTE_MAX - 1));
+    expect(decodeAssignment(encodeAssignment({ ...A, note: out }))?.note).toBe(out);
+  });
+});
+
+describe('hạn nộp chỉ để nhắc', () => {
+  const now = new Date(2027, 0, 5, 23, 30).getTime();
+  it('phân biệt còn hạn, hôm nay, quá hạn, không đặt hạn', () => {
+    expect(dueState('2027-01-06', now)).toBe('ok');
+    expect(dueState('2027-01-05', now)).toBe('today');
+    expect(dueState('2027-01-04', now)).toBe('overdue');
+    expect(dueState('', now)).toBe('none');
+  });
+  it('viết ngày kiểu Việt Nam', () => {
+    expect(formatDue('2027-01-05')).toBe('05/01/2027');
+  });
+});
+
+describe('studentBaseUrl — link luôn trỏ về trang học sinh', () => {
+  it('bỏ /giao-vien, tham số và dấu #', () => {
+    expect(studentBaseUrl('https://lab.example/giao-vien?debug=true#x')).toBe('https://lab.example/');
+    expect(studentBaseUrl('https://lab.example/')).toBe('https://lab.example/');
+    expect(studentBaseUrl('http://192.168.1.5:8080/index.html')).toBe('http://192.168.1.5:8080/');
+    expect(studentBaseUrl('https://lab.example/khtn/giao-vien/')).toBe('https://lab.example/khtn/');
+  });
+});

@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, KeyRound, LogIn } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
+import { useAssignmentStore } from '../store/useAssignmentStore';
 import { verifyPin } from '../utils/cryptoPin';
 import { audit } from '../offline/db';
 import { soundEngine } from '../audio/soundEngine';
@@ -36,10 +37,15 @@ export function StudentForm() {
   const seedCls = profile?.role === 'student' ? profile.classCode : (session?.classCode ?? '');
   const seedCode = profile?.role === 'student' && !profile.autoCode ? profile.studentCode : '';
   const [name, setName] = useState(seedName);
-  const [cls, setCls] = useState(seedCls);
+  // Mở bằng link giao bài: ô Lớp điền sẵn lớp được giao (kể cả khi link tới lúc sảnh đang mở)
+  const assignedCls = useAssignmentStore((s) => s.pending?.classCode);
+  const [cls, setCls] = useState(assignedCls ?? seedCls);
   const [code, setCode] = useState(seedCode);
   const [touched, setTouched] = useState({ name: false, cls: false });
   const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (assignedCls) setCls(assignedCls);
+  }, [assignedCls]);
 
   useEffect(() => {
     // Chỉ tự đặt con trỏ trên máy tính (điện thoại sẽ bật bàn phím che phần giới thiệu)

@@ -8,6 +8,7 @@
 import { TriangleAlert } from 'lucide-react';
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Navbar } from './components/Navbar';
+import { AssignmentCard } from './components/AssignmentCard';
 import { LessonPicker } from './components/LessonPicker';
 import { LabHUD } from './components/LabHUD';
 import { TutorErrorBoundary } from './components/TutorErrorBoundary';
@@ -271,6 +272,7 @@ function LabApp() {
       </svg>
       {/* Phòng Lab chỉ dành cho học sinh / khách — giáo viên có Khu vực riêng (/giao-vien, xem TeacherApp.tsx) */}
       <Navbar />
+      <AssignmentCard placement="lab" />
       <SafetyPpeBar />
       <GuidedCoach placement="bar" quiet={incidents.length > 0} />
       {/* Điện thoại dọc mở đầy đủ bảng bài học: thu bớt cảnh 3D để bảng số liệu / kết quả có chỗ */}

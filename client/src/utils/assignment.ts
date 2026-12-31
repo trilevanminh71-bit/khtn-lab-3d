@@ -24,7 +24,7 @@ const CODE_MAX = 1400;
 /** Cùng khuôn với mã bài của pluginValidator */
 const PLUGIN_ID = /^[a-z0-9-]{3,60}$/;
 /** Kí tự điều khiển, kí tự ẩn và kí tự đảo chiều chữ (dùng để giả mạo nội dung hiển thị) */
-const HIDDEN = /[\u0000-\u001F\u007F-\u009F\u200B\u200E\u200F\u2028-\u202E\u2060-\u2069\uFEFF\uFFFD]|\p{Cs}/gu;
+const HIDDEN = /[\p{Cc}\p{Bidi_Control}\u200B\u2028\u2029\u2060-\u2064\uFEFF\uFFFD]|\p{Cs}/gu;
 
 /** Lời dặn giáo viên gõ → một dòng sạch, tối đa NOTE_MAX (không xé đôi biểu tượng) */
 export function cleanNote(raw: string): string {

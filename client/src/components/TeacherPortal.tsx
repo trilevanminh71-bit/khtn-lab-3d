@@ -25,11 +25,12 @@ import { Kpis, SubmissionTable } from './teacher/OverviewView';
 import { SubmissionDrawer } from './teacher/SubmissionDrawer';
 import { GrowthView, MistakesView } from './teacher/AnalysisViews';
 import { KhktView } from './teacher/KhktView';
+import { AssignView } from './teacher/AssignView';
 import { classCards, groupBySubject, inTeacherScope, loadTeachers, matchStudent, SUBJECT_LABEL, type SubjectOf } from '../utils/teachers';
 import { lessonMark, NO_I18N } from '../i18n/userText';
 
 
-type Tab = 'overview' | 'mistakes' | 'growth' | 'data' | 'lessons' | 'account';
+type Tab = 'overview' | 'assign' | 'mistakes' | 'growth' | 'data' | 'lessons' | 'account';
 
 /** Sai số ≥ 999 nghĩa là chưa đo được */
 const errorText = (v: number): string => (v >= 999 ? '—' : fmtVi(v, 1));
@@ -319,13 +320,14 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const opened = rows.find((r) => r.uid === openUid);
   const NAV: Array<{ key: Tab; label: string; Icon: typeof Users; badge?: number }> = [
     { key: 'overview', label: 'Tổng quan lớp', Icon: LayoutDashboard, badge: real.length },
+    { key: 'assign', label: 'Giao bài', Icon: Send },
     { key: 'mistakes', label: 'Phân tích ngộ nhận', Icon: PencilRuler, badge: new Set(real.flatMap((r) => r.misconceptions)).size },
     { key: 'growth', label: 'Tăng trưởng trước/sau', Icon: BarChart3, badge: new Set(real.map((r) => r.classCode)).size },
     { key: 'data', label: 'Thu bài & KHKT', Icon: Database, badge: real.filter((r) => !r.synced).length },
     { key: 'lessons', label: 'Quản lý bài học', Icon: BookOpen, badge: myPlugins.length },
     { key: 'account', label: isAdmin ? 'Tài khoản & máy' : 'Tài khoản', Icon: UserCog, badge: isAdmin && teachers.length ? teachers.length : undefined }
   ];
-  const BADGE_HINT: Record<Tab, string> = { overview: 'bài nộp', mistakes: 'loại ngộ nhận', growth: 'lớp', data: 'bài chưa gửi máy chủ', lessons: 'bài học', account: 'giáo viên' };
+  const BADGE_HINT: Record<Tab, string> = { overview: 'bài nộp', assign: 'bài đã giao', mistakes: 'loại ngộ nhận', growth: 'lớp', data: 'bài chưa gửi máy chủ', lessons: 'bài học', account: 'giáo viên' };
   const current = NAV.find((n) => n.key === tab) ?? NAV[0];
 
   const filters = (
@@ -423,6 +425,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
               </div>
             </>
           )}
+          {tab === 'assign' && <AssignView key={teacher?.id ?? ''} lessons={myPlugins} plugins={plugins} teacher={teacher} myId={myId} rows={rows} />}
           {tab === 'mistakes' && <>{filters}<MistakesView rows={real} lessonName={pName} /></>}
           {tab === 'growth' && <>{filters}<GrowthView rows={real} /></>}
 

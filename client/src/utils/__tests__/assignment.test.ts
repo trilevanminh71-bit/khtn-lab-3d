@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import jsQR from 'jsqr';
+import QRCode from 'qrcode';
 import {
   NOTE_MAX, assignmentCodeFrom, assignmentUrl, cleanNote, decodeAssignment, dueState, encodeAssignment, formatDue, studentBaseUrl,
   type Assignment
@@ -57,6 +59,23 @@ describe('link giao bài', () => {
     ['mã dài bất thường', 'A'.repeat(5000)]
   ])('từ chối dữ liệu %s', (_name, code) => {
     expect(decodeAssignment(code)).toBeNull();
+  });
+});
+
+describe('mã QR', () => {
+  it('link dài nhất (mã bài 60 kí tự, lời dặn đủ 200 chữ có dấu) vẫn quét ra đúng', () => {
+    const url = assignmentUrl({ pluginId: 'b'.repeat(60), classCode: '10A1', due: '2099-12-31', note: 'ữ'.repeat(NOTE_MAX) }, 'https://lab.example/');
+    const { modules } = QRCode.create(url, { errorCorrectionLevel: 'M' });
+    const [scale, margin] = [4, 4];
+    const size = (modules.size + margin * 2) * scale;
+    const pixels = new Uint8ClampedArray(size * size * 4).fill(255);
+    for (let y = 0; y < modules.size; y++)
+      for (let x = 0; x < modules.size; x++) {
+        if (!modules.get(y, x)) continue;
+        for (let dy = 0; dy < scale; dy++)
+          for (let dx = 0; dx < scale; dx++) pixels.fill(0, (((y + margin) * scale + dy) * size + (x + margin) * scale + dx) * 4, (((y + margin) * scale + dy) * size + (x + margin) * scale + dx) * 4 + 3);
+      }
+    expect(jsQR(pixels, size, size)?.data).toBe(url);
   });
 });
 

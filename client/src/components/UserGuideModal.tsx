@@ -9,6 +9,8 @@ import { normalizeVi } from '../engines/gradingEngine';
 import { APP_CONFIG } from '../config/appConfig';
 import { ModalShell } from './ModalShell';
 
+/** Bài hướng dẫn chỉ dành cho khu vực giáo viên (Phòng Lab của học sinh không lộ lối vào) */
+const TEACHER_ONLY = new Set(['teacher', 'assign']);
 const AUDIENCES: Array<GuideSection['audience'] | 'Tất cả mục'> = ['Tất cả mục', 'Học sinh', 'Giáo viên', 'Quản trị'];
 
 export default function UserGuideModal({ showTeacherGuides = false }: { showTeacherGuides?: boolean }) {
@@ -17,7 +19,7 @@ export default function UserGuideModal({ showTeacherGuides = false }: { showTeac
   const list = useMemo(() => {
     const nq = normalizeVi(q.trim());
     // Hướng dẫn mở trong Phòng Lab của học sinh: không lộ lối vào Khu vực giáo viên (/giao-vien)
-    return USER_GUIDES.filter((g) => (showTeacherGuides || g.id !== 'teacher') && (aud === 'Tất cả mục' || g.audience === aud || g.audience === 'Tất cả') && (!nq || normalizeVi(`${g.title} ${g.body.join(' ')}`).includes(nq)));
+    return USER_GUIDES.filter((g) => (showTeacherGuides || !TEACHER_ONLY.has(g.id)) && (aud === 'Tất cả mục' || g.audience === aud || g.audience === 'Tất cả') && (!nq || normalizeVi(`${g.title} ${g.body.join(' ')}`).includes(nq)));
   }, [q, aud, showTeacherGuides]);
   return (
     <ModalShell

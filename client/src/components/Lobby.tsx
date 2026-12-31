@@ -15,6 +15,7 @@ import { LangToggle } from '../i18n/LangToggle';
 import { profileBadge } from '../utils/userProfile';
 import { StudentForm, TeacherForm } from './LoginForms';
 import { RecentAccounts } from './RecentAccounts';
+import { AssignmentCard } from './AssignmentCard';
 import { nameMark } from '../i18n/userText';
 const st = useLabStore.getState;
 
@@ -203,6 +204,7 @@ export function Lobby() {
         <section className="card overflow-hidden" aria-label="Đăng nhập">
           <div className="p-4 sm:p-6">
             <h2 className="mb-3 text-lg font-bold">Đăng nhập</h2>
+            {tab === 'student' && <AssignmentCard placement="lobby" />}
             {profile && (
               <div className="mb-4 rounded-xl border border-slate-700 p-3">
                 <p className="text-xs text-slate-400">Đang đăng nhập</p>

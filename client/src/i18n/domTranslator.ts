@@ -7,7 +7,8 @@
  */
 import { useLangStore, type Lang } from './useLangStore';
 
-const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'] as const;
+// 'label' là tên nhóm trong ô chọn (<optgroup>)
+const ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'label'] as const;
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT', 'CODE', 'PRE', 'CANVAS']);
 
 /** Nguyên văn tiếng Việt và chữ mình đã ghi vào nút chữ (để phân biệt thay đổi do React với thay đổi do mình). */

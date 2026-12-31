@@ -175,8 +175,10 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
   // Trục hoành: biểu đồ cột dùng nhóm rời rạc; còn lại dùng thang liên tục
   const xT = bar ? [] : def.x === 'index' || xLabels ? [...new Set(all.map((q) => q.x))].sort((a, b) => a - b) : niceTicks(Math.min(...all.map((q) => q.x)), Math.max(...all.map((q) => q.x)));
   const xStep = xT.length > 1 ? xT[1] - xT[0] : 1;
-  const xLo = def.x === 'index' || xLabels ? (xT[0] ?? 1) - xStep / 2 : (xT[0] ?? 0);
-  const xHi = def.x === 'index' || xLabels ? (xT[xT.length - 1] ?? 1) + xStep / 2 : (xT[xT.length - 1] ?? 1);
+  // Lề hai đầu: trục tên chữ chừa nửa bước; trục "lần đo" chừa cố định để các lần đo không liên tiếp không bị dồn
+  const xPad = def.x === 'index' ? 0.4 : xLabels ? xStep / 2 : 0;
+  const xLo = (xT[0] ?? (xPad ? 1 : 0)) - xPad;
+  const xHi = (xT[xT.length - 1] ?? 1) + xPad;
   const plotW = W - M.l - M.r;
   const band = bar ? plotW / cats.length : 0;
   const sx = (v: number): number => (bar ? M.l + band * (cats.indexOf(v) + 0.5) : M.l + ((v - xLo) / (xHi - xLo || 1)) * plotW);

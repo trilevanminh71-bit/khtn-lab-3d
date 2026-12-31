@@ -113,6 +113,29 @@ function Marker({ slot, cx, cy, color, surface }: { slot: number; cx: number; cy
   return <circle cx={cx} cy={cy} r={5} {...common} />;
 }
 
+interface TipRow {
+  label: string;
+  value: string;
+  /** Số lần đo đã lấy trung bình (biểu đồ cột) */
+  average?: number;
+}
+
+/** Ô chú thích luôn nền tối (cả giao diện sáng và bản in) nên chữ dùng màu cố định đọc được trên nền đó */
+export function ChartTip({ plugin, rows, width, height, border }: { plugin: LabPluginDef; rows: TipRow[]; width: number; height: number; border: string }) {
+  return (
+    <>
+      <rect width={width} height={height} rx={5} fill="#020617" stroke={border} />
+      {rows.map((t, i) => (
+        <g key={t.label}>
+          <text x={7} y={13 + i * 28} fontSize="9" fill="#94a3b8" {...lessonMark(plugin, t.label)}>{t.label}</text>
+          <text x={7} y={25 + i * 28} fontSize="10.5" fill="#f1f5f9" {...lessonMark(plugin, t.value)}>{t.value}</text>
+          {t.average && <text x={7} y={37 + i * 28} fontSize="9" fill="#94a3b8">{`(TB ${t.average} lần)`}</text>}
+        </g>
+      ))}
+    </>
+  );
+}
+
 export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: LabPluginDef; trials: TrialRecord[]; def: ChartDef; mode?: 'screen' | 'print' }) {
   const [active, setActive] = useState<{ s: number; i: number } | null>(null);
   const light = useIsLight();
@@ -293,14 +316,7 @@ export function DataChart({ plugin, trials, def, mode = 'screen' }: { plugin: La
           <g pointerEvents="none">
             {!bar && <line x1={tipX} x2={tipX} y1={M.t} y2={H - M.b} stroke={C.muted} strokeWidth={1} strokeDasharray="2 3" />}
             <g transform={`translate(${Math.max(2, Math.min(W - tipW - 2, tipX - tipW / 2))} ${Math.max(2, sy(tip.y) - tipH - 4)})`}>
-              <rect width={tipW} height={tipH} rx={5} fill="#020617" stroke={C.axis} />
-              {tipText.map((t, i) => (
-                <g key={t.label}>
-                  <text x={7} y={13 + i * 28} fontSize="9" fill={C.muted} {...lessonMark(plugin, t.label)}>{t.label}</text>
-                  <text x={7} y={25 + i * 28} fontSize="10.5" fill="#f1f5f9" {...lessonMark(plugin, t.value)}>{t.value}</text>
-                  {t.average && <text x={7} y={37 + i * 28} fontSize="9" fill={C.muted}>{`(TB ${t.average} lần)`}</text>}
-                </g>
-              ))}
+              <ChartTip plugin={plugin} rows={tipText} width={tipW} height={tipH} border={C.axis} />
             </g>
           </g>
         )}

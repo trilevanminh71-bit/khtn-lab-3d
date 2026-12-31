@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DataChart, fitTickLabel } from '../DataChart';
+import { ChartTip, DataChart, fitTickLabel } from '../DataChart';
 import { cellObservationPlugin } from '../../plugins/biology/cellObservation';
 import { halogenPlugin } from '../../plugins/chemistry/conceptPlugins';
 import type { TrialRecord } from '../../types/lab';
@@ -53,5 +53,46 @@ describe('Nhãn rời rạc trên biểu đồ', () => {
     expect(fitTickLabel('Niêm mạc miệng', 10)).toBe('Niêm mạc…');
     expect(fitTickLabel('Sữa chua', 10)).toBe('Sữa chua');
     expect(fitTickLabel('Kết tủa vàng nhạt', 18)).toBe('Kết tủa vàng nhạt');
+  });
+});
+
+/** Tỉ lệ tương phản theo WCAG giữa hai màu #rrggbb */
+function contrast(a: string, b: string): number {
+  const lum = (hex: string): number => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('ô chú thích khi chạm vào biểu đồ', () => {
+  it('mọi chữ đọc được trên nền của ô, không phụ thuộc giao diện sáng hay tối', () => {
+    const tip = renderToStaticMarkup(createElement(ChartTip, { plugin: halogenPlugin, rows: [{ label: 'Lọ', value: 'Lọ A' }, { label: 'Mức màu', value: 'Kết tủa trắng', average: 3 }], width: 90, height: 70, border: '#898781' }));
+    const bg = /<rect[^>]*fill="(#[0-9a-f]{6})"/.exec(tip)?.[1] ?? '';
+    const inks = [...tip.matchAll(/<text[^>]*fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+    expect(inks).toHaveLength(5);
+    for (const ink of inks) expect(contrast(ink, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('cột có tên hiện tượng', () => {
+  it('không ghi mã số 0, 2, 3 lên đầu cột khi trục đã ghi tên', () => {
+    const chart = renderToStaticMarkup(createElement(DataChart, { plugin: halogenPlugin, trials: halogenTrials, def: halogenPlugin.charts![0], mode: 'print' }));
+    expect([...chart.matchAll(/<text[^>]*font-size="9.5"/g)]).toHaveLength(0);
+  });
+});
+
+describe('trục "lần đo"', () => {
+  it('các lần đo không liên tiếp không bị dồn vào một phía', () => {
+    const chart = renderToStaticMarkup(createElement(DataChart, {
+      plugin: cellObservationPlugin,
+      trials: [1, 8, 9].map((index) => ({ ...cellTrials[0], index })),
+      def: { id: 't', title: 'Theo lần đo', kind: 'line', x: 'index', y: 'mag', xLabel: 'Lần đo', yLabel: 'Độ phóng đại' }
+    }));
+    const xs = [...chart.matchAll(/<circle cx="([0-9.]+)" cy="[0-9.]+" r="13"/g)].map((m) => Number(m[1]));
+    expect(xs).toHaveLength(3);
+    expect(xs[0]).toBeLessThan(80);
+    expect(xs[2]).toBeGreaterThan(320);
   });
 });

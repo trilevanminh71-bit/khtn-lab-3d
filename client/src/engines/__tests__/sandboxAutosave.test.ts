@@ -88,6 +88,19 @@ describe('tự lưu bàn thí nghiệm tự do', () => {
     expect(st().sandboxItems).toEqual([]);
   });
 
+  it('tab cũ (chưa đụng vào bàn) đăng xuất hay đổi người không xóa bàn tab khác đã lưu', async () => {
+    const stale = await open();
+    stale().loginStudent(student('01'));
+    const other = await open();
+    other().loginStudent(student('01'));
+    other().addSandboxItem('coc-thuy-tinh');
+    settle();
+    stale().logout();
+    const fresh = await open();
+    fresh().loginStudent(student('01'));
+    expect(fresh().sandboxItems).toEqual(['coc-thuy-tinh']);
+  });
+
   it('dọn bàn rồi tải lại: bàn trống', async () => {
     let st = await open();
     st().loginStudent(student('01'));

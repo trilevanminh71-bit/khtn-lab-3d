@@ -1228,7 +1228,8 @@ useLabStore.subscribe((s, prev) => {
   const account = accountIdOf(s.session);
   if (account !== accountIdOf(prev.session)) {
     // Đổi người dùng (đăng nhập, đăng xuất, giáo viên vào): cất bàn đúng tài khoản cũ rồi bày bàn của người mới
-    saveBench(prev);
+    // Chỉ cất khi còn thay đổi chưa ghi: tab cũ đang giữ bàn lỗi thời không được đè / xóa bản tab khác đã lưu
+    if (benchTimer) saveBench(prev);
     const t = loadSandboxTable(account);
     useLabStore.setState({ sandboxItems: t.items, sandboxWorld: t.world, sandboxSel: null, sandboxSheetOpen: false });
     return;

@@ -292,9 +292,11 @@ for (const size of [PHONE, { viewport: { width: 1366, height: 768 }, isMobile: f
       await openAsStudent(page);
       await seedTitrationDraft(page);
       await enterLesson(page, SUBJECT, TITRATION);
-      // Thông báo "Đã mở lại bài" còn đang hiện → mở Trợ giúp
-      await page.getByRole('button', { name: 'Menu', exact: true }).click();
-      await page.getByRole('menuitem', { name: /Trợ giúp/ }).click();
+      // Thông báo "Đã mở lại bài" còn đang hiện → mở Trợ giúp (điện thoại: trong Menu; laptop: nút trên thanh)
+      if (size.isMobile) {
+        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+        await page.getByRole('menuitem', { name: /Trợ giúp/ }).click();
+      } else await page.locator('header[data-tour="navbar"]').getByRole('button', { name: 'Trợ giúp', exact: true }).click();
       await expect(page.locator('[role="dialog"][aria-modal="true"] input').first()).toBeVisible();
       const covers = await toastCovers(page);
       await shot(page, `sau-15-thong-bao-va-hop-thoai-${size.viewport.width}`);

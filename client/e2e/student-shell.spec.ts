@@ -169,6 +169,43 @@ test.describe('Thanh trên cùng', () => {
   }
 });
 
+/** Laptop ở trường thường rộng 1280 hoặc 1366 px: nút Trợ giúp phải nằm ngay trên thanh, kể cả lúc chật nhất */
+test.describe('Nút Trợ giúp trên laptop', () => {
+  const LONG_NAME = { role: 'student', name: 'Nguyễn Hoàng Thanh Phương Anh', classCode: '10A1', studentCode: 'HSTEST' };
+  // 1242 px: sát ngưỡng 76rem, lúc nút Trợ giúp vừa hiện ra nên chật nhất
+  for (const width of [1242, 1280, 1366]) {
+    for (const lang of ['VI', 'ENG'] as const) {
+      test(`thấy được ở ${width} px, giao diện ${lang}, không đè nút nào`, async ({ page, context }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize({ width, height: 768 });
+        await openAsStudent(page);
+        await page.addInitScript((p) => localStorage.setItem('atomix_user_profile', JSON.stringify(p)), LONG_NAME);
+        await page.reload();
+        await seedTitrationDraft(page);
+        await enterLesson(page, SUBJECT, TITRATION);
+        await expect(page.locator('header [role="status"][aria-label^="Đã lưu"]')).toBeVisible({ timeout: 20_000 });
+        const header = page.locator('header[data-tour="navbar"]');
+        // Đổi ngôn ngữ khi còn mạng: từ điển tiếng Anh tải lười
+        if (lang === 'ENG') {
+          await header.getByRole('button', { name: 'ENG' }).click();
+          await expect(header.getByRole('button', { name: 'Help', exact: true })).toBeVisible({ timeout: 20_000 });
+        }
+        await context.setOffline(true);
+        // Chip mất mạng (trạng thái "Đã lưu" cũng là chip nhưng có role="status")
+        await expect(header.locator('.chip:not([role="status"])')).toBeVisible();
+        const help = header.getByRole('button', { name: lang === 'VI' ? 'Trợ giúp' : 'Help', exact: true });
+        await expect(help).toBeVisible();
+        await shot(page, `tro-giup-${width}-${lang}`);
+        expect(await headerClashes(page)).toEqual([]);
+        // Bản thử chưa chắc đã precache xong: có mạng lại rồi mới tải hộp hướng dẫn (chunk tải lười)
+        await context.setOffline(false);
+        await help.click();
+        await expect(page.getByRole('dialog', { name: lang === 'VI' ? 'Trung tâm hướng dẫn' : 'Help center' })).toBeVisible();
+      });
+    }
+  }
+});
+
 test.describe('Hộp "Chọn cách làm" bằng bàn phím', () => {
   const chooser = (page: Page): Locator => page.locator('[role="dialog"][aria-labelledby="mode-title"]');
   const focusInside = (page: Page): Promise<boolean> => page.evaluate(() => !!document.activeElement?.closest('[aria-labelledby="mode-title"]'));

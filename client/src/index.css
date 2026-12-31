@@ -351,6 +351,7 @@ html:not(.theme-light) :focus-visible {
 .nav-t3,
 .nav-t4,
 .nav-t4-btn,
+.nav-help,
 .nav-save [role='status'] > span {
   display: none;
 }
@@ -368,12 +369,29 @@ html:not(.theme-light) :focus-visible {
   .nav-t3 {
     display: inline;
   }
-  .nav-save [role='status'] > span {
-    display: inline;
+}
+/*
+ * Nút Trợ giúp (biểu tượng) phải thấy được trên laptop 1280 và 1366 px ở trường, dù chưa đủ chỗ cho chữ. Để nhường
+ * chỗ, từ đây tới 86rem tên người dùng ngắn lại (đủ tên ở title và menu) và chữ của chip "Đã lưu" chỉ hiện từ 86rem;
+ * hẹp hơn còn dấu tích (giờ lưu vẫn ở aria-label / title).
+ */
+@container navbar (min-width: 76rem) {
+  .nav-user {
+    max-width: 10rem;
+  }
+  .nav-help {
+    display: inline-flex;
+  }
+  .nav-help-hide {
+    display: none;
   }
 }
 @container navbar (min-width: 86rem) {
-  .nav-t4 {
+  .nav-user {
+    max-width: 12rem;
+  }
+  .nav-t4,
+  .nav-save [role='status'] > span {
     display: inline;
   }
   .nav-t4-btn {

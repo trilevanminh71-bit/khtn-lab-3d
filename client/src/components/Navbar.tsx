@@ -45,10 +45,10 @@ export function Navbar() {
     } else st().logout();
   };
 
-  // narrow: mục chỉ hiện trong Menu khi màn hình < 1280 px (nút riêng trên thanh đã ẩn để header gọn trên laptop 13–14")
-  const items: Array<{ label: string; Icon: typeof Settings; on?: boolean; narrow?: boolean; run: () => void }> = [
-    { label: light ? 'Giao diện tối' : 'Giao diện sáng', Icon: light ? Moon : Sun, narrow: true, run: () => st().updateSettings({ theme: light ? 'dark' : 'light' }) },
-    { label: 'Trợ giúp & hướng dẫn', Icon: HelpCircle, narrow: true, run: () => st().openModal('guide') },
+  // hideWhen: lớp CSS ẩn mục trong Menu khi nút riêng của nó đã hiện trên thanh (thanh đủ rộng)
+  const items: Array<{ label: string; Icon: typeof Settings; on?: boolean; hideWhen?: string; run: () => void }> = [
+    { label: light ? 'Giao diện tối' : 'Giao diện sáng', Icon: light ? Moon : Sun, hideWhen: 'nav-t4-hide', run: () => st().updateSettings({ theme: light ? 'dark' : 'light' }) },
+    { label: 'Trợ giúp & hướng dẫn', Icon: HelpCircle, hideWhen: 'nav-help-hide', run: () => st().openModal('guide') },
     { label: split ? 'Tắt xem song song 2 bài' : 'Xem song song 2 bài (chỉ quan sát)', Icon: Columns2, on: split, run: () => st().setSplitScreen(!split) },
     { label: khkt ? 'Tắt chế độ KHKT' : 'Chế độ KHKT', Icon: Trophy, on: khkt, run: () => (khkt ? st().setKhktMode(false) : st().requestPin('khkt')) },
     { label: 'Cài đặt', Icon: Settings, run: () => st().openModal('settings') }
@@ -113,8 +113,8 @@ export function Navbar() {
       <div className="hidden md:flex">
         <UserBadge />
       </div>
-      <button className="btn nav-t4-btn min-h-[44px] px-2.5" onClick={() => st().openModal('guide')} aria-label="Trợ giúp" title="Trợ giúp và hướng dẫn">
-        <HelpCircle size={18} /> <span>Trợ giúp</span>
+      <button className="btn nav-help min-h-[44px] min-w-[44px] shrink-0 px-2.5" onClick={() => st().openModal('guide')} aria-label="Trợ giúp" title="Trợ giúp và hướng dẫn">
+        <HelpCircle size={18} aria-hidden="true" /> <span className="nav-t4">Trợ giúp</span>
       </button>
       <div className="relative shrink-0" ref={rootRef}>
         <button ref={triggerRef} className="btn min-h-[44px] min-w-[44px] px-2 sm:px-2.5" onClick={toggle} aria-expanded={open} aria-haspopup="menu" aria-label="Menu" title="Menu: Cài đặt, so sánh 2 bài…" data-tour="teacher">
@@ -170,11 +170,11 @@ export function Navbar() {
                 </button>
               )}
             </div>
-            {items.map(({ label, Icon, on, narrow, run }) => (
+            {items.map(({ label, Icon, on, hideWhen, run }) => (
               <button
                 key={label}
                 role="menuitem"
-                className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800 ${on ? 'text-lab-400' : ''} ${narrow ? 'nav-t4-hide' : ''}`}
+                className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-slate-800 ${on ? 'text-lab-400' : ''} ${hideWhen ?? ''}`}
                 onClick={() => pick(run)}
               >
                 <Icon size={17} /> {label}

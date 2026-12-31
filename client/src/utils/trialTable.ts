@@ -215,7 +215,7 @@ export function trialNeed(plugin: LabPluginDef, trials: TrialRecord[]): { more: 
   const valid = validTrials(plugin, trials);
   const vary = varyProgress(plugin, valid);
   const moreValues = vary ? Math.max(0, vary.min - vary.distinct) : 0;
-  const moreTrials = plugin.minTrials - (plugin.validity ? valid.length : trials.length);
+  const moreTrials = plugin.minTrials - valid.length;
   return {
     more: Math.max(0, moreTrials, moreValues),
     varyMessage:

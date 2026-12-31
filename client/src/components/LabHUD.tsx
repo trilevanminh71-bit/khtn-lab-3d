@@ -797,7 +797,7 @@ export function LabHUD() {
             </div>
           ) : (
             <>
-              <p className={`text-sm font-semibold ${need > 0 ? 'text-warn' : 'text-ok'}`}>{plugin.validity ? `${valid.length}/${plugin.minTrials} lần đo hợp lệ${trials.length > valid.length ? ` (loại ${trials.length - valid.length} lần)` : ''}${need > 0 ? ` – cần thêm ${need} lần.` : ' – đủ.'}` : need > 0 ? `Đã có ${trials.length} lần đo, cần thêm ${need} lần nữa.` : `Đủ rồi: ${trials.length} lần đo.`}</p>
+              <p className={`text-sm font-semibold ${need > 0 ? 'text-warn' : 'text-ok'}`}>{plugin.validity || trials.length > valid.length ? `${valid.length}/${plugin.minTrials} lần đo hợp lệ${trials.length > valid.length ? ` (loại ${trials.length - valid.length} lần)` : ''}${need > 0 ? ` – cần thêm ${need} lần.` : ' – đủ.'}` : need > 0 ? `Đã có ${trials.length} lần đo, cần thêm ${need} lần nữa.` : `Đủ rồi: ${trials.length} lần đo.`}</p>
               {varyMessage && <p className="text-sm text-warn">{varyMessage}</p>}
               <TrialTable plugin={plugin} trials={trials} onDelete={(i) => st().deleteTrial(i)} onFlag={(i) => st().toggleTrialFlag(i)} />
               <ManualRowForm />

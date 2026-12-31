@@ -94,6 +94,35 @@ function blockers(): string[] {
   return checkSubmission({ plugin: s.plugin, trials: s.trials, studentValue: String(est), conclusion: 'Em đã đo đủ và rút ra kết luận.', startedAt: 0, preAnswers: [0], ctx: s.solveContext() }).blockers;
 }
 
+describe('Đánh dấu một lần đo lỗi → lần đó không còn được đếm (soát lỗi 4)', () => {
+  for (const plugin of BUILTIN_PLUGINS) {
+    it(plugin.shortTitle, () => {
+      open(plugin, 'HS01', 'default');
+      followButton();
+      const need = validTrials(plugin, st().trials).length - plugin.minTrials;
+      // Đánh dấu cho tới khi số lần đo hợp lệ tụt xuống dưới mức tối thiểu đúng 1 lần
+      for (const t of validTrials(plugin, st().trials).slice(0, need + 1)) st().toggleTrialFlag(t.index);
+      expect(actionNow().kind, actionNow().label).not.toBe('result');
+      followButton();
+      expect(blockers(), plugin.id).toEqual([]);
+    });
+  }
+
+  it('bước ghi số liệu không cho qua khi một lần đo đã bị đánh dấu', () => {
+    const plugin = BUILTIN_PLUGINS.find((p) => !p.validity && p.steps.some((s) => s.action === 'record'))!;
+    open(plugin, 'HS01', 'default');
+    for (let n = 0; n < 250 && actionNow().label !== 'Đủ số lần đo – sang bước sau'; n++) {
+      const a = actionNow();
+      if (a.kind === 'step') st().performCurrentStep();
+      else if (a.kind === 'commit') st().commitPending();
+      else st().takeMeasurement();
+    }
+    expect(actionNow().label).toBe('Đủ số lần đo – sang bước sau');
+    st().toggleTrialFlag(1);
+    expect(st().performCurrentStep()).toEqual({ ok: false, message: 'Cần đo thêm 1 lần.' });
+  });
+});
+
 describe('Chỉ bấm nút chính và làm theo lời nút thì đi hết được mọi bài', () => {
   for (const plugin of BUILTIN_PLUGINS) {
     it(plugin.shortTitle, () => {

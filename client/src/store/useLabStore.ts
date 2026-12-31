@@ -8,7 +8,7 @@ import { addRecent, loadRecent, saveRecent } from '../utils/recentStudents';
 import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
 import type { SandboxScenario } from '../utils/sandboxScenario';
 import { addFromBottle, advanceWorld, createWorld, doAction, pourBeaker, freeSpot, placeItem, removeFromWorld, rotateItem, setControl, syncWorld, wipeSpill, type SandboxWorld } from '../engines/sandboxSim';
-import { rejectionMessage, trialNeed } from '../utils/trialTable';
+import { rejectionMessage, trialNeed, validTrials } from '../utils/trialTable';
 import { create } from 'zustand';
 import type {
   AppSettings,
@@ -818,8 +818,9 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
     if (step.action === 'measure') return st.takeMeasurement();
     if (step.action === 'record') {
-      if (st.trials.length < st.plugin.minTrials) {
-        return { ok: false, message: `Cần đo thêm ${st.plugin.minTrials - st.trials.length} lần.` };
+      const validCount = validTrials(st.plugin, st.trials).length;
+      if (validCount < st.plugin.minTrials) {
+        return { ok: false, message: `Cần đo thêm ${st.plugin.minTrials - validCount} lần.` };
       }
       const { varyMessage } = trialNeed(st.plugin, st.trials);
       if (varyMessage) return { ok: false, message: varyMessage };

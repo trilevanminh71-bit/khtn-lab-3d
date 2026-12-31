@@ -101,6 +101,43 @@ describe('tự lưu bàn thí nghiệm tự do', () => {
     expect(fresh().sandboxItems).toEqual(['coc-thuy-tinh']);
   });
 
+  const scenario = { name: 'Bàn thử', items: ['den-con'], pos: [[0, 0, 0]], links: [-1] };
+
+  it('chưa đăng nhập đang xem bàn rồi đăng nhập: bàn đi theo em, khi tài khoản chưa có bàn', async () => {
+    const st = await open();
+    st().loadSandboxScenario(scenario);
+    st().loginStudent(student('01'));
+    expect(st().sandboxItems).toEqual(['den-con']);
+    // bàn giờ là của em: bàn khách không còn bản sao cho người sau
+    st().logout();
+    st().loginStudent(student('02'));
+    expect(st().sandboxItems).toEqual([]);
+    st().loginStudent(student('01'));
+    expect(st().sandboxItems).toEqual(['den-con']);
+  });
+
+  it('tài khoản đã có bàn riêng: giữ bàn của em, bàn khách được cất và báo cho em biết', async () => {
+    const st = await open();
+    st().loginStudent(student('01'));
+    st().addSandboxItem('coc-thuy-tinh');
+    st().logout();
+    st().loadSandboxScenario(scenario);
+    st().loginStudent(student('01'));
+    expect(st().sandboxItems).toEqual(['coc-thuy-tinh']);
+    expect(st().toasts.map((t) => t.text).join()).toContain('cất riêng');
+    expect(memory.get('atomix_sandbox_table:khach')).toContain('den-con');
+  });
+
+  it('bàn khách cũ còn trong máy (em không hề xem) thì không bị gán cho người đăng nhập', async () => {
+    let st = await open();
+    st().loadSandboxScenario(scenario);
+    settle();
+    st = await open();
+    st().loginStudent(student('01'));
+    expect(st().sandboxItems).toEqual([]);
+    expect(memory.get('atomix_sandbox_table:khach')).toContain('den-con');
+  });
+
   it('dọn bàn rồi tải lại: bàn trống', async () => {
     let st = await open();
     st().loginStudent(student('01'));

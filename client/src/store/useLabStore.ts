@@ -1224,17 +1224,40 @@ function saveBench(s: LabState): void {
   saveSandboxTable(accountIdOf(s.session), { items: s.sandboxItems, world: s.sandboxWorld });
 }
 
+/** Đang tự bày bàn của người vừa vào: không tính là người dùng đổi bàn */
+let swappingBench = false;
+/** Người chưa đăng nhập đã đụng vào bàn trong lần mở trang này (mở link chia sẻ, bày dụng cụ) */
+let guestUsedBench = false;
+
 useLabStore.subscribe((s, prev) => {
+  if (swappingBench) return;
   const account = accountIdOf(s.session);
-  if (account !== accountIdOf(prev.session)) {
+  const before = accountIdOf(prev.session);
+  if (account !== before) {
     // Đổi người dùng (đăng nhập, đăng xuất, giáo viên vào): cất bàn đúng tài khoản cũ rồi bày bàn của người mới
     // Chỉ cất khi còn thay đổi chưa ghi: tab cũ đang giữ bàn lỗi thời không được đè / xóa bản tab khác đã lưu
     if (benchTimer) saveBench(prev);
-    const t = loadSandboxTable(account);
-    useLabStore.setState({ sandboxItems: t.items, sandboxWorld: t.world, sandboxSel: null, sandboxSheetOpen: false });
+    let table = loadSandboxTable(account);
+    let notice = '';
+    // Đang xem bàn khi chưa đăng nhập rồi đăng nhập: bàn đi theo em, trừ khi em đã có bàn riêng
+    if (before === accountIdOf(null) && guestUsedBench && prev.sandboxItems.length) {
+      if (table.items.length) notice = 'Đây là bàn đã lưu của em. Bàn em xem lúc chưa đăng nhập được cất riêng, mở lại link là xem được.';
+      else {
+        table = { items: prev.sandboxItems, world: prev.sandboxWorld };
+        saveSandboxTable(account, table);
+        saveSandboxTable(before, { items: [], world: createWorld([]) });
+      }
+    }
+    guestUsedBench = false;
+    swappingBench = true;
+    useLabStore.setState({ sandboxItems: table.items, sandboxWorld: table.world, sandboxSel: null, sandboxSheetOpen: false });
+    swappingBench = false;
+    if (notice) useLabStore.getState().toast('info', notice);
     return;
   }
-  if ((s.sandboxItems !== prev.sandboxItems || s.sandboxWorld !== prev.sandboxWorld) && !benchTimer) benchTimer = setTimeout(() => saveBench(useLabStore.getState()), BENCH_SAVE_DELAY_MS);
+  if (s.sandboxItems === prev.sandboxItems && s.sandboxWorld === prev.sandboxWorld) return;
+  if (account === accountIdOf(null)) guestUsedBench = true;
+  if (!benchTimer) benchTimer = setTimeout(() => saveBench(useLabStore.getState()), BENCH_SAVE_DELAY_MS);
 });
 
 // Đóng tab / chuyển ứng dụng trước lượt ghi → ghi ngay

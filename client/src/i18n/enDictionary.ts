@@ -6083,5 +6083,6 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo.": "Check the sign: your result has the opposite sign to your measured data.",
   "Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo. Tỏa nhiệt thì ΔrH âm, thu nhiệt thì ΔrH dương.": "Check the sign: your result has the opposite sign to your measured data. Exothermic means ΔrH is negative, endothermic means ΔrH is positive.",
   "Em kiểm tra lại đơn vị: ô này tính bằng {0}, nhớ đổi đơn vị trước khi gõ.": "Check the unit: this box is in {0}, so convert before you type.",
-  "Đặt chưa đúng nên chưa đo được. Chỉnh lại thông số.": "The setup is not right, so nothing was measured. Adjust the settings."
+  "Đặt chưa đúng nên chưa đo được. Chỉnh lại thông số.": "The setup is not right, so nothing was measured. Adjust the settings.",
+  "Đây là bàn đã lưu của em. Bàn em xem lúc chưa đăng nhập được cất riêng, mở lại link là xem được.": "This is your saved bench. The bench you looked at before signing in is kept separately; open the link again to see it."
 };

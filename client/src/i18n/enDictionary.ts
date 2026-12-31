@@ -1634,7 +1634,6 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Dựa vào sự thẩm thấu, giải thích hiện tượng co nguyên sinh trong dung dịch ưu trương và phản co nguyên sinh trong dung dịch nhược trương; ghi nồng độ đẳng trương tìm được.": "Use osmosis to explain plasmolysis in a hypertonic solution and deplasmolysis in a hypotonic solution; record the isotonic concentration you found.",
   "dừng": "stopped",
   "Dừng": "Pause",
-  "Dừng đo vì không an toàn. Chỉnh lại thông số.": "Measurement stopped because it's unsafe. Adjust the parameters.",
   "Dừng đúng điểm cuối rồi ghi": "Stop at the end point and record",
   "Dừng ghi": "Stop recording",
   "Dừng ghi âm": "Stop recording",
@@ -6064,5 +6063,25 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Hạn nộp chỉ để nhắc: quá hạn học sinh vẫn làm và nộp được.": "The due date is only a reminder: students can still do and submit the lesson after it.",
   "Số “đã nộp” đếm từ bài đang có trên máy này. Bài làm ở máy khác: thu bằng mã QR hoặc đồng bộ mạng LAN ở mục “Thu bài & KHKT”.": "The “submitted” count comes from work on this device. Collect work done elsewhere by QR code or LAN sync in the “Collect & Science Fair” tab.",
   "Bài tự soạn chỉ mở được trên máy đã có bài đó. Máy chưa cài ứng dụng cần có mạng để mở link lần đầu.": "A lesson you wrote only opens on devices that already have it. A device without the app installed needs a connection the first time it opens a link.",
-  "Link giao bài dành cho học sinh. Máy đang đăng nhập giáo viên: bấm “Quay lại phòng Lab” để đăng xuất rồi làm bài.": "Assignment links are for students. This device is signed in as a teacher: press “Back to the Lab” to sign out and do the lesson."
+  "Link giao bài dành cho học sinh. Máy đang đăng nhập giáo viên: bấm “Quay lại phòng Lab” để đăng xuất rồi làm bài.": "Assignment links are for students. This device is signed in as a teacher: press “Back to the Lab” to sign out and do the lesson.",
+  // Nút chính "biết việc" (bàn thí nghiệm)
+  "Chỉnh lại thông số rồi đo": "Fix the settings, then measure",
+  "Đọc hộp cảnh báo rồi chỉnh thông số cho đúng.": "Read the warning box, then fix the settings.",
+  "Chỉnh {0} như lần {1}": "Set {0} back to match trial {1}",
+  "Các lần đo phải giữ thông số này giống nhau thì mới được tính.": "Trials only count if this setting stays the same.",
+  "Đổi {0} rồi đo": "Change {0}, then measure",
+  "Giá trị này đã có trong bảng. Cần thêm {0} giá trị khác nhau.": "This value is already in the table. You need {0} more different values.",
+  "Chọn lại {0} rồi đo": "Choose {0} again, then measure",
+  "Chọn “{0}” thì mới tính được kết quả.": "Choose “{0}” so the result can be calculated.",
+  "Đo thêm ở một giá trị khác thì mới tính được kết quả.": "Measure at another value so the result can be calculated.",
+  "Chỉnh {0} rồi đo": "Adjust {0}, then measure",
+  "Chưa hồng": "Not pink yet",
+  "Đã hồng": "Pale pink",
+  "Quá đậm": "Too dark",
+  // Lời báo ở ô kết quả
+  "Chưa đọc được số ở ô kết quả — chỉ gõ số, không gõ đơn vị.": "The result box could not be read as a number — type only the number, without the unit.",
+  "Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo.": "Check the sign: your result has the opposite sign to your measured data.",
+  "Em xem lại dấu: kết quả đang ngược dấu với số liệu em đã đo. Tỏa nhiệt thì ΔrH âm, thu nhiệt thì ΔrH dương.": "Check the sign: your result has the opposite sign to your measured data. Exothermic means ΔrH is negative, endothermic means ΔrH is positive.",
+  "Em kiểm tra lại đơn vị: ô này tính bằng {0}, nhớ đổi đơn vị trước khi gõ.": "Check the unit: this box is in {0}, so convert before you type.",
+  "Đặt chưa đúng nên chưa đo được. Chỉnh lại thông số.": "The setup is not right, so nothing was measured. Adjust the settings."
 };

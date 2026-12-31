@@ -11,7 +11,7 @@ import type { GuidedCondition, GuidedMode, GuidedStep, GuidedTarget, LabPluginDe
 import { MIN_CONCLUSION_CHARS } from './submitCheck';
 import { parseViNumber } from './viNumber';
 import { processInputOf, processStatus, PROCESS_STEPS, type KeyValueStore, type ProcessSource } from './processSteps';
-import { validTrials } from './trialTable';
+import { repeatedVary, validTrials } from './trialTable';
 
 /** Trạng thái bài cần cho việc đánh giá điều kiện (một phần của useLabStore) */
 export interface GuidedSource extends Omit<ProcessSource, 'plugin'> {
@@ -94,6 +94,8 @@ export function activeTarget(step: GuidedStep, s: GuidedSource): GuidedTarget | 
   if (step.phase === 'simulate') {
     if (s.pendingTrial) return 'ui:primary';
     if (step.done.kind === 'trials' && trialProgress(step.done, s).enough) return 'ui:primary';
+    // Đo nữa sẽ trùng giá trị đã có: chỉ vào nút chính (nút đưa tới thanh trượt) thay vì dụng cụ đo
+    if (step.done.kind === 'trials' && repeatedVary(s.plugin, s.trials, s.params)) return 'ui:primary';
     if (step.done.kind === 'phase') {
       const next = s.plugin.steps.find((x) => !s.completedSteps.includes(x.id));
       return next?.trigger ? `scene:${next.trigger}` : 'ui:primary';

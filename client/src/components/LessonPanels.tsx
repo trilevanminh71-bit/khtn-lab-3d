@@ -6,7 +6,7 @@
  *  - InsightPanel, SummaryPanel: giải thích theo thông số; xử lí số liệu tự động.
  *  - Mc964Console, OxidationTool: công cụ riêng của bài.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, History, Lightbulb, Lock, Minus, Plus, RotateCcw, Sigma, TriangleAlert } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { clearDraft, listDrafts } from '../offline/db';
@@ -230,12 +230,13 @@ export function InsightPanel() {
   );
 }
 
-export function SummaryPanel() {
+/** wrap: khung bao ngoài (mục mở rộng) — chỉ dựng khi có dòng để hiện, nên không bao giờ có mục rỗng */
+export function SummaryPanel({ wrap }: { wrap?: (body: ReactNode) => ReactNode }) {
   const plugin = useLabStore((s) => s.plugin);
   const trials = useLabStore((s) => s.trials);
   const lines = useMemo(() => safeSummary(plugin, trials), [plugin, trials]);
   if (!lines.length) return null;
-  return (
+  const body = (
     <section className="rounded-lg border border-slate-700 bg-slate-800/60 p-2 text-xs" aria-label="Xử lí số liệu tự động">
       <h3 className="mb-1 flex items-center gap-1 font-bold text-lab-400">
         <Sigma size={13} /> Máy tính sẵn giúp em
@@ -254,6 +255,7 @@ export function SummaryPanel() {
       </dl>
     </section>
   );
+  return <>{wrap ? wrap(body) : body}</>;
 }
 
 /* ---------------------------- Đồng hồ MC964 ----------------------------- */

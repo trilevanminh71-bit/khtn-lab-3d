@@ -234,6 +234,8 @@ export const fluidDragLiftSolver: LabSolver = {
     const list = last ? trials.filter((t) => isFall(t) && sameFall(t.params, last)) : [];
     return list.length ? mean(list.map(fallSpeedOf)) : Number.NaN;
   },
+  // Tốc độ giới hạn cần lần đo rơi (mode 0); lực kế không dùng được cho câu này
+  dataGap: (_trials, params) => (Math.round(params.mode) === 0 ? null : { key: 'mode', value: 0 }),
   missingData(trials) {
     return trials.length && !trials.some(isFall) ? NEED_FALL_NOTE : null;
   },

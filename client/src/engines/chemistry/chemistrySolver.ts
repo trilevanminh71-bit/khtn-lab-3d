@@ -16,6 +16,7 @@
 import type { LabSolver, SolveContext, TrialRecord } from '../../types/lab';
 import { gaussian, roundTo } from '../../utils/randomizer';
 import { linearRegression, mean } from '../statistics';
+import { needNewValue } from '../../utils/dataGap';
 
 /** Thể tích mol khí ở điều kiện chuẩn (25 °C, 1 bar) theo SGK Hóa học 10: 24,79 L/mol */
 export const MOLAR_VOLUME_L = 24.79;
@@ -77,6 +78,8 @@ export const thiosulfateSolver: LabSolver = {
   estimateFromTrials(trials) {
     return estimateVantHoff(trials.map((tr) => ({ C: tr.params.C, T: tr.params.T, t: tr.values.t })));
   },
+  // γ cần ít nhất hai nhiệt độ khác nhau
+  dataGap: (trials, params) => needNewValue(trials, params, 'T'),
   incidents(ctx) {
     return p(ctx, 'T', 25) > 50 ? ['so2-fumes'] : [];
   }
@@ -180,8 +183,9 @@ export const titrationSolver: LabSolver = {
     const reading = quantizeBurette(added + 0.02 * gaussian(ctx.rng));
     // Thiếu acid (< 2 mL) mà đã chuẩn độ: MnO₄⁻ bị khử thành MnO₂ nâu, không có điểm cuối hồng bền → lần đo KHÔNG hợp lệ (endpoint = 0)
     const noAcid = p(ctx, 'acid', 5) < MIN_ACID_ML && added > 0.5;
-    // Quá điểm cuối (tím đậm) cũng không tính: chỉ nhận trong khoảng hồng nhạt quanh điểm tương đương
-    const pink = !noAcid && endpointStage(added, eq) === 'end' ? 1 : 0;
+    // Màu quan sát được: 0 chưa hồng, 1 hồng nhạt bền (điểm cuối), 2 quá đậm vì dư KMnO₄. Chỉ mức 1 mới được tính
+    const stage = endpointStage(added, eq);
+    const pink = noAcid || stage === 'before' ? 0 : stage === 'end' ? 1 : 2;
     return {
       values: { Vread: reading, endpoint: pink },
       visual: { addedMl: added, burettePercent: 1 - added / 25, flaskColor: titrationColor(added, eq, p(ctx, 'acid', 5)), readout: `${reading.toFixed(2)} mL`, animMs: 800, drip: true }
@@ -203,6 +207,9 @@ export const titrationSolver: LabSolver = {
     const ends = trials.filter((t) => t.values.endpoint === 1);
     if (!ends.length) return Number.NaN;
     return ironConcentration(mean(ends.map((t) => t.values.Vread)), cMn, vFe);
+  },
+  retryParam(trial) {
+    return (trial.params.acid ?? 5) < MIN_ACID_ML ? 'acid' : 'added';
   },
   rejectionReason(trial, ctx) {
     if ((trial.params.acid ?? 5) < MIN_ACID_ML) return TITRATION_REASONS.acid;

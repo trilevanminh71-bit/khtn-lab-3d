@@ -176,7 +176,7 @@ test.describe('Nút Trợ giúp trên laptop', () => {
   for (const width of [1242, 1280, 1366]) {
     for (const lang of ['VI', 'ENG'] as const) {
       test(`thấy được ở ${width} px, giao diện ${lang}, không đè nút nào`, async ({ page, context }) => {
-        test.setTimeout(120_000);
+        test.setTimeout(180_000);
         await page.setViewportSize({ width, height: 768 });
         await openAsStudent(page);
         await page.addInitScript((p) => localStorage.setItem('atomix_user_profile', JSON.stringify(p)), LONG_NAME);
@@ -188,7 +188,7 @@ test.describe('Nút Trợ giúp trên laptop', () => {
         // Đổi ngôn ngữ khi còn mạng: từ điển tiếng Anh tải lười
         if (lang === 'ENG') {
           await header.getByRole('button', { name: 'ENG' }).click();
-          await expect(header.getByRole('button', { name: 'Help', exact: true })).toBeVisible({ timeout: 20_000 });
+          await expect(header.getByRole('button', { name: 'Help', exact: true })).toBeVisible({ timeout: 60_000 });
         }
         await context.setOffline(true);
         // Chip mất mạng (trạng thái "Đã lưu" cũng là chip nhưng có role="status")

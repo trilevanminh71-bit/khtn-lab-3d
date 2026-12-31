@@ -13,7 +13,8 @@ import { useIsLight } from './utils/theme';
 import { accessibilityClasses, ACCESSIBILITY_CLASSES } from './utils/accessibilityClasses';
 import { Lobby } from './components/Lobby';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
-import { decodeScenario, scenarioCodeFrom } from './utils/sandboxScenario';
+import { scenarioCodeFrom } from './utils/sandboxScenario';
+import { openScenarioLink } from './utils/openScenarioLink';
 import { warmUpServer } from './services/serverWarmup';
 import { isTeacherPath } from './utils/teacherArea';
 import { assignmentCodeFrom } from './utils/assignment';
@@ -63,17 +64,8 @@ class ChunkErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 function openSharedScenario(): void {
   const code = scenarioCodeFrom(window.location.hash);
   if (!code) return;
-  const sc = decodeScenario(code);
   history.replaceState(null, '', window.location.pathname + window.location.search);
-  const st = useLabStore.getState();
-  if (!sc) {
-    st.toast('warning', 'Đường link kịch bản bị lỗi hoặc không đầy đủ.');
-    return;
-  }
-  st.closeLobby();
-  st.setModeChooser(false);
-  const r = st.loadSandboxScenario(sc);
-  st.toast(r.ok ? 'success' : 'warning', r.message);
+  openScenarioLink(code);
 }
 
 /**

@@ -152,6 +152,40 @@ describe('tự lưu bàn thí nghiệm tự do', () => {
     expect(memory.get('atomix_sandbox_table:khach')).toContain('den-con');
   });
 
+  /** Mở một link chia sẻ kịch bản trong đúng phiên bản ứng dụng vừa mở */
+  const openLink = async (): Promise<void> => {
+    const { openScenarioLink } = await import('../../utils/openScenarioLink');
+    const { encodeScenario } = await import('../../utils/sandboxScenario');
+    openScenarioLink(encodeScenario(scenario));
+  };
+
+  it('link chia sẻ không ghi đè bàn đang bày khi chưa hỏi', async () => {
+    const st = await open();
+    st().loginStudent(student('01'));
+    st().addSandboxItem('coc-thuy-tinh');
+    settle();
+    await openLink();
+    expect(st().sandboxItems).toEqual(['coc-thuy-tinh']);
+    expect(st().confirm?.message).toContain('(1 món)');
+    st().confirm?.onConfirm();
+    expect(st().sandboxItems).toEqual(['den-con']);
+  });
+
+  it('link chia sẻ: bàn trống thì mở luôn; bàn khách đã lưu cũng được hỏi trước', async () => {
+    let st = await open();
+    await openLink();
+    expect(st().confirm).toBeNull();
+    expect(st().sandboxItems).toEqual(['den-con']);
+    settle();
+    st = await open();
+    st().loginStudent(student('03'));
+    st().logout();
+    await openLink();
+    expect(st().confirm).not.toBeNull();
+    // bàn khách không bày trên màn hình nhưng vẫn còn trong máy nên phải hỏi
+    expect(st().sandboxItems).toEqual([]);
+  });
+
   it('dọn bàn rồi tải lại: bàn trống', async () => {
     let st = await open();
     st().loginStudent(student('01'));

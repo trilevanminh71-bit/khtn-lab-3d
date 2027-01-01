@@ -6098,5 +6098,10 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Link mới lỗi": "New link broken",
   "Link vừa mở bị lỗi hoặc không đầy đủ, nên em vẫn giữ bài được giao trước đó.": "The link you just opened is broken or incomplete, so you still have the lesson assigned before it.",
   "Em đã nộp bài này ngày {0}. Làm lại cũng được, bài đã nộp vẫn còn.": "You submitted this lesson on {0}. You may do it again; the submitted work is kept.",
-  "Khác lớp": "Other class"
+  "Khác lớp": "Other class",
+  "{0} khảo sát": "{0} surveys",
+  "{0} nhật ký": "{0} audit entries",
+  "Đang hiển thị đầy đủ {0} bài; file CSV cũng xuất toàn bộ danh sách đang lọc.": "Showing all {0} submissions; the CSV also exports the full filtered list.",
+  "Đang hiển thị đầy đủ": "Showing all",
+  "bài; file CSV cũng xuất toàn bộ danh sách đang lọc.": "submissions; the CSV also exports the full filtered list."
 };

@@ -206,6 +206,25 @@ test.describe('Học sinh mở link', () => {
     await expect(hud(page).getByRole('button', { name: 'Ghi kết quả của em' })).toBeVisible();
   });
 
+  test('máy dùng chung: đăng xuất rồi bạn khác đăng nhập trên cùng tab vẫn tới thẳng bài được giao', async ({ page }) => {
+    test.setTimeout(150_000);
+    await prepare(page);
+    await page.goto(link());
+    const enterAs = async (name: string): Promise<void> => {
+      await expect(strip(page)).toContainText('tới thẳng bài này');
+      await page.locator('#lg-name').fill(name);
+      await page.locator('#lg-name').press('Enter');
+      await expect(pretest(page)).toBeVisible({ timeout: 60_000 });
+      await expect(pretest(page)).toHaveAttribute('aria-label', /Chuẩn độ/);
+      await expect(chooser(page)).toHaveCount(0);
+      await page.keyboard.press('Escape');
+    };
+    await enterAs('Lê Thị Hoa');
+    await page.getByRole('button', { name: /^Tài khoản:/ }).click();
+    await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
+    await enterAs('Trần Văn Bình');
+  });
+
   test('khác lớp: không tự mở bài, đổi tài khoản thì lớp được điền sẵn', async ({ page }) => {
     test.setTimeout(120_000);
     await prepare(page, student('10A2'));

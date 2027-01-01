@@ -36,6 +36,13 @@ describe('bài được giao trong phiên của tab', () => {
     expect(useAssignmentStore.getState()).toMatchObject({ pending: null, broken: true });
   });
 
+  it('có người đăng nhập sau khi đã mở bài → người đó cũng được đưa tới bài', () => {
+    useAssignmentStore.getState().receive(encodeAssignment(A));
+    useAssignmentStore.getState().markOpened();
+    useAssignmentStore.getState().signedIn();
+    expect(useAssignmentStore.getState()).toMatchObject({ pending: A, opened: false });
+  });
+
   it('link mới thay bài cũ và được mở lại', () => {
     useAssignmentStore.getState().receive(encodeAssignment(A));
     useAssignmentStore.getState().markOpened();

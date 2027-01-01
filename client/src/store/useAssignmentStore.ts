@@ -14,6 +14,8 @@ interface AssignmentState {
   opened: boolean;
   receive(code: string): void;
   markOpened(): void;
+  /** Có học sinh vừa đăng nhập: người này chưa được đưa tới bài, dù người trước trên cùng tab đã mở */
+  signedIn(): void;
   dismiss(): void;
 }
 
@@ -47,6 +49,10 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   markOpened() {
     save(get().pending, true);
     set({ opened: true });
+  },
+  signedIn() {
+    save(get().pending, false);
+    set({ opened: false });
   },
   dismiss() {
     save(null, false);

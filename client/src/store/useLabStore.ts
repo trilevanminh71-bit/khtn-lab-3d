@@ -34,6 +34,7 @@ import { loadLatestProcess, loadProcess, saveProcess, type KeyValueStore, type P
 import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
 import { accountIdOf } from '../utils/accountKey';
 import { loadSandboxTable, saveSandboxTable } from '../utils/sandboxAutosave';
+import { useAssignmentStore } from './useAssignmentStore';
 import { saveDraft } from '../offline/db';
 import { resolveQualityLevel } from '../core/deviceTier';
 
@@ -561,6 +562,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   openLobby: (tab) => set({ lobbyOpen: true, lobbyTab: tab ?? (get().profile?.role === 'teacher' ? 'teacher' : 'student') }),
   closeLobby: () => set({ lobbyOpen: false }),
   loginStudent(p) {
+    useAssignmentStore.getState().signedIn();
     saveProfile(p);
     saveRecent(addRecent(loadRecent(), p));
     const s = get().session;

@@ -19,6 +19,15 @@ const keyFor = (accountId: string): string => `${SANDBOX_TABLE_KEY}:${accountId}
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const within = (v: unknown, lo: number, hi: number, fallback: number): number => Math.min(hi, Math.max(lo, num(v, fallback)));
 
+/** Nguyên văn bản lưu (null = chưa có) — so để biết tab khác có ghi từ lần mình đọc / ghi gần nhất không */
+export function readSandboxRaw(accountId: string): string | null {
+  try {
+    return localStorage.getItem(keyFor(accountId));
+  } catch {
+    return null;
+  }
+}
+
 /** Ghi bàn hiện tại; bàn trống → xóa bản lưu. Trình duyệt chặn / đầy bộ nhớ → bỏ qua, bàn vẫn còn trong phiên */
 export function saveSandboxTable(accountId: string, table: SandboxTable): void {
   try {

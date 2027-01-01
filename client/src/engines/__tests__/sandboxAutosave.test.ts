@@ -101,6 +101,68 @@ describe('tự lưu bàn thí nghiệm tự do', () => {
     expect(fresh().sandboxItems).toEqual(['coc-thuy-tinh']);
   });
 
+  /** Hai tab cùng một học sinh: tab cũ mở bàn một món, tab kia bày thành hai món và đã lưu */
+  async function twoTabs() {
+    const first = await open();
+    first().loginStudent(student('01'));
+    first().setSandbox(true);
+    first().addSandboxItem('coc-thuy-tinh');
+    settle();
+    const second = await open();
+    second().loginStudent(student('01'));
+    second().addSandboxItem('den-con');
+    settle();
+    return { stale: first, fresh: second };
+  }
+  const saved = (): string[] => (JSON.parse(memory.get('atomix_sandbox_table:10A1-01') ?? '{"items":[]}') as { items: string[] }).items;
+  const run = (st: Awaited<ReturnType<typeof open>>): void => {
+    for (let n = 0; n < 5; n++) {
+      st().sandboxAdvance(0.5);
+      settle();
+    }
+  };
+
+  it('tab cũ chỉ để mô phỏng chạy thì không ghi đè bàn tab khác đã lưu, đăng xuất cũng vậy', async () => {
+    const { stale } = await twoTabs();
+    stale().setSandbox(true);
+    run(stale);
+    expect(saved()).toEqual(['coc-thuy-tinh', 'den-con']);
+    stale().sandboxAdvance(0.5);
+    stale().logout();
+    expect(saved()).toEqual(['coc-thuy-tinh', 'den-con']);
+  });
+
+  it('em thao tác thật ở tab cũ thì thao tác đó vẫn được lưu', async () => {
+    const { stale } = await twoTabs();
+    stale().setSandbox(true);
+    stale().addSandboxItem('chai-hcl');
+    run(stale);
+    expect(saved()).toEqual(['coc-thuy-tinh', 'chai-hcl']);
+  });
+
+  it('quay lại tab cũ: nạp bàn mới nhất trước khi em làm tiếp, không mất món nào', async () => {
+    const { stale } = await twoTabs();
+    stale().setSandbox(true);
+    stale().syncSandboxBench(); // chạy khi tab được hiện / được chọn lại
+    expect(stale().sandboxItems).toEqual(['coc-thuy-tinh', 'den-con']);
+    stale().addSandboxItem('chai-hcl');
+    settle();
+    expect(saved()).toEqual(['coc-thuy-tinh', 'den-con', 'chai-hcl']);
+  });
+
+  it('chỉ một tab: kết quả mô phỏng chạy vẫn được lưu như cũ', async () => {
+    const st = await open();
+    st().loginStudent(student('01'));
+    st().setSandbox(true);
+    st().addSandboxItem('coc-thuy-tinh');
+    settle();
+    run(st);
+    const t = st().sandboxWorld.t;
+    expect(t).toBeGreaterThan(0);
+    const again = await open();
+    expect(again().sandboxWorld.t).toBe(t);
+  });
+
   const scenario = { name: 'Bàn thử', items: ['den-con'], pos: [[0, 0, 0]], links: [-1] };
 
   it('chưa đăng nhập đang xem bàn rồi đăng nhập: bàn đi theo em, khi tài khoản chưa có bàn', async () => {

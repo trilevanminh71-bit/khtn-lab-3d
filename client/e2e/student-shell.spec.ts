@@ -370,3 +370,44 @@ test.describe('Nút lùi của trình duyệt', () => {
     await expect(page.locator('#lobby-title')).toBeVisible();
   });
 });
+
+// Địa chỉ còn phần # không phải link giao bài / kịch bản: nút lùi thật vẫn phải đóng hộp rồi hỏi "Ra sảnh?"
+test.describe('Nút lùi khi địa chỉ còn phần #', () => {
+  const cases: { name: string; start: string | null }[] = [
+    { name: '#main-content (mục neo của liên kết "Bỏ qua")', start: '/#main-content' },
+    { name: '#giao%3D… (dấu = bị ứng dụng khác mã hóa nên không nhận ra là link)', start: '/#giao%3Dabc' },
+    { name: '#xyz (đổi sau khi trang đã mở)', start: null }
+  ];
+  for (const { name, start } of cases) {
+    test(`địa chỉ ${name}: lùi đóng hộp Trợ giúp rồi hỏi "Ra sảnh?"; dán link khác không bị coi là lùi`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await openAsStudent(page);
+      if (start) {
+        await page.goto(start);
+        await page.reload();
+      }
+      const chooser = page.locator('[role="dialog"][aria-labelledby="mode-title"]');
+      await expect(chooser).toBeVisible({ timeout: 60_000 });
+      await page.keyboard.press('Escape');
+      await expect(chooser).toHaveCount(0);
+      if (!start) await page.evaluate(() => { window.location.hash = 'xyz'; });
+      const help = page.getByRole('dialog', { name: 'Trung tâm hướng dẫn' });
+      const ask = page.getByRole('dialog', { name: 'Ra sảnh?' });
+      await page.locator('header[data-tour="navbar"]').getByRole('button', { name: 'Trợ giúp', exact: true }).click();
+      await expect(help).toBeVisible();
+
+      // Dán link hỏng vào thanh địa chỉ: hộp đang mở không bị đóng, không có câu hỏi nào đè lên
+      await page.evaluate(() => { window.location.hash = 'sb=hong'; });
+      await page.waitForTimeout(500);
+      await expect(help).toBeVisible();
+      await expect(ask).toHaveCount(0);
+
+      // Nút lùi thật vẫn đóng hộp, rồi hỏi như cũ
+      await page.goBack();
+      await expect(help).toHaveCount(0);
+      await expect(ask).toHaveCount(0);
+      await page.goBack();
+      await expect(ask).toBeVisible();
+    });
+  }
+});

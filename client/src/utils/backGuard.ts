@@ -20,15 +20,20 @@ export function backStep(open: { dialog: boolean; modal: boolean; tutor: boolean
 }
 
 const guarded = (): boolean => !!(window.history.state as Record<string, unknown> | null)?.[MARK];
+/** Phần # của địa chỉ lúc đặt mục lính gác gần nhất (mục lính gác giữ nguyên địa chỉ nên lùi thật về đúng phần # này) */
+let armedHash = '';
 const arm = (): void => {
-  if (!guarded()) window.history.pushState({ [MARK]: true }, '');
+  if (guarded()) return;
+  window.history.pushState({ [MARK]: true }, '');
+  armedHash = window.location.hash;
 };
 
 export function useBackGuard(): void {
   useEffect(() => {
     const onPop = (): void => {
-      // Đổi phần # của địa chỉ (dán link vào tab đang mở) cũng bắn popstate; lùi thật về mục lính gác thì không có #
-      if (window.location.hash) return;
+      // Đổi phần # của địa chỉ (dán link vào tab đang mở) cũng bắn popstate, nhưng phần # khác lúc đặt lính gác.
+      // Lùi thật thì phần # y nguyên, kể cả khi địa chỉ còn #main-content hay #giao%3D… không phải link.
+      if (window.location.hash !== armedHash) return;
       const st = useLabStore.getState();
       const step = backStep({ dialog: hasOpenModal(), modal: st.modal !== null, tutor: st.tutorOpen, sheet: st.sandboxSheetOpen });
       arm();
@@ -48,6 +53,7 @@ export function useBackGuard(): void {
           }
         });
     };
+    armedHash = window.location.hash;
     const events = ['pointerup', 'keydown'] as const;
     events.forEach((e) => window.addEventListener(e, arm, { capture: true, passive: true }));
     if (navigator.userActivation?.hasBeenActive) arm();

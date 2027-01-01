@@ -20,6 +20,7 @@ import { PinGuardModal } from './components/PinGuardModal';
 import { loadTeachers, SUBJECT_LABEL } from './utils/teachers';
 
 const TeacherPortal = lazy(() => import('./components/TeacherPortal'));
+const UserGuideModal = lazy(() => import('./components/UserGuideModal'));
 const QrScannerModal = lazy(() => import('./components/QrScannerModal'));
 const CmsEditorModal = lazy(() => import('./components/CmsEditorModal'));
 const NoCodeLessonWizard = lazy(() => import('./components/NoCodeLessonWizard'));
@@ -133,6 +134,7 @@ export default function TeacherApp() {
       <PinGuardModal />
       {authed && (
         <Suspense fallback={<div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 text-white backdrop-blur-sm">Đang tải…</div>}>
+          {modal === 'guide' && <UserGuideModal showTeacherGuides />}
           {modal === 'scanner' && <QrScannerModal />}
           {modal === 'cms' && <CmsEditorModal />}
           {modal === 'wizard' && <NoCodeLessonWizard />}

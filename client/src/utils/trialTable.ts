@@ -188,12 +188,34 @@ export function varyProgress(plugin: LabPluginDef, valid: TrialRecord[]): { labe
   return { label: def.label, distinct: Math.max(0, ...[...groups.values()].map((s) => s.size)), min: rule.minDistinct, ...(group ? { within: group.label } : {}) };
 }
 
+/** Thông số phải giữ cố định đang khác lần đo hợp lệ đầu tiên (đo lúc này sẽ bị loại); `refIndex` = lần đo đó */
+export function fixedMismatch(plugin: LabPluginDef, trials: TrialRecord[], params: Record<string, number>): { key: string; refIndex: number } | null {
+  const ref = validTrials(plugin, trials)[0];
+  const key = ref && plugin.validity?.fixedParams?.find((k) => ref.params[k] !== params[k]);
+  return ref && key ? { key, refIndex: ref.index } : null;
+}
+
+/**
+ * Quy tắc varyParam còn thiếu giá trị mà giá trị đang chọn ĐÃ có trong bảng → đo nữa cũng không thêm được giá trị mới.
+ * Trả về thông số cần đổi và số giá trị khác nhau còn thiếu; null = đo tiếp được.
+ */
+export function repeatedVary(plugin: LabPluginDef, trials: TrialRecord[], params: Record<string, number>): { key: string; missing: number; grouped: boolean } | null {
+  const valid = validTrials(plugin, trials);
+  const vary = varyProgress(plugin, valid);
+  const rule = plugin.validity?.varyParam;
+  if (!rule || !vary || vary.distinct >= vary.min) return null;
+  const same = (t: TrialRecord, key: string): boolean => Number(t.params[key]).toFixed(6) === Number(params[key]).toFixed(6);
+  const group = rule.sameParam && plugin.params.some((p) => p.key === rule.sameParam) ? rule.sameParam : undefined;
+  const taken = valid.some((t) => same(t, rule.key) && (!group || same(t, group)));
+  return taken ? { key: rule.key, missing: vary.min - vary.distinct, grouped: !!group } : null;
+}
+
 /** Còn phải đo thêm bao nhiêu lần (`more`) và câu nhắc khi chưa đủ giá trị khác nhau (`varyMessage`, null nếu đủ / không có quy tắc) */
 export function trialNeed(plugin: LabPluginDef, trials: TrialRecord[]): { more: number; varyMessage: string | null } {
   const valid = validTrials(plugin, trials);
   const vary = varyProgress(plugin, valid);
   const moreValues = vary ? Math.max(0, vary.min - vary.distinct) : 0;
-  const moreTrials = plugin.minTrials - (plugin.validity ? valid.length : trials.length);
+  const moreTrials = plugin.minTrials - valid.length;
   return {
     more: Math.max(0, moreTrials, moreValues),
     varyMessage:

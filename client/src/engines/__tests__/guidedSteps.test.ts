@@ -147,6 +147,8 @@ describe('Gợi ý 3 nấc và lời nhắc', () => {
 
   it('nhắc sau 2 lần sai liên tiếp; làm đúng thì đếm lại; đã tắt thì không nhắc lại ở bước đó', () => {
     lab().loadPlugin(HOA17);
+    // Ép một lượt làm mới: hai lần mở bài trong cùng một mili giây cho cùng startedAt, còn giữ gợi ý của test trước
+    useLabStore.setState({ startedAt: lab().startedAt + 1 });
     guide().setMode('guided');
     guide().noteAttempt(false);
     guide().noteAttempt(true);

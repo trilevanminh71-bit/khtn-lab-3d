@@ -8,6 +8,7 @@
 import { TriangleAlert } from 'lucide-react';
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Navbar } from './components/Navbar';
+import { AssignmentCard } from './components/AssignmentCard';
 import { LessonPicker } from './components/LessonPicker';
 import { LabHUD } from './components/LabHUD';
 import { TutorErrorBoundary } from './components/TutorErrorBoundary';
@@ -34,6 +35,11 @@ import { RemoteSyncManager } from './offline/RemoteSyncManager';
 import { SOLVER_IDS } from './engines/solverRegistry';
 import { logAction } from './utils/bugSnapshot';
 import { authoredMark } from './i18n/userText';
+import { useGuidedStore } from './store/useGuidedStore';
+import { useIsSmallViewport } from './utils/mobile';
+import { visibleToasts } from './utils/toastView';
+import { createThrottle } from './utils/throttle';
+import { useBackGuard } from './utils/backGuard';
 
 const UserGuideModal = lazy(() => import('./components/UserGuideModal'));
 const LabReportModal = lazy(() => import('./components/LabReportModal'));
@@ -197,6 +203,22 @@ function LabApp() {
     };
   }, []);
 
+  // Chữ học sinh đang gõ (kết quả, kết luận, ghi chép) lưu nháp ngay, giãn nhịp 0,15 giây: tải lại trang liền tay cũng
+  // không mất (chu kì tự lưu 5 giây quá thưa, còn lần lưu lúc đóng trang có thể không kịp ghi)
+  useEffect(() => {
+    const save = createThrottle(() => void useLabStore.getState().flushDraft(), 150);
+    const stop = useLabStore.subscribe((s, prev) => {
+      if (s.studentValue !== prev.studentValue || s.conclusion !== prev.conclusion || s.notes !== prev.notes) save.call();
+    });
+    return () => {
+      stop();
+      save.cancel();
+    };
+  }, []);
+
+  // Nút lùi: đóng hộp đang mở hoặc hỏi "Ra sảnh?" thay vì thoát ứng dụng
+  useBackGuard();
+
   const onContextLost = useCallback(() => {
     useLabStore.getState().toast('warning', 'Mất ngữ cảnh đồ họa — đang khôi phục cảnh 3D…');
     useLabStore.getState().setQualityLevel(0);
@@ -204,7 +226,13 @@ function LabApp() {
   }, []);
 
   const sandboxOn = useLabStore((s) => s.sandboxOn);
+  const lessonPicked = useLabStore((s) => s.lessonPicked);
   const inLab = !modal && !tutorOpen;
+  const narrow = useIsSmallViewport();
+  // Thanh hướng dẫn đang hiện (cùng điều kiện với GuidedCoach) thì nó đã báo "Xong" thay thông báo
+  const coachShown = useLabStore((s) => s.lessonPicked && !s.sandboxOn && !s.modeChooser && !s.lobbyOpen && !s.settings.showOnboarding);
+  const guidedMode = useGuidedStore((s) => s.rec.mode === 'guided');
+  const shownToasts = visibleToasts(toasts, { narrow, incident: inLab && incidents.length > 0, coach: coachShown && guidedMode });
   const toastStack = (
     <div
       className={`pointer-events-none z-[90] flex gap-2 ${
@@ -212,12 +240,15 @@ function LabApp() {
           ? sandboxOn
             ? 'absolute bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] left-[max(0.5rem,env(safe-area-inset-left))] w-[min(calc(100%-11.25rem),420px)] flex-col max-h-[24%] overflow-hidden lg:left-1/2 lg:w-[min(92%,420px)] lg:-translate-x-1/2'
             : 'absolute bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] left-1/2 max-h-[24%] w-[min(92%,420px)] -translate-x-1/2 flex-col overflow-hidden'
-          : 'fixed left-1/2 top-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))] w-[min(92vw,420px)] -translate-x-1/2 flex-col sm:top-16'
+          : modal
+            ? // Đang mở hộp thoại: điện thoại dùng dải trống phía trên tấm trượt, màn rộng nép góc dưới-trái → không đè tiêu đề, ô tìm, nút ở chân hộp
+              'fixed left-1/2 top-[max(0.25rem,env(safe-area-inset-top))] w-[min(92vw,420px)] -translate-x-1/2 flex-col sm:bottom-3 sm:left-3 sm:top-auto sm:w-[min(40vw,360px)] sm:translate-x-0'
+            : 'fixed left-1/2 top-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))] w-[min(92vw,420px)] -translate-x-1/2 flex-col sm:top-16'
       }`}
       aria-live="polite"
       data-toast-region
     >
-      {toasts.map((t) => (
+      {shownToasts.map((t) => (
         <ToastCard key={t.id} toast={t} />
       ))}
     </div>
@@ -241,6 +272,7 @@ function LabApp() {
       </svg>
       {/* Phòng Lab chỉ dành cho học sinh / khách — giáo viên có Khu vực riêng (/giao-vien, xem TeacherApp.tsx) */}
       <Navbar />
+      <AssignmentCard placement="lab" />
       <SafetyPpeBar />
       <GuidedCoach placement="bar" quiet={incidents.length > 0} />
       {/* Điện thoại dọc mở đầy đủ bảng bài học: thu bớt cảnh 3D để bảng số liệu / kết quả có chỗ */}
@@ -287,7 +319,8 @@ function LabApp() {
       {debug && <DevDebugPanel />}
       {modal === 'lessons' && <LessonPicker />}
       {modeChooser && <ModeChooser />}
-      {settings.showOnboarding && !modeChooser && <OnboardingTour />}
+      {/* Hướng dẫn lần đầu chỉ hiện khi đã ở trong bài / bàn tự do và không có hộp nào đang mở */}
+      {settings.showOnboarding && !modeChooser && !modal && !tutorOpen && (lessonPicked || sandboxOn) && <OnboardingTour />}
       <ConfirmDialogModal />
       <PinGuardModal />
 
@@ -316,7 +349,7 @@ function LabApp() {
         </TutorErrorBoundary>
       )}
 
-      {/* Đang mở hộp thoại: thông báo nổi ở đầu màn hình (trên nền mờ của hộp thoại) */}
+      {/* Đang mở hộp thoại hoặc Trợ lý: thông báo nổi nằm trên nền mờ, tránh phần đầu và chân hộp */}
       {(modal || tutorOpen) && toastStack}
     </div>
   );

@@ -208,7 +208,7 @@ function CoachCard({ bar, quiet }: { bar: boolean; quiet: boolean }) {
             {flash || !step ? <Check size={13} aria-hidden="true" /> : <Footprints size={13} aria-hidden="true" />}
             {flash ? 'Xong' : label}
           </span>
-          {(bar || !open) && <span className="min-w-0 flex-1 truncate text-sm font-semibold" {...(flash ? {} : authoredMark(plugin, step?.title))}>{flash ?? step?.title ?? ''}</span>}
+          {(bar || !open) && <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-tight" {...(flash ? {} : authoredMark(plugin, step?.title))}>{flash ?? step?.title ?? ''}</span>}
           <span className={`${bar || !open ? '' : 'ml-auto'} shrink-0 text-slate-400`}>{open ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}</span>
         </button>
         {step && !open && (

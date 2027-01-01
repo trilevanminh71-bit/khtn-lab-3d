@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, KeyRound, LogIn } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
+import { useAssignmentStore } from '../store/useAssignmentStore';
 import { verifyPin } from '../utils/cryptoPin';
 import { audit } from '../offline/db';
 import { soundEngine } from '../audio/soundEngine';
@@ -35,11 +36,25 @@ export function StudentForm() {
   const seedName = profile?.role === 'student' ? profile.name : (session?.studentName ?? '');
   const seedCls = profile?.role === 'student' ? profile.classCode : (session?.classCode ?? '');
   const seedCode = profile?.role === 'student' && !profile.autoCode ? profile.studentCode : '';
-  const [name, setName] = useState(seedName);
-  const [cls, setCls] = useState(seedCls);
-  const [code, setCode] = useState(seedCode);
+  // Mở bằng link giao bài: ô Lớp điền sẵn lớp được giao (kể cả khi link tới lúc sảnh đang mở)
+  const assignedCls = useAssignmentStore((s) => s.pending?.classCode);
+  const switching = useAssignmentStore((s) => s.switching);
+  // Đổi tài khoản, hoặc lớp được giao khác lớp đang nhớ → không điền tên đang dùng, kẻo bấm "Vào" là thành bạn ấy ở lớp khác
+  const otherPerson = switching || (!!assignedCls && !!seedCls && assignedCls !== seedCls);
+  const [name, setName] = useState(otherPerson ? '' : seedName);
+  const [cls, setCls] = useState(assignedCls ?? seedCls);
+  const [code, setCode] = useState(otherPerson ? '' : seedCode);
   const [touched, setTouched] = useState({ name: false, cls: false });
   const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (assignedCls) setCls(assignedCls);
+  }, [assignedCls]);
+  useEffect(() => {
+    // Chỉ xóa phần đã điền sẵn, không xóa chữ em vừa gõ
+    if (!otherPerson) return;
+    setName((n) => (n === seedName ? '' : n));
+    setCode((c) => (c === seedCode ? '' : c));
+  }, [otherPerson, seedName, seedCode]);
 
   useEffect(() => {
     // Chỉ tự đặt con trỏ trên máy tính (điện thoại sẽ bật bàn phím che phần giới thiệu)
@@ -144,7 +159,7 @@ export function StudentForm() {
               <button
                 key={c}
                 type="button"
-                className={`chip border transition ${normalizeClass(cls) === c ? 'border-[#10B981] bg-[#10B981]/15 text-emerald-500' : 'border-slate-600 text-slate-300 hover:border-[#10B981]'}`}
+                className={`chip min-h-[40px] min-w-[44px] justify-center border transition ${normalizeClass(cls) === c ? 'border-[#10B981] bg-[#10B981]/15 text-emerald-500' : 'border-slate-600 text-slate-300 hover:border-[#10B981]'}`}
                 onClick={() => {
                   setCls(c);
                   setTouched((t) => ({ ...t, cls: true }));

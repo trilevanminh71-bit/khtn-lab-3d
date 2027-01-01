@@ -335,3 +335,69 @@ html:not(.theme-light) :focus-visible {
 .skip-link:focus {
   top: 8px;
 }
+
+/*
+ * Thanh trên cùng: chữ và nút phụ chỉ hiện khi CHÍNH THANH còn đủ chỗ. Ngưỡng tính bằng rem trong container query nên
+ * tự lớn theo cỡ chữ trong Cài đặt (media query theo px không biết cỡ chữ → các nút đè lên nhau). Trình duyệt quá cũ
+ * không hiểu container query → chỉ còn biểu tượng, mọi mục vẫn có trong Menu.
+ */
+.navbar-fit {
+  container: navbar / inline-size;
+  position: relative;
+  z-index: 30;
+}
+.nav-t1,
+.nav-t2,
+.nav-t3,
+.nav-t4,
+.nav-t4-btn,
+.nav-help,
+.nav-save [role='status'] > span {
+  display: none;
+}
+@container navbar (min-width: 46rem) {
+  .nav-t1 {
+    display: inline;
+  }
+}
+@container navbar (min-width: 60rem) {
+  .nav-t2 {
+    display: inline;
+  }
+}
+@container navbar (min-width: 72rem) {
+  .nav-t3 {
+    display: inline;
+  }
+}
+/*
+ * Nút Trợ giúp (biểu tượng) phải thấy được trên laptop 1280 và 1366 px ở trường, dù chưa đủ chỗ cho chữ. Để nhường
+ * chỗ, từ đây tới 86rem tên người dùng ngắn lại (đủ tên ở title và menu) và chữ của chip "Đã lưu" chỉ hiện từ 86rem;
+ * hẹp hơn còn dấu tích (giờ lưu vẫn ở aria-label / title).
+ */
+@container navbar (min-width: 76rem) {
+  .nav-user {
+    max-width: 10rem;
+  }
+  .nav-help {
+    display: inline-flex;
+  }
+  .nav-help-hide {
+    display: none;
+  }
+}
+@container navbar (min-width: 86rem) {
+  .nav-user {
+    max-width: 12rem;
+  }
+  .nav-t4,
+  .nav-save [role='status'] > span {
+    display: inline;
+  }
+  .nav-t4-btn {
+    display: inline-flex;
+  }
+  .nav-t4-hide {
+    display: none;
+  }
+}

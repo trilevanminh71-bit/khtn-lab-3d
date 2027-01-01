@@ -34,7 +34,7 @@ export const kmno4TitrationPlugin: LabPluginDef = {
   hidden: [{ key: 'cFe', label: 'Nồng độ FeSO₄', unit: 'mol/L', min: 0.08, max: 0.12, decimals: 4 }],
   measurements: [
     { key: 'Vread', label: 'Số đọc burette', unit: 'mL', decimals: 2 },
-    { key: 'endpoint', label: 'Hồng bền (1 = có)', unit: '', decimals: 0 }
+    { key: 'endpoint', label: 'Màu dung dịch', unit: '', decimals: 0, valueLabels: { '0': 'Chưa hồng', '1': 'Đã hồng', '2': 'Quá đậm' } }
   ],
   charts: [{ id: 'V', title: 'Số đọc burette theo lần chuẩn độ', kind: 'line', x: 'index', y: 'Vread', xLabel: 'Lần', yLabel: 'V (mL)' }],
   minTrials: 3,

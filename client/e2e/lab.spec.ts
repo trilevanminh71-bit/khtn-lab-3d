@@ -6,6 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { encodeScenario } from '../src/utils/sandboxScenario';
+import { openAsStudent } from './helpers';
 
 const PROFILE = { role: 'student', name: 'Nguyễn Văn An', classCode: '10A1', studentCode: 'HSTEST', autoCode: true, savedAt: 1 };
 
@@ -63,8 +64,11 @@ test('Sảnh nhẹ (không tải 3D) → đăng nhập học sinh → Phòng Lab
   await page.locator('#lg-class').fill('10A1');
   await page.getByRole('button', { name: /Vào phòng thí nghiệm/ }).click();
   await enterExercise(page, null);
-  // Lần đầu vào: tour hướng dẫn hiện ra, có ô "Không hiển thị lại" → bấm Bỏ qua
+  // Lần đầu: tour hướng dẫn chỉ hiện khi đã vào bài (chưa chọn bài thì chưa có gì để chỉ) → bấm Bỏ qua
   const tour = page.getByRole('dialog', { name: 'Hướng dẫn nhanh' });
+  await expect(tour).toHaveCount(0);
+  await page.getByRole('button', { name: 'Chọn bài', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Chọn bài thí nghiệm' }).getByText('Bài 6 – Thực hành: Đo tốc độ', { exact: true }).click();
   await expect(tour).toBeVisible();
   await tour.getByRole('button', { name: 'Bỏ qua', exact: true }).click();
   await expect(tour).toHaveCount(0);
@@ -278,3 +282,24 @@ for (const width of [375, 390]) {
     });
   });
 }
+
+test('Thí nghiệm tự do hai tab: tab cũ đang chạy mô phỏng không ghi đè bàn mới, được chọn lại thì nạp bàn mới', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openAsStudent(page);
+  const KEY = 'atomix_sandbox_table:10A1-HSTEST';
+  const bench = (items: string[]): string =>
+    JSON.stringify({ v: 1, items, world: { t: 0, running: true, speed: 1, states: [], pos: items.map((_, i) => [i * 0.25 - 0.4, 0, 0]), rot: [], links: [], spill: 0, spillHazard: 0 } });
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, bench(['coc-thuy-tinh'])]);
+  await page.reload();
+  await page.locator('[role="dialog"][aria-labelledby="mode-title"]').getByRole('button', { name: /Thí nghiệm tự do/ }).click();
+  const table = page.getByText(/Trên bàn: \d+\/\d+/);
+  await expect(table).toContainText('Trên bàn: 1/');
+
+  // Như tab khác vừa bày thành bốn món
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, bench(['coc-thuy-tinh', 'den-con', 'chai-hcl', 'coc-thuy-tinh'])]);
+  await page.waitForTimeout(3000);
+  expect(await page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? '{"items":[]}') as { items: string[] }).items.length, KEY)).toBe(4);
+
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(table).toContainText('Trên bàn: 4/');
+});

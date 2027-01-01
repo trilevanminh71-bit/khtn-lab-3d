@@ -9,16 +9,18 @@ import { normalizeVi } from '../engines/gradingEngine';
 import { APP_CONFIG } from '../config/appConfig';
 import { ModalShell } from './ModalShell';
 
+/** Bài hướng dẫn chỉ dành cho khu vực giáo viên (Phòng Lab của học sinh không lộ lối vào) */
+const TEACHER_ONLY = new Set(['teacher', 'assign']);
 const AUDIENCES: Array<GuideSection['audience'] | 'Tất cả mục'> = ['Tất cả mục', 'Học sinh', 'Giáo viên', 'Quản trị'];
 
-export default function UserGuideModal() {
+export default function UserGuideModal({ showTeacherGuides = false }: { showTeacherGuides?: boolean }) {
   const [q, setQ] = useState('');
   const [aud, setAud] = useState<(typeof AUDIENCES)[number]>('Tất cả mục');
   const list = useMemo(() => {
     const nq = normalizeVi(q.trim());
     // Hướng dẫn mở trong Phòng Lab của học sinh: không lộ lối vào Khu vực giáo viên (/giao-vien)
-    return USER_GUIDES.filter((g) => g.id !== 'teacher' && (aud === 'Tất cả mục' || g.audience === aud || g.audience === 'Tất cả') && (!nq || normalizeVi(`${g.title} ${g.body.join(' ')}`).includes(nq)));
-  }, [q, aud]);
+    return USER_GUIDES.filter((g) => (showTeacherGuides || !TEACHER_ONLY.has(g.id)) && (aud === 'Tất cả mục' || g.audience === aud || g.audience === 'Tất cả') && (!nq || normalizeVi(`${g.title} ${g.body.join(' ')}`).includes(nq)));
+  }, [q, aud, showTeacherGuides]);
   return (
     <ModalShell
       title="Trung tâm hướng dẫn"
@@ -26,15 +28,18 @@ export default function UserGuideModal() {
       icon={<BookOpenCheck size={18} />}
       wide
       footer={
-        <button
-          className="btn"
-          onClick={() => {
-            useLabStore.getState().closeModal();
-            useLabStore.getState().updateSettings({ showOnboarding: true });
-          }}
-        >
-          Xem lại tour hướng dẫn
-        </button>
+        // Tour chỉ có trong Phòng Lab của học sinh; ở khu vực giáo viên nút này bấm không ra gì
+        showTeacherGuides ? undefined : (
+          <button
+            className="btn"
+            onClick={() => {
+              useLabStore.getState().closeModal();
+              useLabStore.getState().updateSettings({ showOnboarding: true });
+            }}
+          >
+            Xem lại tour hướng dẫn
+          </button>
+        )
       }
     >
       <div className="mb-3 flex flex-wrap gap-2">

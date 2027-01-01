@@ -7,21 +7,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { Atom, CheckCircle2, ChevronRight, FlaskConical, ListChecks, Microscope, Search, X } from 'lucide-react';
 import { hasUnsavedWork, useLabStore } from '../store/useLabStore';
 import { SUBJECT_COLORS, SUBJECT_LABELS } from '../config/appConfig';
-import { listDrafts, listSubmissionsOf, loadDraft } from '../offline/db';
-import { completedLessonIds } from '../utils/completedLessons';
+import { listDrafts, listSubmissionsOf } from '../offline/db';
+import { openLesson } from '../utils/openLesson';
+import { lessonNo } from '../utils/resultCard';
+import { bestScores } from '../utils/completedLessons';
+import { canResume } from '../utils/resume';
 import { accountIdOf } from '../utils/accountKey';
 import { loadLatestProcess } from '../utils/processSteps';
 import { matchesQuery } from '../utils/lessonMeta';
 import { ModalShell } from './ModalShell';
 import { ResumeCard } from './LessonPanels';
 import { ExtensionBadge } from './ExtensionBadge';
-import type { LabPluginDef, SubjectId } from '../types/lab';
+import type { SubjectId } from '../types/lab';
 import { lessonMark } from '../i18n/userText';
 
 export const SUBJECT_ICONS = { physics: Atom, chemistry: FlaskConical, biology: Microscope } as const;
-
-/** Số bài trong tên ngắn ("Bài 22 – …") để sắp xếp; bài không đánh số xếp cuối */
-const lessonNo = (p: LabPluginDef): number => Number(p.shortTitle.match(/^Bài (\d+)/)?.[1] ?? 999);
 
 /** Tiến độ bài làm dở (theo nháp đã lưu của tài khoản) */
 interface DraftProgress {
@@ -53,8 +53,7 @@ export function LessonPicker() {
       .then((list) => {
         const m = new Map<string, DraftProgress>();
         for (const d of list) {
-          if (d.trials.length === 0 && d.completedSteps.length === 0) continue;
-          if (plugins.find((p) => p.id === d.pluginId)?.version !== (d.pluginVersion ?? 1)) continue;
+          if (!canResume(d, plugins.find((p) => p.id === d.pluginId))) continue;
           m.set(d.pluginId, { steps: d.completedSteps.length, trials: d.trials.length });
         }
         setDrafts(m);
@@ -72,13 +71,8 @@ export function LessonPicker() {
 
   const choose = (id: string): void => {
     const open = async (): Promise<void> => {
-      if (id !== st().plugin.id || !st().lessonPicked) {
-        // Bài còn nháp → mở tiếp nháp (mở mới sẽ bị tự lưu ghi đè, mất số liệu). Muốn làm lại thì bấm "Làm lại từ đầu".
-        const d = await loadDraft(account, id).catch(() => undefined);
-        const p = plugins.find((x) => x.id === id);
-        if (d && p && (d.pluginVersion ?? 1) === p.version && (d.trials.length > 0 || d.completedSteps.length > 0)) st().resumeDraft(d);
-        else st().loadPlugin(id);
-      }
+      // Bài còn nháp → mở tiếp nháp. Muốn làm lại thì bấm "Làm lại từ đầu".
+      if (id !== st().plugin.id || !st().lessonPicked) await openLesson(id);
       st().closeModal();
     };
     const go = (): void => void open();
@@ -106,10 +100,10 @@ export function LessonPicker() {
 
   // Bài đã nộp của học sinh đang đăng nhập (trên máy này)
   const session = useLabStore((s) => s.session);
-  const [done, setDone] = useState<Set<string>>(() => new Set());
+  const [done, setDone] = useState<Map<string, number>>(() => new Map());
   useEffect(() => {
-    void listSubmissionsOf(session?.studentCode)
-      .then((records) => setDone(completedLessonIds(records, session)))
+    void listSubmissionsOf(session)
+      .then((records) => setDone(bestScores(records, session)))
       .catch(() => undefined);
   }, [session]);
   const doneCount = list.filter((p) => done.has(p.id)).length;
@@ -177,7 +171,7 @@ export function LessonPicker() {
                 </span>
                 {done.has(p.id) && (
                   <span className="chip shrink-0 border border-ok text-ok">
-                    <CheckCircle2 size={13} aria-hidden="true" /> Đã hoàn thành
+                    <CheckCircle2 size={13} aria-hidden="true" /> <span className="sr-only">Đã hoàn thành.</span> <span>Cao nhất</span> <span className="font-mono">{done.get(p.id)}/100</span>
                   </span>
                 )}
                 {p.id === currentId ? (

@@ -14,7 +14,7 @@
  *  - kv            : cặp khóa–giá trị (phiên bản gói remote, quota AI theo ngày...)
  */
 import Dexie, { type Table } from 'dexie';
-import { accountIdOf, draftKey } from '../utils/accountKey';
+import { accountIdOf, draftKey, type AccountLike } from '../utils/accountKey';
 import { cleanSubmission, isSampleRecord } from '../utils/teacherStats';
 import type {
   AuditEntry,
@@ -172,9 +172,11 @@ export async function restoreSubmissions(list: unknown[]): Promise<{ added: numb
   });
 }
 
-/** Bài đã nộp trên máy này theo mã học sinh (lọc tiếp theo lớp ở utils/completedLessons) */
-export async function listSubmissionsOf(studentCode: string | undefined): Promise<SubmissionRecord[]> {
-  return studentCode ? db.submissions.where('studentCode').equals(studentCode).toArray() : [];
+/** Bài đã nộp trên máy này của MỘT tài khoản: đúng cả lớp lẫn mã HS, vì hai lớp có thể trùng mã trên máy dùng chung */
+export async function listSubmissionsOf(who: AccountLike | null | undefined): Promise<SubmissionRecord[]> {
+  if (!who?.studentCode) return [];
+  const rows = await db.submissions.where('studentCode').equals(who.studentCode).toArray();
+  return rows.filter((r) => r.classCode === who.classCode);
 }
 
 export async function enqueueSync(rec: SubmissionRecord): Promise<void> {

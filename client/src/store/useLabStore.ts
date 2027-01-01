@@ -8,7 +8,7 @@ import { addRecent, loadRecent, saveRecent } from '../utils/recentStudents';
 import { equipmentById, SANDBOX_SLOTS } from '../data/equipmentCatalog';
 import type { SandboxScenario } from '../utils/sandboxScenario';
 import { addFromBottle, advanceWorld, createWorld, doAction, pourBeaker, freeSpot, placeItem, removeFromWorld, rotateItem, setControl, syncWorld, wipeSpill, type SandboxWorld } from '../engines/sandboxSim';
-import { rejectionMessage, trialNeed } from '../utils/trialTable';
+import { rejectionMessage, trialNeed, validTrials } from '../utils/trialTable';
 import { create } from 'zustand';
 import type {
   AppSettings,
@@ -33,6 +33,8 @@ import { clearActionLog, logAction } from '../utils/bugSnapshot';
 import { loadLatestProcess, loadProcess, saveProcess, type KeyValueStore, type ProcessStepId } from '../utils/processSteps';
 import { clearProfile, loadProfile, saveProfile, type StudentProfile, type TeacherProfile, type UserProfile } from '../utils/userProfile';
 import { accountIdOf } from '../utils/accountKey';
+import { loadSandboxTable, readSandboxRaw, saveSandboxTable } from '../utils/sandboxAutosave';
+import { useAssignmentStore } from './useAssignmentStore';
 import { saveDraft } from '../offline/db';
 import { resolveQualityLevel } from '../core/deviceTier';
 
@@ -277,6 +279,8 @@ export interface LabState {
   setSandboxSpeed(x: number): void;
   resetSandboxWorld(): void;
   wipeSandboxSpill(): void;
+  /** Tab được hiện lại: tab khác đã ghi bàn mới hơn (và tab này không có thay đổi chờ ghi) thì nạp bản mới */
+  syncSandboxBench(): void;
   setSubject(s: SubjectId): void;
   loadPlugin(id: string): void;
   setSession(s: StudentSession): void;
@@ -424,6 +428,14 @@ const initialSession: StudentSession | null =
 // Máy đã có phiên học sinh từ bản cũ → chuyển thành hồ sơ, không bắt nhập lại
 const initialProfile: UserProfile | null =
   storedProfile ?? (initialSession ? { role: 'student', name: initialSession.studentName, classCode: initialSession.classCode, studentCode: initialSession.studentCode, autoCode: false, savedAt: Date.now() } : null);
+// Bàn Thí nghiệm tự do đã tự lưu của đúng tài khoản đang đăng nhập
+const initialBench = loadSandboxTable(accountIdOf(initialSession));
+/** Bản lưu của bàn mà tab này đã đọc / ghi gần nhất; khác đi nghĩa là tab khác đã ghi */
+let benchSeen = readSandboxRaw(accountIdOf(initialSession));
+/** Em đã thao tác lên bàn từ lần ghi trước (khác với bàn tự đổi vì mô phỏng đang chạy) */
+let benchTouched = false;
+/** Đang đổi bàn do một nhịp mô phỏng, không phải do em */
+let simTick = false;
 soundEngine.setEnabled(initialSettings.soundEnabled);
 setHapticsEnabled(initialSettings.hapticsEnabled);
 
@@ -466,8 +478,8 @@ export const useLabStore = create<LabState>((set, get) => ({
   pickerSubject: BUILTIN_PLUGINS[0].subject,
   sandboxOn: false,
   lessonPicked: false,
-  sandboxItems: [],
-  sandboxWorld: createWorld([]),
+  sandboxItems: initialBench.items,
+  sandboxWorld: initialBench.world,
   sandboxSel: null,
   sandboxSheetOpen: false,
   modeChooser: true,
@@ -556,8 +568,13 @@ export const useLabStore = create<LabState>((set, get) => ({
   setSandboxSheetOpen: (on) => set({ sandboxSheetOpen: on }),
   setModeChooser: (on) => set({ modeChooser: on }),
   openLobby: (tab) => set({ lobbyOpen: true, lobbyTab: tab ?? (get().profile?.role === 'teacher' ? 'teacher' : 'student') }),
-  closeLobby: () => set({ lobbyOpen: false }),
+  closeLobby: () => {
+    // Đóng sảnh mà không đăng nhập là thôi đổi tài khoản: lần ra sảnh sau điền lại tên đang dùng
+    useAssignmentStore.setState({ switching: false });
+    set({ lobbyOpen: false });
+  },
   loginStudent(p) {
+    useAssignmentStore.getState().confirmAccount(accountIdOf(p));
     saveProfile(p);
     saveRecent(addRecent(loadRecent(), p));
     const s = get().session;
@@ -650,7 +667,9 @@ export const useLabStore = create<LabState>((set, get) => ({
   sandboxAdvance(realDt, force = false) {
     const st = get();
     if (!st.sandboxOn || !st.sandboxItems.length || (!force && (!st.sandboxWorld.running || st.simPaused))) return;
+    simTick = !force;
     set({ sandboxWorld: advanceWorld(st.sandboxWorld, st.sandboxItems, realDt * st.sandboxWorld.speed) });
+    simTick = false;
   },
   setSandboxRunning: (on) => set({ sandboxWorld: { ...get().sandboxWorld, running: on }, simPaused: false }),
   setSandboxSpeed: (x) => set({ sandboxWorld: { ...get().sandboxWorld, speed: x } }),
@@ -661,6 +680,18 @@ export const useLabStore = create<LabState>((set, get) => ({
     set({ sandboxWorld: { ...createWorld(get().sandboxItems, w.pos), links: [...w.links] } });
   },
   wipeSandboxSpill: () => set({ sandboxWorld: wipeSpill(get().sandboxWorld) }),
+  syncSandboxBench() {
+    const account = accountIdOf(get().session);
+    // Khách: bàn khách đã lưu có thể của người khác, không tự bày ra
+    if (account === accountIdOf(null) || benchTouched) return;
+    const raw = readSandboxRaw(account);
+    if (raw === benchSeen) return;
+    const table = loadSandboxTable(account);
+    benchSeen = raw;
+    swappingBench = true;
+    set({ sandboxItems: table.items, sandboxWorld: table.world, sandboxSel: null, sandboxSheetOpen: false });
+    swappingBench = false;
+  },
 
   setPlugins(list) {
     const st = get();
@@ -815,8 +846,9 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
     if (step.action === 'measure') return st.takeMeasurement();
     if (step.action === 'record') {
-      if (st.trials.length < st.plugin.minTrials) {
-        return { ok: false, message: `Cần đo thêm ${st.plugin.minTrials - st.trials.length} lần.` };
+      const validCount = validTrials(st.plugin, st.trials).length;
+      if (validCount < st.plugin.minTrials) {
+        return { ok: false, message: `Cần đo thêm ${st.plugin.minTrials - validCount} lần.` };
       }
       const { varyMessage } = trialNeed(st.plugin, st.trials);
       if (varyMessage) return { ok: false, message: varyMessage };
@@ -854,7 +886,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     }
     if (danger) {
       set({ visual: { ...st.visual, danger: true }, visualNonce: st.visualNonce + 1 });
-      return { ok: false, message: 'Dừng đo vì không an toàn. Chỉnh lại thông số.' };
+      return { ok: false, message: 'Đặt chưa đúng nên chưa đo được. Chỉnh lại thông số.' };
     }
     const measureStep = st.plugin.steps.find((s) => s.action === 'measure');
     if (measureStep?.requiresPpe && st.plugin.ppeRequired.some((k) => !st.ppe[k])) {
@@ -1208,4 +1240,75 @@ function stableJson(v: unknown): string {
 function pickCompareId(plugins: LabPluginDef[], current: LabPluginDef, preferred: string | null): string | null {
   if (preferred && preferred !== current.id && plugins.some((p) => p.id === preferred)) return preferred;
   return plugins.find((p) => p.id !== current.id && p.subject === current.subject)?.id ?? plugins.find((p) => p.id !== current.id)?.id ?? null;
+}
+
+/* ------------------ Tự lưu bàn Thí nghiệm tự do theo tài khoản ------------------ */
+/** Đang chạy mô phỏng thì bàn đổi từng khung hình → chỉ ghi sau mỗi khoảng này */
+const BENCH_SAVE_DELAY_MS = 800;
+let benchTimer: ReturnType<typeof setTimeout> | null = null;
+
+function saveBench(s: LabState): void {
+  if (benchTimer) clearTimeout(benchTimer);
+  benchTimer = null;
+  const account = accountIdOf(s.session);
+  const touched = benchTouched;
+  benchTouched = false;
+  // Chỉ là mô phỏng đang chạy (em không làm gì) thì không đè lên bản tab khác vừa ghi
+  if (!touched && readSandboxRaw(account) !== benchSeen) return;
+  saveSandboxTable(account, { items: s.sandboxItems, world: s.sandboxWorld });
+  benchSeen = readSandboxRaw(account);
+}
+
+/** Đang tự bày bàn của người vừa vào: không tính là người dùng đổi bàn */
+let swappingBench = false;
+/** Người chưa đăng nhập đã đụng vào bàn trong lần mở trang này (mở link chia sẻ, bày dụng cụ) */
+let guestUsedBench = false;
+
+useLabStore.subscribe((s, prev) => {
+  if (swappingBench) return;
+  const account = accountIdOf(s.session);
+  const before = accountIdOf(prev.session);
+  if (account !== before) {
+    // Đổi người dùng (đăng nhập, đăng xuất, giáo viên vào): cất bàn đúng tài khoản cũ rồi bày bàn của người mới
+    // Chỉ cất khi còn thay đổi chưa ghi: tab cũ đang giữ bàn lỗi thời không được đè / xóa bản tab khác đã lưu
+    if (benchTimer) saveBench(prev);
+    // Đăng xuất / giáo viên vào: bàn trống. Bàn khách đã lưu có thể của người dùng máy trước, không bày ra (vẫn giữ trong máy)
+    let table = account === accountIdOf(null) ? { items: [], world: createWorld([]) } : loadSandboxTable(account);
+    let notice = '';
+    // Đang xem bàn khi chưa đăng nhập rồi đăng nhập: bàn đi theo em, trừ khi em đã có bàn riêng
+    if (before === accountIdOf(null) && guestUsedBench && prev.sandboxItems.length) {
+      if (table.items.length) notice = 'Đây là bàn đã lưu của em. Bàn em xem lúc chưa đăng nhập được cất riêng, mở lại link là xem được.';
+      else {
+        table = { items: prev.sandboxItems, world: prev.sandboxWorld };
+        saveSandboxTable(account, table);
+        saveSandboxTable(before, { items: [], world: createWorld([]) });
+      }
+    }
+    guestUsedBench = false;
+    benchTouched = false;
+    benchSeen = readSandboxRaw(account);
+    swappingBench = true;
+    useLabStore.setState({ sandboxItems: table.items, sandboxWorld: table.world, sandboxSel: null, sandboxSheetOpen: false });
+    swappingBench = false;
+    if (notice) useLabStore.getState().toast('info', notice);
+    return;
+  }
+  if (s.sandboxItems === prev.sandboxItems && s.sandboxWorld === prev.sandboxWorld) return;
+  if (account === accountIdOf(null)) guestUsedBench = true;
+  if (!simTick) benchTouched = true;
+  if (!benchTimer) benchTimer = setTimeout(() => saveBench(useLabStore.getState()), BENCH_SAVE_DELAY_MS);
+});
+
+// Đóng tab / chuyển ứng dụng trước lượt ghi → ghi ngay
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  const flush = (): void => {
+    if (benchTimer) saveBench(useLabStore.getState());
+  };
+  const onShown = (): void => {
+    if (document.visibilityState !== 'hidden') useLabStore.getState().syncSandboxBench();
+  };
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('visibilitychange', flush);
+  window.addEventListener('visibilitychange', onShown);
+  window.addEventListener('focus', onShown);
 }

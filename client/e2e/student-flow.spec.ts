@@ -120,7 +120,14 @@ test.describe('Điện thoại 390 × 844', () => {
       if (/Ghi vào bảng/.test(text)) break;
       if (/Chưa tới điểm cuối/.test(text)) lo = v;
       else hi = v;
-      await hud(page).getByRole('button', { name: 'Mở thanh trượt để chỉnh' }).click();
+      // Câu chỉ cách sửa đứng trên nút chính, học sinh thấy ngay không phải cuộn; màu ghi bằng chữ, không ghi 0/1
+      const why = hud(page).getByRole('alert');
+      await expect(why).toBeInViewport({ ratio: 1 });
+      expect((await why.boundingBox())!.y).toBeLessThan((await primary(page).boundingBox())!.y);
+      await expect(hud(page).getByText(/Màu dung dịch = (Chưa hồng|Quá đậm)/)).toBeVisible();
+      // Số đo bị từ chối: nút chính tự đổi thành việc cần làm và đưa tới đúng thanh trượt
+      await expect(primary(page)).toContainText('Chỉnh thể tích KMnO₄');
+      await primary(page).click();
       await expect(slider).toBeInViewport({ ratio: 1 });
       const next = Math.round((lo + hi) * 10) / 20;
       await slider.fill(next.toFixed(2));
@@ -178,7 +185,7 @@ test.describe('Điện thoại 390 × 844', () => {
     await expect(banner).toContainText('Chưa lưu được bài trên máy này');
     await expect(banner).toBeInViewport({ ratio: 1 });
     await expect(sheet.getByAltText('Mã QR nộp bài')).toBeVisible();
-    await expect(sheet.getByText(/Giá trị thực \(ẩn\)/)).toHaveCount(0);
+    await expect(sheet.getByText(/Đáp án đúng cho bộ số của em/)).toHaveCount(0);
     expect(await readTable(page, 'submissions')).toHaveLength(0);
     await expectDraft(page);
     // Thử lại vẫn lỗi: được báo ngay, chưa khép lượt làm

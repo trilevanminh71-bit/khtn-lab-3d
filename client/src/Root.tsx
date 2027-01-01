@@ -13,9 +13,12 @@ import { useIsLight } from './utils/theme';
 import { accessibilityClasses, ACCESSIBILITY_CLASSES } from './utils/accessibilityClasses';
 import { Lobby } from './components/Lobby';
 import { ConfirmDialogModal } from './components/ConfirmDialogModal';
-import { decodeScenario, scenarioCodeFrom } from './utils/sandboxScenario';
+import { scenarioCodeFrom } from './utils/sandboxScenario';
+import { openScenarioLink } from './utils/openScenarioLink';
 import { warmUpServer } from './services/serverWarmup';
 import { isTeacherPath } from './utils/teacherArea';
+import { assignmentCodeFrom } from './utils/assignment';
+import { useAssignmentStore } from './store/useAssignmentStore';
 
 const App = lazy(() => import('./App'));
 const TeacherApp = lazy(() => import('./TeacherApp'));
@@ -61,17 +64,22 @@ class ChunkErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 function openSharedScenario(): void {
   const code = scenarioCodeFrom(window.location.hash);
   if (!code) return;
-  const sc = decodeScenario(code);
   history.replaceState(null, '', window.location.pathname + window.location.search);
+  openScenarioLink(code);
+}
+
+/**
+ * Đường link giao bài (`#giao=…`): giữ bài được giao lại (sảnh điền sẵn lớp, Phòng Lab mở đúng bài) rồi xóa phần #
+ * khỏi thanh địa chỉ.
+ */
+function openAssignmentLink(): void {
+  const code = assignmentCodeFrom(window.location.hash);
+  if (code === null) return;
+  history.replaceState(history.state, '', window.location.pathname + window.location.search);
+  useAssignmentStore.getState().receive(code);
   const st = useLabStore.getState();
-  if (!sc) {
-    st.toast('warning', 'Đường link kịch bản bị lỗi hoặc không đầy đủ.');
-    return;
-  }
-  st.closeLobby();
-  st.setModeChooser(false);
-  const r = st.loadSandboxScenario(sc);
-  st.toast(r.ok ? 'success' : 'warning', r.message);
+  useLabStore.setState({ lobbyTab: 'student' });
+  if (st.profile?.role === 'teacher') st.toast('info', 'Link giao bài dành cho học sinh. Máy đang đăng nhập giáo viên: bấm “Quay lại phòng Lab” để đăng xuất rồi làm bài.');
 }
 
 export default function Root() {
@@ -83,9 +91,13 @@ export default function Root() {
   useEffect(() => {
     // Đánh thức máy chủ AI ngay từ Sảnh, trong lúc em đăng nhập
     warmUpServer();
-    openSharedScenario();
-    window.addEventListener('hashchange', openSharedScenario);
-    return () => window.removeEventListener('hashchange', openSharedScenario);
+    const openLinks = (): void => {
+      openSharedScenario();
+      openAssignmentLink();
+    };
+    openLinks();
+    window.addEventListener('hashchange', openLinks);
+    return () => window.removeEventListener('hashchange', openLinks);
   }, []);
   useEffect(() => {
     document.documentElement.classList.toggle('theme-light', light);

@@ -24,7 +24,7 @@ export function UserBadge() {
         aria-label="Đăng nhập – ra sảnh"
         title="Ra sảnh đăng nhập học sinh / giáo viên"
       >
-        <LogIn size={18} className="text-emerald-500" /> <span className="hidden text-xs sm:inline">Đăng nhập</span>
+        <LogIn size={18} className="text-emerald-500" /> <span className="nav-t2 text-xs">Đăng nhập</span>
       </button>
     );
   }
@@ -65,7 +65,7 @@ export function UserBadge() {
         >
           {teacher ? <GraduationCap size={14} /> : <UserRound size={14} />}
         </span>
-        <span className="hidden min-w-0 truncate text-xs font-semibold sm:inline" {...(teacher ? {} : nameMark(profile.name))}>{label}</span>
+        <span className="nav-t3 nav-user min-w-0 max-w-[12rem] truncate text-xs font-semibold" {...(teacher ? {} : nameMark(profile.name))}>{label}</span>
       </button>
       <button
         className="btn min-h-[44px] px-2.5"
@@ -73,7 +73,7 @@ export function UserBadge() {
         aria-label="Ra sảnh / Đổi tài khoản"
         title="Ra sảnh / Đổi tài khoản"
       >
-        <DoorOpen size={18} /> <span className="hidden text-xs xl:inline">Ra sảnh</span>
+        <DoorOpen size={18} /> <span className="nav-t4 text-xs">Ra sảnh</span>
       </button>
       {open && (
         <div className="card absolute right-0 top-full z-40 mt-1 w-64 p-1.5" role="menu" ref={menuRef}>

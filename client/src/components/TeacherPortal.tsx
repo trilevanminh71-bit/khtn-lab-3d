@@ -5,14 +5,14 @@
  *  - Xuất CSV UTF-8 BOM (mở thẳng bằng Excel), sao lưu / khôi phục JSON.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Send, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, HelpCircle, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Send, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
 import { audit, db, flushSyncQueue, isUnsent, requeueUnsent, restoreSubmissions } from '../offline/db';
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception } from '../data/misconceptionKB';
 import { mean, normalizedGain } from '../engines/statistics';
-import { apiFetch, brokenCustomPlugins, currentApiUrl, fmtVi, pushBackupToServer, readAdminToken, saveAdminToken } from '../services/appServices';
+import { apiFetch, BackupAuthError, brokenCustomPlugins, currentApiUrl, fmtVi, pushBackupToServer, readAdminToken, saveAdminToken } from '../services/appServices';
 import { downloadText } from '../utils/bugSnapshot';
 import type { SubmissionRecord, SubjectId } from '../types/lab';
 import { flagLabel } from '../utils/integrityFlags';
@@ -25,11 +25,12 @@ import { Kpis, SubmissionTable } from './teacher/OverviewView';
 import { SubmissionDrawer } from './teacher/SubmissionDrawer';
 import { GrowthView, MistakesView } from './teacher/AnalysisViews';
 import { KhktView } from './teacher/KhktView';
+import { AssignView } from './teacher/AssignView';
 import { classCards, groupBySubject, inTeacherScope, loadTeachers, matchStudent, SUBJECT_LABEL, type SubjectOf } from '../utils/teachers';
 import { lessonMark, NO_I18N } from '../i18n/userText';
 
 
-type Tab = 'overview' | 'mistakes' | 'growth' | 'data' | 'lessons' | 'account';
+type Tab = 'overview' | 'assign' | 'mistakes' | 'growth' | 'data' | 'lessons' | 'account';
 
 /** Sai số ≥ 999 nghĩa là chưa đo được */
 const errorText = (v: number): string => (v >= 999 ? '—' : fmtVi(v, 1));
@@ -157,7 +158,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       // Lớp chỉ có bài mẫu không cần hỏi máy chủ
       const realClasses = [...new Set(rows.filter((r) => r.source !== 'seed').map((r) => r.classCode))];
       const targets = cls !== 'Tất cả' ? [cls] : teacher?.classes.length ? teacher.classes : realClasses;
-      if (targets.length === 0) throw new Error('Chưa có mã lớp của học sinh thật — hãy chọn lớp hoặc thu bài trước.');
+      if (targets.length === 0) throw new Error('Chưa có mã lớp của học sinh thật. Sang Tổng quan lớp để chọn lớp, hoặc thu bài trước.');
       let added = 0;
       let flagged = 0;
       let checks = true;
@@ -294,9 +295,12 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
       setMsg(`Máy chủ đã nhận sao lưu: ${parts.join(' · ')}.`);
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
-      if (m.includes('401')) {
+      if (e instanceof BackupAuthError && e.reason === 'server-unconfigured') {
+        setNeedToken(false);
+        setMsg('Máy chủ chưa đặt mã quản trị nên chưa nhận được sao lưu. Hãy dùng nút Sao lưu JSON toàn bộ để lưu dữ liệu trên máy này.');
+      } else if (e instanceof BackupAuthError) {
         setNeedToken(true);
-        setMsg('Máy chủ yêu cầu mã quản trị.');
+        setMsg(e.reason === 'token-invalid' ? 'Mã quản trị không đúng.' : 'Máy chủ yêu cầu nhập mã quản trị.');
       } else setMsg(`Không gửi được sao lưu: ${m}`);
     }
   };
@@ -316,13 +320,14 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   const opened = rows.find((r) => r.uid === openUid);
   const NAV: Array<{ key: Tab; label: string; Icon: typeof Users; badge?: number }> = [
     { key: 'overview', label: 'Tổng quan lớp', Icon: LayoutDashboard, badge: real.length },
+    { key: 'assign', label: 'Giao bài', Icon: Send },
     { key: 'mistakes', label: 'Phân tích ngộ nhận', Icon: PencilRuler, badge: new Set(real.flatMap((r) => r.misconceptions)).size },
     { key: 'growth', label: 'Tăng trưởng trước/sau', Icon: BarChart3, badge: new Set(real.map((r) => r.classCode)).size },
     { key: 'data', label: 'Thu bài & KHKT', Icon: Database, badge: real.filter((r) => !r.synced).length },
     { key: 'lessons', label: 'Quản lý bài học', Icon: BookOpen, badge: myPlugins.length },
     { key: 'account', label: isAdmin ? 'Tài khoản & máy' : 'Tài khoản', Icon: UserCog, badge: isAdmin && teachers.length ? teachers.length : undefined }
   ];
-  const BADGE_HINT: Record<Tab, string> = { overview: 'bài nộp', mistakes: 'loại ngộ nhận', growth: 'lớp', data: 'bài chưa gửi máy chủ', lessons: 'bài học', account: 'giáo viên' };
+  const BADGE_HINT: Record<Tab, string> = { overview: 'bài nộp', assign: 'bài đã giao', mistakes: 'loại ngộ nhận', growth: 'lớp', data: 'bài chưa gửi máy chủ', lessons: 'bài học', account: 'giáo viên' };
   const current = NAV.find((n) => n.key === tab) ?? NAV[0];
 
   const filters = (
@@ -363,7 +368,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
     <PortalFrame page={page} onClose={() => st().closeModal()}>
       <nav className={`no-print flex shrink-0 gap-1.5 border-b max-md:flex-wrap border-slate-800 px-2 py-2 md:w-56 md:flex-col md:border-b-0 md:border-r ${page ? 'md:sticky md:top-14 md:self-start' : ''}`} aria-label="Mục Cổng giáo viên">
         {NAV.map(({ key, label, Icon, badge }) => (
-          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${tab === key ? 'bg-lab-700 text-white' : 'hover:bg-slate-800'}`} onClick={() => setTab(key)}>
+          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${tab === key ? 'bg-lab-700 text-white' : 'hover:bg-slate-800'}`} onClick={() => { setMsg(''); setTab(key); }}>
             <Icon size={17} aria-hidden="true" />
             <span className="whitespace-nowrap md:flex-1 md:whitespace-normal">{label}</span>
             {badge !== undefined && <span className="chip border border-slate-600" title={`${badge} ${BADGE_HINT[key]}`}>{badge}</span>}
@@ -388,6 +393,9 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
           )}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="flex-1 text-xl font-bold">{current.label}</h2>
+            <button className="btn min-h-[40px] px-2.5 text-sm" type="button" onClick={() => st().openModal('guide')}>
+              <HelpCircle size={16} aria-hidden="true" /> Trợ giúp
+            </button>
             {isAdmin && teachers.length > 0 && tab !== 'account' && tab !== 'lessons' && (
               <select className="input w-auto" value={viewAs} onChange={(e) => { setViewAs(e.target.value); clearFilters(); }} aria-label="Xem theo giáo viên">
                 <option value="">Tất cả giáo viên</option>
@@ -417,6 +425,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
               </div>
             </>
           )}
+          {tab === 'assign' && <AssignView key={teacher?.id ?? ''} lessons={myPlugins} plugins={plugins} teacher={teacher} myId={myId} rows={rows} />}
           {tab === 'mistakes' && <>{filters}<MistakesView rows={real} lessonName={pName} /></>}
           {tab === 'growth' && <>{filters}<GrowthView rows={real} /></>}
 
@@ -426,7 +435,6 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
                 <button className="btn-primary min-h-[72px] text-base" onClick={() => st().openModal('scanner')}><QrCode size={24} /> Quét mã QR thu bài</button>
                 <button className="btn min-h-[72px] text-base" onClick={() => void syncLan()}><RefreshCw size={24} /> Đồng bộ mạng LAN</button>
                 <button className="btn min-h-[72px] text-base" onClick={exportCsv} disabled={filtered.length === 0}><Download size={24} /> Xuất Excel/CSV ({filtered.length} bài)</button>
-                <button className="btn min-h-[72px] text-base" onClick={() => void loadSeed()}><Database size={24} /> Nạp dữ liệu mẫu demo</button>
               </div>
               {unsentCount > 0 && (
                 <button className="btn min-h-[44px]" onClick={() => void resend()}><Send size={16} /> Gửi lại {unsentCount} bài chưa lên máy chủ</button>

@@ -15,6 +15,7 @@
 import type { LabSolver, SolveContext, TrialRecord } from '../../types/lab';
 import { gaussian, mulberry32, roundTo } from '../../utils/randomizer';
 import { mean } from '../statistics';
+import { needNewValue } from '../../utils/dataGap';
 
 const p = (ctx: SolveContext, key: string, fallback = 0): number => ctx.params[key] ?? fallback;
 const h = (ctx: SolveContext, key: string, fallback = 0): number => ctx.hidden[key] ?? fallback;
@@ -68,6 +69,8 @@ export const microscopeSolver: LabSolver = {
   trueResult(ctx) {
     return h(ctx, 'L', 220);
   },
+  // Kết quả chỉ tính từ mẫu vảy hành
+  dataGap: (_trials, params) => (Math.round(params.specimen) === 1 ? null : { key: 'specimen', value: 1 }),
   estimateFromTrials(trials) {
     const onion = trials.filter((t) => Math.round(t.params.specimen) === 1);
     if (!onion.length) return Number.NaN;
@@ -119,6 +122,8 @@ export const plasmolysisSolver: LabSolver = {
   trueResult(ctx) {
     return h(ctx, 'cIso', 0.35);
   },
+  // Cần đã cân bằng (ngâm đủ lâu) và đủ nhiều nồng độ
+  dataGap: (trials, params) => (params.time < 8 ? { key: 'time' } : needNewValue(trials, params, 'C')),
   estimateFromTrials(trials: TrialRecord[]) {
     // Chỉ dùng điểm đã cân bằng (t ≥ 8 phút) và không bão hòa (5% < f < 95%)
     const pts = trials
@@ -210,6 +215,7 @@ export const amylaseSolver: LabSolver = {
   trueResult(ctx) {
     return h(ctx, 'tOpt', 37);
   },
+  dataGap: (trials, params) => needNewValue(trials, params, 'T'),
   estimateFromTrials(trials) {
     return estimateOptimum(temperatureSeries(trials).map((tr) => ({ T: tr.params.T, t: tr.values.t })));
   },

@@ -28,6 +28,9 @@ export class MemoryTable {
   async add(value: object): Promise<unknown> {
     return this.insert(value);
   }
+  async bulkAdd(values: object[]): Promise<void> {
+    for (const v of values) this.insert(v);
+  }
   async put(value: object): Promise<unknown> {
     const key = (value as Row)[this.pk];
     this.rows = this.rows.filter((r) => r[this.pk] !== key || key === undefined);

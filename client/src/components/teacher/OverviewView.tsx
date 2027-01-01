@@ -73,12 +73,12 @@ export function SubmissionTable({ rows, lessonName, onOpen }: Props) {
           </tr>
         </thead>
         <tbody>
-          {sorted.slice(0, 300).map((r) => (
+          {sorted.map((r) => (
             <tr key={r.uid} className={`cursor-pointer border-b border-slate-800 hover:bg-slate-800 ${r.source === 'seed' ? 'italic text-slate-500' : ''}`} onClick={() => onOpen(r)}>
               <td className="p-2" {...NO_I18N}>{r.classCode}</td>
               <td className="p-2" {...NO_I18N}>{r.studentCode}</td>
               <td className="p-2">
-                <button type="button" className="font-semibold underline-offset-2 hover:underline" aria-label={`Xem bài của ${r.studentName || r.studentCode}`}>
+                <button type="button" className="font-semibold underline-offset-2 hover:underline" aria-label={`Xem bài của ${r.studentName || r.studentCode}`} onClick={() => onOpen(r)}>
                   <span {...nameMark(r.studentName || r.studentCode)}>{r.studentName || r.studentCode}</span>
                 </button>
               </td>

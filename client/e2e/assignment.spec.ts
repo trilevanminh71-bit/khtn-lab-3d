@@ -198,6 +198,8 @@ test.describe('Học sinh mở link', () => {
     await page.goto('/');
     await seedTitrationDraft(page);
     await page.goto(link({ b: 'vl10-gia-toc-roi-tu-do', h: '2020-01-05', n: '' }));
+    await expect(strip(page)).toContainText('Đang làm với tên:');
+    await expect(strip(page).getByText('Nguyễn Văn An')).toBeVisible();
     await strip(page).getByRole('button', { name: 'Đúng, vào bài' }).click({ timeout: 60_000 });
     await expect(strip(page)).toContainText('Quá hạn');
     await expect(pretest(page)).toBeVisible({ timeout: 60_000 });
@@ -263,7 +265,7 @@ test.describe('Học sinh mở link', () => {
     await context.close();
   });
 
-  test('bấm đổi tài khoản rồi đóng sảnh mà không đăng nhập: lần ra sảnh sau lại điền tên đang dùng', async ({ page }) => {
+  test('bấm đổi tài khoản rồi đóng sảnh mà không đăng nhập: lần ra sảnh sau thẻ lại hỏi đúng tên đang dùng', async ({ page }) => {
     test.setTimeout(120_000);
     await prepare(page, student());
     await page.goto(link());
@@ -275,7 +277,12 @@ test.describe('Học sinh mở link', () => {
     await expect(page.locator('#lg-name')).toHaveValue('');
     await page.getByRole('button', { name: 'Quay lại Lab' }).click();
     await page.getByRole('button', { name: 'Ra sảnh / Đổi tài khoản' }).click();
-    await expect(page.locator('#lg-name')).toHaveValue('Nguyễn Văn An');
+    // Có bài được giao: ô họ tên để trống (máy dùng chung), em nhận đúng tên ở thẻ thì vào thẳng bài
+    await expect(page.locator('#lg-name')).toHaveValue('');
+    await expect(strip(page)).toContainText('Đang làm với tên:');
+    await expect(strip(page).getByText('Nguyễn Văn An')).toBeVisible();
+    await strip(page).getByRole('button', { name: 'Đúng, vào bài' }).click();
+    await expect(pretest(page)).toBeVisible({ timeout: 60_000 });
   });
 
   test('khác lớp: không tự mở bài, đổi tài khoản thì lớp được điền sẵn', async ({ page }) => {

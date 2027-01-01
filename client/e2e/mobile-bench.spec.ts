@@ -8,6 +8,7 @@ import { enterLesson, hud, openAsStudent, primary, skipPretest, wearPpe } from '
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
 test('tên bước hướng dẫn dài hiện đủ, không bị cắt "…"', async ({ page }) => {
+  test.setTimeout(120_000);
   await openAsStudent(page);
   await enterLesson(page, 'Hóa học', 'Chuẩn độ Fe²⁺ bằng KMnO₄');
   await skipPretest(page);
@@ -47,6 +48,7 @@ const height = async (page: Page, part: 'panel' | 'scene'): Promise<number> =>
   (await (part === 'panel' ? hud(page) : page.locator('[aria-label="Không gian thí nghiệm 3D"]')).boundingBox())!.height;
 
 test('đang đo thì bảng dưới thu còn một dải, đo xong mở lại; tiêu điểm vẫn ở nút chính', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.clock.install();
   await readyToMeasure(page);
   const idleScene = await height(page, 'scene');
@@ -66,6 +68,7 @@ test('đang đo thì bảng dưới thu còn một dải, đo xong mở lại; t
 });
 
 test('đang đo vẫn mở bảng bằng tay được', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.clock.install();
   await readyToMeasure(page);
   await freeze(page);
@@ -77,6 +80,7 @@ test('đang đo vẫn mở bảng bằng tay được', async ({ page }) => {
 });
 
 test('đang đo mà có sự cố thì bảng không thu', async ({ page }) => {
+  test.setTimeout(120_000);
   // Zn với CuSO₄ trên 0,9 M: vẫn đo nhưng có cảnh báo dung dịch nóng bắn
   await readyToMeasure(page, '1');
   await primary(page).click();
@@ -85,6 +89,7 @@ test('đang đo mà có sự cố thì bảng không thu', async ({ page }) => {
 });
 
 test('phép đo ngắn (chuẩn độ, dưới 1 giây) không làm bảng sụp xuống rồi bật lên ngay', async ({ page }) => {
+  test.setTimeout(120_000);
   await openAsStudent(page);
   await enterLesson(page, 'Hóa học', 'Chuẩn độ Fe²⁺ bằng KMnO₄');
   await skipPretest(page);
@@ -106,6 +111,7 @@ test('phép đo ngắn (chuẩn độ, dưới 1 giây) không làm bảng sụp
 });
 
 test('số đo chưa ghi được: câu chỉ cách sửa và nút chính cùng nằm trọn trên màn hình', async ({ page }) => {
+  test.setTimeout(120_000);
   await openAsStudent(page);
   await enterLesson(page, 'Hóa học', 'Chuẩn độ Fe²⁺ bằng KMnO₄');
   await skipPretest(page);

@@ -172,7 +172,21 @@ export async function restoreSubmissions(list: unknown[]): Promise<{ added: numb
   });
 }
 
-/** Khôi phục các bảng phụ đã được xuất cùng gói sao lưu; bản ghi sai bị bỏ qua. */
+/**
+ * Bản ghi trong file mà máy chưa có. Mỗi bản đang có chỉ "khớp" một bản trong file, nên khôi phục lại lần nữa (hoặc trên
+ * chính máy đã sao lưu) không nhân đôi, còn hai bản giống hệt nhau trong file vẫn giữ đủ hai. So theo nội dung, bỏ qua id.
+ */
+function missingFrom<T>(existing: T[], incoming: T[], keyOf: (r: T) => string): T[] {
+  const have = new Map<string, number>();
+  for (const r of existing) have.set(keyOf(r), (have.get(keyOf(r)) ?? 0) + 1);
+  return incoming.filter((r) => {
+    const n = have.get(keyOf(r)) ?? 0;
+    if (n > 0) have.set(keyOf(r), n - 1);
+    return n === 0;
+  });
+}
+
+/** Khôi phục các bảng phụ đã được xuất cùng gói sao lưu: chỉ thêm phần máy chưa có; bản ghi sai bị bỏ qua. */
 export async function restoreBackupTables(surveys: unknown[], auditEntries: unknown[]): Promise<{ surveys: number; auditLog: number }> {
   return db.transaction('rw', db.surveys, db.auditLog, async () => {
     const validSurveys = surveys.filter((x): x is SurveyRecord => {
@@ -186,9 +200,11 @@ export async function restoreBackupTables(surveys: unknown[], auditEntries: unkn
       const v = x as Partial<AuditEntry>;
       return typeof v.at === 'number' && typeof v.type === 'string' && typeof v.detail === 'string';
     }).map(({ id: _id, ...v }) => v);
-    if (validSurveys.length) await db.surveys.bulkAdd(validSurveys);
-    if (validAudit.length) await db.auditLog.bulkAdd(validAudit);
-    return { surveys: validSurveys.length, auditLog: validAudit.length };
+    const newSurveys = missingFrom<SurveyRecord>(await db.surveys.toArray(), validSurveys, (r) => JSON.stringify([r.pluginId, r.studentCode, r.createdAt, r.ratings, r.comment]));
+    const newAudit = missingFrom<AuditEntry>(await db.auditLog.toArray(), validAudit, (r) => JSON.stringify([r.at, r.type, r.detail]));
+    if (newSurveys.length) await db.surveys.bulkAdd(newSurveys);
+    if (newAudit.length) await db.auditLog.bulkAdd(newAudit);
+    return { surveys: newSurveys.length, auditLog: newAudit.length };
   });
 }
 

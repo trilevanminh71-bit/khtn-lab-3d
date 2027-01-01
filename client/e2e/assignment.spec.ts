@@ -263,6 +263,21 @@ test.describe('Học sinh mở link', () => {
     await context.close();
   });
 
+  test('bấm đổi tài khoản rồi đóng sảnh mà không đăng nhập: lần ra sảnh sau lại điền tên đang dùng', async ({ page }) => {
+    test.setTimeout(120_000);
+    await prepare(page, student());
+    await page.goto(link());
+    await strip(page).getByRole('button', { name: 'Không phải em? Đổi tài khoản' }).click({ timeout: 60_000 });
+    await expect(page.locator('#lg-name')).toHaveValue('');
+    // Chuyển tab Giáo viên rồi quay lại trong cùng lần ra sảnh: vẫn đang đổi tài khoản
+    await page.getByRole('tab', { name: 'Giáo viên' }).click();
+    await page.getByRole('tab', { name: 'Học sinh' }).click();
+    await expect(page.locator('#lg-name')).toHaveValue('');
+    await page.getByRole('button', { name: 'Quay lại Lab' }).click();
+    await page.getByRole('button', { name: 'Ra sảnh / Đổi tài khoản' }).click();
+    await expect(page.locator('#lg-name')).toHaveValue('Nguyễn Văn An');
+  });
+
   test('khác lớp: không tự mở bài, đổi tài khoản thì lớp được điền sẵn', async ({ page }) => {
     test.setTimeout(120_000);
     await prepare(page, student('10A2'));

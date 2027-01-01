@@ -568,7 +568,11 @@ export const useLabStore = create<LabState>((set, get) => ({
   setSandboxSheetOpen: (on) => set({ sandboxSheetOpen: on }),
   setModeChooser: (on) => set({ modeChooser: on }),
   openLobby: (tab) => set({ lobbyOpen: true, lobbyTab: tab ?? (get().profile?.role === 'teacher' ? 'teacher' : 'student') }),
-  closeLobby: () => set({ lobbyOpen: false }),
+  closeLobby: () => {
+    // Đóng sảnh mà không đăng nhập là thôi đổi tài khoản: lần ra sảnh sau điền lại tên đang dùng
+    useAssignmentStore.setState({ switching: false });
+    set({ lobbyOpen: false });
+  },
   loginStudent(p) {
     useAssignmentStore.getState().confirmAccount(accountIdOf(p));
     saveProfile(p);

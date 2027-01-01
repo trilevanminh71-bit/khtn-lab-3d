@@ -6093,5 +6093,9 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Ẩn lời dặn": "Hide note",
   "Đang làm với tên:": "Working as:",
   "Đúng, vào bài": "Yes, open the lesson",
-  "Không phải em? Đổi tài khoản": "Not you? Switch account"
+  "Không phải em? Đổi tài khoản": "Not you? Switch account",
+  "Đã nộp": "Submitted",
+  "Link mới lỗi": "New link broken",
+  "Link vừa mở bị lỗi hoặc không đầy đủ, nên em vẫn giữ bài được giao trước đó.": "The link you just opened is broken or incomplete, so you still have the lesson assigned before it.",
+  "Em đã nộp bài này ngày {0}. Làm lại cũng được, bài đã nộp vẫn còn.": "You submitted this lesson on {0}. You may do it again; the submitted work is kept."
 };

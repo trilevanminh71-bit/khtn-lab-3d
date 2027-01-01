@@ -30,10 +30,19 @@ describe('bài được giao trong phiên của tab', () => {
     expect(store.size).toBe(0);
   });
 
-  it('link hỏng thì báo hỏng, không giữ bài cũ', () => {
-    useAssignmentStore.getState().receive(encodeAssignment(A));
+  it('link hỏng thì báo hỏng', () => {
     useAssignmentStore.getState().receive('rác');
     expect(useAssignmentStore.getState()).toMatchObject({ pending: null, broken: true });
+  });
+
+  it('link hỏng mở sau link tốt: vẫn giữ bài đang chờ, kể cả khi tải lại trang', async () => {
+    useAssignmentStore.getState().receive(encodeAssignment(A));
+    useAssignmentStore.getState().markOpened();
+    useAssignmentStore.getState().receive('rác');
+    expect(useAssignmentStore.getState()).toMatchObject({ pending: A, broken: true, opened: true });
+    vi.resetModules();
+    const reloaded = await import('../useAssignmentStore');
+    expect(reloaded.useAssignmentStore.getState().pending).toEqual(A);
   });
 
   it('có người đăng nhập sau khi đã mở bài → người đó cũng được đưa tới bài', () => {

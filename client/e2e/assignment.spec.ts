@@ -4,7 +4,7 @@
  * tiếng Anh.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { enterLesson, hud, openAsStudent, primary, readTable, skipPretest, wearPpe } from './helpers';
+import { answerPostQuiz, enterLesson, hud, openAsStudent, primary, rateSurvey, readTable, skipPretest, wearPpe } from './helpers';
 import { seedTitrationDraft } from './draftSeed';
 
 const TITRATION_ID = 'hh10-chuan-do-permanganate';
@@ -390,4 +390,42 @@ test('đổi phần # ngay trên tab đang làm bài: không bị coi là nút l
   await page.locator('header[data-tour="navbar"]').click({ position: { x: 5, y: 5 } });
   await page.goBack();
   await expect(ask).toBeVisible();
+});
+
+test('nộp xong thẻ ghi "Đã nộp", tải lại và mở lại bài vẫn thấy; link hỏng mở sau không làm mất bài đang chờ', async ({ page }) => {
+  test.setTimeout(150_000);
+  await openAsStudent(page);
+  await seedTitrationDraft(page);
+  await enterLesson(page, 'Hóa học', TITRATION);
+  await page.evaluate((h) => { window.location.hash = h; }, `giao=${code()}`);
+  await expect(strip(page)).toBeVisible();
+  await expect(strip(page)).not.toContainText('Đã nộp');
+
+  await page.evaluate(() => { window.location.hash = 'giao=hong'; });
+  await expect(strip(page)).toContainText('Link mới lỗi');
+  await strip(page).getByRole('button', { name: 'Xem lời dặn' }).click();
+  await expect(strip(page)).toContainText('Link vừa mở bị lỗi');
+  await expect(strip(page)).toContainText(NOTE);
+  await strip(page).getByRole('button', { name: 'Ẩn lời dặn' }).click();
+
+  await hud(page).getByRole('button', { name: 'Ghi kết quả của em' }).click();
+  await hud(page).locator('[data-guide~="report"]').click();
+  await answerPostQuiz(page);
+  await rateSurvey(page, 4);
+  const sheet = page.getByRole('dialog', { name: 'Phiếu báo cáo thí nghiệm' });
+  await sheet.getByRole('button', { name: 'Xác nhận nộp bài' }).click();
+  await expect(sheet.getByTestId('result-card')).toBeVisible();
+  await expect(strip(page)).toContainText('Đã nộp');
+
+  await page.reload();
+  await expect(strip(page)).toContainText('Đã nộp', { timeout: 60_000 });
+  // Bài đã nộp: mở lại là bàn mới, thẻ vẫn nhắc là đã nộp rồi
+  await page.keyboard.press('Escape');
+  await expect(chooser(page)).toHaveCount(0);
+  await strip(page).getByRole('button', { name: 'Mở bài này' }).click();
+  await expect(pretest(page)).toBeVisible({ timeout: 60_000 });
+  await page.keyboard.press('Escape');
+  await expect(strip(page)).toContainText('Đã nộp');
+  await strip(page).getByRole('button', { name: 'Xem lời dặn' }).click();
+  await expect(strip(page)).toContainText(/Em đã nộp bài này ngày \d\d\/\d\d/);
 });

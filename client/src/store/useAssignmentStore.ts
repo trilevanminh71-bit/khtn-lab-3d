@@ -52,6 +52,11 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   switchAccount: () => set({ switching: true }),
   receive(code) {
     const pending = decodeAssignment(code);
+    // Link hỏng mở sau một link tốt: chỉ báo, vẫn giữ bài đang chờ
+    if (!pending && get().pending) {
+      set({ broken: true });
+      return;
+    }
     save(pending, false);
     set({ pending, broken: !pending, opened: false, confirmed: null, switching: false });
   },

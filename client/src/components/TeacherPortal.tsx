@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, BarChart3, BookOpen, Database, Download, FilePlus2, HelpCircle, ImagePlus, KeyRound, LayoutDashboard, PencilRuler, QrCode, RefreshCw, Send, Trash2, TriangleAlert, Upload, UserCog, Users } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
 import { APP_CONFIG } from '../config/appConfig';
-import { audit, db, flushSyncQueue, isUnsent, requeueUnsent, restoreSubmissions } from '../offline/db';
+import { audit, db, flushSyncQueue, isUnsent, requeueUnsent, restoreBackupTables, restoreSubmissions } from '../offline/db';
 import { generateBenchmarkSeed } from '../data/khktBenchmarkSeed';
 import { getMisconception } from '../data/misconceptionKB';
 import { mean, normalizedGain } from '../engines/statistics';
@@ -270,11 +270,12 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
   };
   const restore = async (file: File): Promise<void> => {
     try {
-      const json = JSON.parse(await file.text()) as { format?: unknown; submissions?: unknown } | null;
+      const json = JSON.parse(await file.text()) as { format?: unknown; submissions?: unknown; surveys?: unknown; auditLog?: unknown } | null;
       if (json?.format !== 'khtn-lab-backup' || !Array.isArray(json.submissions)) throw new Error('Sai định dạng file sao lưu.');
       const r = await restoreSubmissions(json.submissions);
+      const extra = await restoreBackupTables(Array.isArray(json.surveys) ? json.surveys : [], Array.isArray(json.auditLog) ? json.auditLog : []);
       await refresh();
-      setMsg([`Khôi phục ${r.added} bài nộp`, r.duplicates ? `${r.duplicates} bài đã có sẵn` : '', r.invalid ? `bỏ qua ${r.invalid} bản ghi hỏng` : ''].filter(Boolean).join(' · ') + '.');
+      setMsg([`Khôi phục ${r.added} bài nộp`, ` ${extra.surveys} khảo sát`, ` ${extra.auditLog} nhật ký`, r.duplicates ? `${r.duplicates} bài đã có sẵn` : '', r.invalid ? `bỏ qua ${r.invalid} bản ghi hỏng` : ''].filter(Boolean).join(' · ') + '.');
     } catch (e) {
       setMsg(`Không khôi phục được: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -420,6 +421,7 @@ export default function TeacherPortal({ page }: { page?: boolean }) {
               <IntegrityPanel rejected={rejected.filter((x) => inTeacherScope(x, teacher, subjectOf) && matchFilters(x.classCode, x.pluginId))} pName={pName} eventsUid={eventsUid} onCloseEvents={() => setEventsUid(null)} />
               <div className="card p-2">
                 <SubmissionTable rows={filtered} lessonName={pName} onOpen={(r) => setOpenUid(r.uid)} />
+                {filtered.length > 300 && <p className="p-3 text-sm text-amber-200" role="status">Đang hiển thị đầy đủ {filtered.length} bài; file CSV cũng xuất toàn bộ danh sách đang lọc.</p>}
                 {filtered.length === 0 && seedCount > 0 && !showSeed && <p className="p-3 text-sm text-slate-400">Chưa có bài của học sinh thật. Có {seedCount} bài mẫu — tick “Hiện bài mẫu” để xem.</p>}
                 {filtered.length === 0 && seedCount === 0 && <p className="p-3 text-sm text-slate-400">Không có bài nào khớp. Vào mục “Thu bài & KHKT” để thu bài.</p>}
               </div>

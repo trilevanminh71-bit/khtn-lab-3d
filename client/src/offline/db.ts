@@ -172,6 +172,26 @@ export async function restoreSubmissions(list: unknown[]): Promise<{ added: numb
   });
 }
 
+/** Khôi phục các bảng phụ đã được xuất cùng gói sao lưu; bản ghi sai bị bỏ qua. */
+export async function restoreBackupTables(surveys: unknown[], auditEntries: unknown[]): Promise<{ surveys: number; auditLog: number }> {
+  return db.transaction('rw', db.surveys, db.auditLog, async () => {
+    const validSurveys = surveys.filter((x): x is SurveyRecord => {
+      if (!x || typeof x !== 'object') return false;
+      const v = x as Partial<SurveyRecord>;
+      return typeof v.pluginId === 'string' && typeof v.studentCode === 'string' && Array.isArray(v.ratings) &&
+        v.ratings.every((n) => typeof n === 'number') && typeof v.comment === 'string' && typeof v.createdAt === 'number';
+    }).map(({ id: _id, ...v }) => v);
+    const validAudit = auditEntries.filter((x): x is AuditEntry => {
+      if (!x || typeof x !== 'object') return false;
+      const v = x as Partial<AuditEntry>;
+      return typeof v.at === 'number' && typeof v.type === 'string' && typeof v.detail === 'string';
+    }).map(({ id: _id, ...v }) => v);
+    if (validSurveys.length) await db.surveys.bulkAdd(validSurveys);
+    if (validAudit.length) await db.auditLog.bulkAdd(validAudit);
+    return { surveys: validSurveys.length, auditLog: validAudit.length };
+  });
+}
+
 /** Bài đã nộp trên máy này của MỘT tài khoản: đúng cả lớp lẫn mã HS, vì hai lớp có thể trùng mã trên máy dùng chung */
 export async function listSubmissionsOf(who: AccountLike | null | undefined): Promise<SubmissionRecord[]> {
   if (!who?.studentCode) return [];

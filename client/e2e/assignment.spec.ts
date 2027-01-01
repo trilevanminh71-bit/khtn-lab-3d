@@ -194,7 +194,8 @@ test.describe('Học sinh mở link', () => {
     await page.goto('/');
     await seedTitrationDraft(page);
     await page.goto(link({ b: 'vl10-gia-toc-roi-tu-do', h: '2020-01-05', n: '' }));
-    await expect(strip(page)).toContainText('Quá hạn', { timeout: 60_000 });
+    await strip(page).getByRole('button', { name: 'Đúng, vào bài' }).click({ timeout: 60_000 });
+    await expect(strip(page)).toContainText('Quá hạn');
     await expect(pretest(page)).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('Escape');
     const drafts = await readTable<{ pluginId: string; trials: unknown[] }>(page, 'accountDrafts');
@@ -202,6 +203,7 @@ test.describe('Học sinh mở link', () => {
 
     // Mở tiếp link của bài có nháp ngay trên tab đang chạy (không tải lại) → làm tiếp đúng nháp
     await page.evaluate((h) => { window.location.hash = h; }, `giao=${code()}`);
+    await strip(page).getByRole('button', { name: 'Đúng, vào bài' }).click();
     await expect(hud(page)).toContainText(TITRATION);
     await expect(hud(page).getByRole('button', { name: 'Ghi kết quả của em' })).toBeVisible();
   });
@@ -223,6 +225,30 @@ test.describe('Học sinh mở link', () => {
     await page.getByRole('button', { name: /^Tài khoản:/ }).click();
     await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
     await enterAs('Trần Văn Bình');
+  });
+
+  test('máy dùng chung: mở link khi còn đăng nhập tên bạn trước thì hỏi trước, chưa khôi phục nháp', async ({ browser }) => {
+    test.setTimeout(150_000);
+    const context = await browser.newContext(PHONE);
+    const page = await context.newPage();
+    await prepare(page, student());
+    await page.goto('/');
+    await seedTitrationDraft(page);
+    await page.goto(link({ n: LONG_NOTE }));
+    const yes = strip(page).getByRole('button', { name: 'Đúng, vào bài' });
+    await expect(yes).toBeVisible({ timeout: 60_000 });
+    await expect(strip(page)).toContainText('Đang làm với tên:');
+    await expect(strip(page).getByText('Nguyễn Văn An')).toBeInViewport();
+    await expect(yes).toBeInViewport();
+    await expect(strip(page).getByRole('button', { name: 'Không phải em? Đổi tài khoản' })).toBeInViewport();
+    await expect(chooser(page)).toHaveCount(0);
+    await expect(pretest(page)).toHaveCount(0);
+    await expect(hud(page).getByRole('button', { name: 'Ghi kết quả của em' })).toHaveCount(0);
+    await shot(page, 'soat-sau-hoi-ten-360');
+
+    await yes.click();
+    await expect(hud(page).getByRole('button', { name: 'Ghi kết quả của em' })).toBeVisible();
+    await context.close();
   });
 
   test('khác lớp: không tự mở bài, đổi tài khoản thì lớp được điền sẵn', async ({ page }) => {

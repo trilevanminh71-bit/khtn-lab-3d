@@ -562,7 +562,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   openLobby: (tab) => set({ lobbyOpen: true, lobbyTab: tab ?? (get().profile?.role === 'teacher' ? 'teacher' : 'student') }),
   closeLobby: () => set({ lobbyOpen: false }),
   loginStudent(p) {
-    useAssignmentStore.getState().signedIn();
+    useAssignmentStore.getState().confirmAccount(accountIdOf(p));
     saveProfile(p);
     saveRecent(addRecent(loadRecent(), p));
     const s = get().session;

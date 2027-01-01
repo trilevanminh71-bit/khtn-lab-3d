@@ -1,6 +1,7 @@
 /**
  * store/useAssignmentStore.ts — Bài được giao mà học sinh mở bằng link, giữ trong phiên của tab (tải lại không mất).
  * Đầu vào: mã trong phần # của link. Đầu ra: bài đang chờ, link có hỏng không, đã tự mở bài chưa.
+ * Máy dùng chung: chỉ tự mở bài cho người vừa đăng nhập hoặc vừa nhận đúng là tên mình; tên còn nhớ từ trước thì hỏi.
  */
 import { create } from 'zustand';
 import { decodeAssignment, encodeAssignment, type Assignment } from '../utils/assignment';
@@ -12,10 +13,12 @@ interface AssignmentState {
   broken: boolean;
   /** Đã đưa em vào bài một lần (tải lại trang không tự chuyển bài nữa) */
   opened: boolean;
+  /** Tài khoản đã đăng nhập / nhận tên sau khi link tới (không nhớ qua lần tải lại) */
+  confirmed: string | null;
   receive(code: string): void;
   markOpened(): void;
-  /** Có học sinh vừa đăng nhập: người này chưa được đưa tới bài, dù người trước trên cùng tab đã mở */
-  signedIn(): void;
+  /** Học sinh vừa đăng nhập hoặc bấm nhận đúng tên: đưa người này tới bài, dù người trước trên cùng tab đã mở */
+  confirmAccount(account: string): void;
   dismiss(): void;
 }
 
@@ -41,32 +44,34 @@ function load(): { pending: Assignment | null; opened: boolean } {
 export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   ...load(),
   broken: false,
+  confirmed: null,
   receive(code) {
     const pending = decodeAssignment(code);
     save(pending, false);
-    set({ pending, broken: !pending, opened: false });
+    set({ pending, broken: !pending, opened: false, confirmed: null });
   },
   markOpened() {
     save(get().pending, true);
     set({ opened: true });
   },
-  signedIn() {
+  confirmAccount(account) {
     save(get().pending, false);
-    set({ opened: false });
+    set({ opened: false, confirmed: account });
   },
   dismiss() {
     save(null, false);
-    set({ pending: null, broken: false, opened: false });
+    set({ pending: null, broken: false, opened: false, confirmed: null });
   }
 }));
 
-export type AssignmentStep = 'none' | 'unknown' | 'login' | 'mismatch' | 'info' | 'open';
+export type AssignmentStep = 'none' | 'unknown' | 'login' | 'mismatch' | 'confirm' | 'info' | 'open';
 
-/** classCode = lớp của học sinh đang đăng nhập (null = chưa đăng nhập); known = máy này có bài đó */
-export function assignmentStep(s: { pending: Assignment | null; classCode: string | null; known: boolean; opened: boolean }): AssignmentStep {
+/** classCode = lớp của học sinh đang đăng nhập (null = chưa đăng nhập); known = máy này có bài đó; confirmed = người đang đăng nhập đã nhận tên */
+export function assignmentStep(s: { pending: Assignment | null; classCode: string | null; known: boolean; opened: boolean; confirmed: boolean }): AssignmentStep {
   if (!s.pending) return 'none';
   if (!s.known) return 'unknown';
   if (s.classCode === null) return 'login';
   if (s.classCode !== s.pending.classCode) return 'mismatch';
-  return s.opened ? 'info' : 'open';
+  if (s.opened) return 'info';
+  return s.confirmed ? 'open' : 'confirm';
 }

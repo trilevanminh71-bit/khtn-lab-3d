@@ -1,7 +1,8 @@
 /**
  * components/AssignmentCard.tsx — Thẻ "Bài được giao" khi học sinh mở link: tên bài, lớp, hạn nộp, lời dặn.
  *  - Ở sảnh: nhắc đăng nhập (ô Lớp đã được điền sẵn).
- *  - Trong Phòng Lab: đúng lớp thì tự mở bài một lần (nháp các bài khác giữ nguyên, bài kiểm tra đầu giờ và bảo hộ
+ *  - Trong Phòng Lab: đúng lớp thì tự mở bài một lần cho người vừa đăng nhập; tên còn nhớ từ trước (máy dùng chung)
+ *    thì ghi rõ đang làm với tên nào và hỏi trước (nháp các bài khác giữ nguyên, bài kiểm tra đầu giờ và bảo hộ
  *    vẫn như cũ); khác lớp thì hỏi đổi tài khoản; máy không có bài đó thì cho chọn bài khác.
  *    Đã vào đúng bài → thẻ thu còn một dòng (tên bài, hạn) để không đẩy nút chính ra khỏi màn điện thoại;
  *    lời dặn mở khi bấm.
@@ -14,7 +15,8 @@ import { assignmentStep, useAssignmentStore } from '../store/useAssignmentStore'
 import { reloadPlugins } from '../services/appServices';
 import { openLesson } from '../utils/openLesson';
 import { dueState, formatDue } from '../utils/assignment';
-import { lessonMark, NO_I18N } from '../i18n/userText';
+import { accountIdOf } from '../utils/accountKey';
+import { lessonMark, nameMark, NO_I18N } from '../i18n/userText';
 
 const st = useLabStore.getState;
 
@@ -37,7 +39,9 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
   const plugins = useLabStore((s) => s.plugins);
   const plugin = useLabStore((s) => s.plugin);
   const lessonPicked = useLabStore((s) => s.lessonPicked);
-  const classCode = useLabStore((s) => s.session?.classCode ?? null);
+  const session = useLabStore((s) => s.session);
+  const classCode = session?.classCode ?? null;
+  const confirmed = useAssignmentStore((s) => s.confirmed);
   const lesson = plugins.find((p) => p.id === pending?.pluginId);
   // Bài tự soạn nằm trong IndexedDB, nạp sau khi trang mở → nạp xong mới kết luận "máy không có bài này"
   const [checkedFor, setCheckedFor] = useState<typeof pending>(null);
@@ -53,13 +57,16 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
     };
   }, [pending]);
 
-  const step = assignmentStep({ pending, classCode, known: !!lesson, opened });
+  const step = assignmentStep({ pending, classCode, known: !!lesson, opened, confirmed: !!session && confirmed === accountIdOf(session) });
+  const inLesson = !!lesson && lessonPicked && plugin.id === lesson.id;
   useEffect(() => {
     if (placement !== 'lab' || !pending || !checked) return;
     if (step === 'open') void enterAssigned(pending.pluginId);
+    // Đang ở đúng bài rồi thì không còn gì phải hỏi
+    else if (step === 'confirm' && inLesson) useAssignmentStore.getState().markOpened();
     // Hộp "Chọn cách làm" che mất lời giải thích
-    else if (step === 'unknown' || step === 'mismatch') st().setModeChooser(false);
-  }, [placement, pending, checked, step]);
+    else if (step === 'unknown' || step === 'mismatch' || step === 'confirm') st().setModeChooser(false);
+  }, [placement, pending, checked, step, inLesson]);
 
   // Đã mở / đổi link khác → thu gọn lại
   const [expandedFor, setExpandedFor] = useState<typeof pending>(null);
@@ -67,7 +74,7 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
   if (!pending && !broken) return null;
 
   const due = pending ? dueState(pending.due) : 'none';
-  const inLesson = !!lesson && lessonPicked && plugin.id === lesson.id;
+  const asking = placement === 'lab' && step === 'confirm' && checked && !inLesson;
   const compact = placement === 'lab' && !!pending && !!lesson && (step === 'info' || (step === 'mismatch' && inLesson));
   const expanded = expandedFor === pending;
 
@@ -81,6 +88,20 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
             <b>Bài được giao: </b>
             {lesson ? <span className="font-semibold" {...lessonMark(lesson, lesson.shortTitle)}>{lesson.shortTitle}</span> : <span className="font-mono" {...NO_I18N}>{pending.pluginId}</span>}
           </p>
+          {asking && session && (
+            <p className="break-words">
+              <span>Đang làm với tên: </span>
+              <b {...nameMark(session.studentName)}>{session.studentName}</b>
+              <span> · </span>
+              <span>{`Lớp ${session.classCode}`}</span>
+            </p>
+          )}
+          {asking && (
+            <div className="flex flex-wrap gap-2 py-0.5">
+              <button type="button" className="btn-primary min-h-[40px]" onClick={() => session && useAssignmentStore.getState().confirmAccount(accountIdOf(session))}>Đúng, vào bài</button>
+              <button type="button" className="btn min-h-[40px]" onClick={() => st().openLobby('student')}>Không phải em? Đổi tài khoản</button>
+            </div>
+          )}
           <p className="text-xs text-slate-400">
             <span>{`Lớp ${pending.classCode}`}</span>
             {pending.due && <span> · </span>}
@@ -88,7 +109,7 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
           </p>
           {due === 'overdue' && <p className="text-xs font-semibold text-amber-300">Đã quá hạn, em vẫn làm và nộp được.</p>}
           {due === 'today' && <p className="text-xs font-semibold text-amber-300">Hạn nộp là hôm nay.</p>}
-          {pending.note && (
+          {pending.note && !asking && (
             <p className="break-words">
               <b>Lời dặn: </b>
               <span {...NO_I18N}>{pending.note}</span>

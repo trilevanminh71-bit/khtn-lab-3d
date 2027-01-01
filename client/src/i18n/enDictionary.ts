@@ -6090,5 +6090,8 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Hạn {0}": "Due {0}",
   "Hạn hôm nay": "Due today",
   "Xem lời dặn": "Show note",
-  "Ẩn lời dặn": "Hide note"
+  "Ẩn lời dặn": "Hide note",
+  "Đang làm với tên:": "Working as:",
+  "Đúng, vào bài": "Yes, open the lesson",
+  "Không phải em? Đổi tài khoản": "Not you? Switch account"
 };

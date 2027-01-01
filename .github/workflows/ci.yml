@@ -20,7 +20,7 @@ jobs:
   client:
     name: Giao diện (tsc, Vitest, build, Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: client

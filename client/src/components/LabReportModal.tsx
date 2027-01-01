@@ -131,7 +131,7 @@ function ResultCard({ rec }: { rec: SubmissionRecord }) {
   const session = useLabStore((s) => s.session);
   const [passed, setPassed] = useState<Set<string>>(() => new Set([rec.pluginId]));
   useEffect(() => {
-    void listSubmissionsOf(session?.studentCode)
+    void listSubmissionsOf(session)
       .then((records) => setPassed(new Set([...completedLessonIds(records, session), rec.pluginId])))
       .catch(() => undefined);
   }, [session, rec.pluginId]);

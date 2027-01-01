@@ -64,7 +64,7 @@ export async function collectQrCode(text: string, plugins: LabPluginDef[]): Prom
   const who = `${rec.classCode}/${rec.studentCode}`;
   let isNew = false;
   try {
-    const known = await listSubmissionsOf(rec.studentCode);
+    const known = await listSubmissionsOf(rec);
     isNew = dropQrCopies([...known, rec]).includes(rec) && (await addSubmission(rec));
   } catch {
     return { ok: false, retry: true, text: `CHƯA LƯU ĐƯỢC bài của ${who}: bộ nhớ trình duyệt đầy hoặc bị chặn. Hãy quét lại.` };

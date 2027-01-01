@@ -102,7 +102,7 @@ export function LessonPicker() {
   const session = useLabStore((s) => s.session);
   const [done, setDone] = useState<Map<string, number>>(() => new Map());
   useEffect(() => {
-    void listSubmissionsOf(session?.studentCode)
+    void listSubmissionsOf(session)
       .then((records) => setDone(bestScores(records, session)))
       .catch(() => undefined);
   }, [session]);

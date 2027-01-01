@@ -92,7 +92,7 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
   useEffect(() => {
     if (!sentKey || !pending || !session) return;
     let live = true;
-    void listSubmissionsOf(session.studentCode)
+    void listSubmissionsOf(session)
       .then((rows) => {
         // Chỉ bài nộp từ lúc giao trở đi; link không ghi mốc giao thì không báo "đã nộp"
         const at = submittedSince(pending, rows);

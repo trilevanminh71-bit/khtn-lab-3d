@@ -297,6 +297,38 @@ test.describe('Học sinh mở link', () => {
     await expect(page.locator('#lg-name')).toHaveValue('');
   });
 
+  test('máy dùng chung: bạn trùng mã học sinh ở lớp khác không bị thấy là đã nộp', async ({ page }) => {
+    test.setTimeout(120_000);
+    await prepare(page, student('10A2'));
+    await page.goto(link());
+    await expect(strip(page)).toContainText('em đang đăng nhập lớp 10A2', { timeout: 60_000 });
+    // Bạn 10A1 cùng mã HSTEST đã nộp bài này trên cùng máy, sau lúc giao
+    await page.evaluate(
+      (id) =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('khtn-lab-3d');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const tx = open.result.transaction('submissions', 'readwrite');
+            tx.objectStore('submissions').add({ uid: 'ban-10a1', pluginId: id, studentName: 'Trần Bình', studentCode: 'HSTEST', classCode: '10A1', score: 80, preScore: 1, preMax: 3, postScore: 2, postMax: 3, resultValue: 0.1, trueValue: 0.1, relErrorPercent: 1, misconceptions: [], likert: [], durationSec: 300, createdAt: Date.now(), synced: true, source: 'local' });
+            tx.oncomplete = () => {
+              open.result.close();
+              resolve();
+            };
+            tx.onerror = () => reject(tx.error);
+          };
+        }),
+      TITRATION_ID
+    );
+    await page.reload();
+    await strip(page).getByRole('button', { name: 'Mở bài này' }).click({ timeout: 60_000 });
+    await expect(pretest(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('Escape');
+    await strip(page).getByRole('button', { name: 'Xem lời dặn' }).click();
+    await expect(strip(page)).toContainText(NOTE);
+    await expect(strip(page)).not.toContainText(/Đã nộp|Em đã nộp bài này/);
+  });
+
   test('máy không có bài được giao: báo dễ hiểu và cho chọn bài khác', async ({ page }) => {
     test.setTimeout(120_000);
     await prepare(page, student());

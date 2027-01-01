@@ -248,6 +248,14 @@ test.describe('Học sinh mở link', () => {
 
     await yes.click();
     await expect(hud(page).getByRole('button', { name: 'Ghi kết quả của em' })).toBeVisible();
+
+    // Bạn khác mở link ở tab mới rồi bấm đổi tài khoản: ô họ tên để trống cho bạn ấy gõ
+    const other = await context.newPage();
+    await prepare(other, student());
+    await other.goto(link());
+    await strip(other).getByRole('button', { name: 'Không phải em? Đổi tài khoản' }).click({ timeout: 60_000 });
+    await expect(other.locator('#lg-name')).toHaveValue('');
+    await expect(other.locator('#lg-class')).toHaveValue('10A1');
     await context.close();
   });
 
@@ -260,6 +268,8 @@ test.describe('Học sinh mở link', () => {
     await expect(pretest(page)).toHaveCount(0);
     await strip(page).getByRole('button', { name: 'Đổi tài khoản' }).click();
     await expect(page.locator('#lg-class')).toHaveValue('10A1');
+    // Không điền tên đang dùng: bấm "Vào" luôn thì không được thành tài khoản mới ở lớp khác
+    await expect(page.locator('#lg-name')).toHaveValue('');
   });
 
   test('máy không có bài được giao: báo dễ hiểu và cho chọn bài khác', async ({ page }) => {

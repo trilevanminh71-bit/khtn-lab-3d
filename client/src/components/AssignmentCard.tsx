@@ -20,6 +20,12 @@ import { lessonMark, nameMark, NO_I18N } from '../i18n/userText';
 
 const st = useLabStore.getState;
 
+/** Ra sảnh để người khác (hoặc đúng lớp) đăng nhập */
+function switchAccount(): void {
+  useAssignmentStore.getState().switchAccount();
+  st().openLobby('student');
+}
+
 /** Đưa em vào bài được giao; việc đang làm dở ở bài khác được lưu trước khi chuyển */
 async function enterAssigned(id: string): Promise<void> {
   useAssignmentStore.getState().markOpened();
@@ -99,7 +105,7 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
           {asking && (
             <div className="flex flex-wrap gap-2 py-0.5">
               <button type="button" className="btn-primary min-h-[40px]" onClick={() => session && useAssignmentStore.getState().confirmAccount(accountIdOf(session))}>Đúng, vào bài</button>
-              <button type="button" className="btn min-h-[40px]" onClick={() => st().openLobby('student')}>Không phải em? Đổi tài khoản</button>
+              <button type="button" className="btn min-h-[40px]" onClick={switchAccount}>Không phải em? Đổi tài khoản</button>
             </div>
           )}
           <p className="text-xs text-slate-400">
@@ -126,7 +132,7 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
             <button type="button" className="btn min-h-[40px]" onClick={() => st().openLessons(plugin.subject)}>Chọn bài khác</button>
           )}
           {(step === 'mismatch' || step === 'login') && (
-            <button type="button" className="btn-primary min-h-[40px]" onClick={() => st().openLobby('student')}>{step === 'login' ? 'Đăng nhập' : 'Đổi tài khoản'}</button>
+            <button type="button" className="btn-primary min-h-[40px]" onClick={switchAccount}>{step === 'login' ? 'Đăng nhập' : 'Đổi tài khoản'}</button>
           )}
           {!compact && pending && lesson && (step === 'mismatch' || step === 'info') && !inLesson && (
             <button type="button" className="btn min-h-[40px]" onClick={() => void enterAssigned(pending.pluginId)}>Mở bài này</button>

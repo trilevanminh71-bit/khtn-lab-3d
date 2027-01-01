@@ -15,6 +15,9 @@ interface AssignmentState {
   opened: boolean;
   /** Tài khoản đã đăng nhập / nhận tên sau khi link tới (không nhớ qua lần tải lại) */
   confirmed: string | null;
+  /** Em bấm đổi tài khoản trên thẻ: ô Họ tên ở sảnh để trống, không điền tên đang dùng */
+  switching: boolean;
+  switchAccount(): void;
   receive(code: string): void;
   markOpened(): void;
   /** Học sinh vừa đăng nhập hoặc bấm nhận đúng tên: đưa người này tới bài, dù người trước trên cùng tab đã mở */
@@ -45,10 +48,12 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   ...load(),
   broken: false,
   confirmed: null,
+  switching: false,
+  switchAccount: () => set({ switching: true }),
   receive(code) {
     const pending = decodeAssignment(code);
     save(pending, false);
-    set({ pending, broken: !pending, opened: false, confirmed: null });
+    set({ pending, broken: !pending, opened: false, confirmed: null, switching: false });
   },
   markOpened() {
     save(get().pending, true);
@@ -56,11 +61,11 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   },
   confirmAccount(account) {
     save(get().pending, false);
-    set({ opened: false, confirmed: account });
+    set({ opened: false, confirmed: account, switching: false });
   },
   dismiss() {
     save(null, false);
-    set({ pending: null, broken: false, opened: false, confirmed: null });
+    set({ pending: null, broken: false, opened: false, confirmed: null, switching: false });
   }
 }));
 

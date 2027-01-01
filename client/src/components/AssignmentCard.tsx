@@ -3,6 +3,8 @@
  *  - Ở sảnh: nhắc đăng nhập (ô Lớp đã được điền sẵn).
  *  - Trong Phòng Lab: đúng lớp thì tự mở bài một lần (nháp các bài khác giữ nguyên, bài kiểm tra đầu giờ và bảo hộ
  *    vẫn như cũ); khác lớp thì hỏi đổi tài khoản; máy không có bài đó thì cho chọn bài khác.
+ *    Đã vào đúng bài → thẻ thu còn một dòng (tên bài, hạn) để không đẩy nút chính ra khỏi màn điện thoại;
+ *    lời dặn mở khi bấm.
  * Chữ lấy từ link chỉ hiện dưới dạng chữ thuần.
  */
 import { useEffect, useState } from 'react';
@@ -59,59 +61,95 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
     else if (step === 'unknown' || step === 'mismatch') st().setModeChooser(false);
   }, [placement, pending, checked, step]);
 
+  // Đã mở / đổi link khác → thu gọn lại
+  const [expandedFor, setExpandedFor] = useState<typeof pending>(null);
+
   if (!pending && !broken) return null;
 
   const due = pending ? dueState(pending.due) : 'none';
+  const inLesson = !!lesson && lessonPicked && plugin.id === lesson.id;
+  const compact = placement === 'lab' && !!pending && !!lesson && (step === 'info' || (step === 'mismatch' && inLesson));
+  const expanded = expandedFor === pending;
+
+  const details = (
+    <div className="min-w-0 flex-1 space-y-0.5" role="status">
+      {!pending ? (
+        <p>Link giao bài bị lỗi hoặc không đầy đủ. Em nhờ thầy cô gửi lại, hoặc tự chọn bài.</p>
+      ) : (
+        <>
+          <p>
+            <b>Bài được giao: </b>
+            {lesson ? <span className="font-semibold" {...lessonMark(lesson, lesson.shortTitle)}>{lesson.shortTitle}</span> : <span className="font-mono" {...NO_I18N}>{pending.pluginId}</span>}
+          </p>
+          <p className="text-xs text-slate-400">
+            <span>{`Lớp ${pending.classCode}`}</span>
+            {pending.due && <span> · </span>}
+            {pending.due && <span>{`Hạn nộp: ${formatDue(pending.due)}`}</span>}
+          </p>
+          {due === 'overdue' && <p className="text-xs font-semibold text-amber-300">Đã quá hạn, em vẫn làm và nộp được.</p>}
+          {due === 'today' && <p className="text-xs font-semibold text-amber-300">Hạn nộp là hôm nay.</p>}
+          {pending.note && (
+            <p className="break-words">
+              <b>Lời dặn: </b>
+              <span {...NO_I18N}>{pending.note}</span>
+            </p>
+          )}
+          {placement === 'lobby' && <p className="text-xs">Điền họ tên rồi bấm “Vào phòng thí nghiệm” là tới thẳng bài này.</p>}
+          {checked && step === 'unknown' && <p className="text-amber-300">Máy này không có bài được giao (có thể là bài thầy cô tự soạn trên máy khác). Em chọn bài khác hoặc hỏi lại thầy cô.</p>}
+          {placement === 'lab' && step === 'mismatch' && <p className="text-amber-300">{`Bài này giao cho lớp ${pending.classCode}, em đang đăng nhập lớp ${classCode}.`}</p>}
+        </>
+      )}
+      {placement === 'lab' && (
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {(broken || (checked && step === 'unknown')) && (
+            <button type="button" className="btn min-h-[40px]" onClick={() => st().openLessons(plugin.subject)}>Chọn bài khác</button>
+          )}
+          {(step === 'mismatch' || step === 'login') && (
+            <button type="button" className="btn-primary min-h-[40px]" onClick={() => st().openLobby('student')}>{step === 'login' ? 'Đăng nhập' : 'Đổi tài khoản'}</button>
+          )}
+          {!compact && pending && lesson && (step === 'mismatch' || step === 'info') && !inLesson && (
+            <button type="button" className="btn min-h-[40px]" onClick={() => void enterAssigned(pending.pluginId)}>Mở bài này</button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+  const close = (
+    <button type="button" className="btn min-h-[40px] min-w-[40px] shrink-0 px-2" onClick={dismiss} aria-label="Đóng thông tin bài được giao" title="Đóng">
+      <X size={16} aria-hidden="true" />
+    </button>
+  );
+  const icon = <ClipboardList size={18} className="mt-0.5 shrink-0 text-emerald-500" aria-hidden="true" />;
+
+  if (compact) {
+    return (
+      <section aria-label="Bài được giao" className="no-print flex flex-wrap items-center gap-x-2 border-b border-emerald-600 bg-slate-900 px-3 py-1 text-sm">
+        {icon}
+        <p className="min-w-[5rem] flex-1 truncate font-semibold" {...lessonMark(lesson, lesson.shortTitle)}>{lesson.shortTitle}</p>
+        {pending.due && (
+          <span className={`shrink-0 text-xs ${due === 'ok' ? 'text-slate-400' : 'font-semibold text-amber-300'}`}>
+            {due === 'overdue' ? 'Quá hạn' : due === 'today' ? 'Hạn hôm nay' : `Hạn ${formatDue(pending.due).slice(0, 5)}`}
+          </span>
+        )}
+        {!inLesson && (
+          <button type="button" className="btn min-h-[40px] shrink-0 px-2 text-xs" onClick={() => void enterAssigned(pending.pluginId)}>Mở bài này</button>
+        )}
+        <button type="button" className="btn min-h-[40px] shrink-0 px-2 text-xs" aria-expanded={expanded} onClick={() => setExpandedFor(expanded ? null : pending)}>
+          {pending.note ? (expanded ? 'Ẩn lời dặn' : 'Xem lời dặn') : expanded ? 'Thu gọn' : 'Chi tiết'}
+        </button>
+        {close}
+        {expanded && <div className="flex max-h-[30vh] w-full overflow-y-auto py-1">{details}</div>}
+      </section>
+    );
+  }
   return (
     <section
       aria-label="Bài được giao"
       className={`no-print flex items-start gap-2 border-emerald-600 bg-slate-900 text-sm ${placement === 'lab' ? 'max-h-[30vh] overflow-y-auto border-b px-3 py-1.5' : 'mb-4 rounded-xl border-2 p-3'}`}
     >
-      <ClipboardList size={18} className="mt-0.5 shrink-0 text-emerald-500" aria-hidden="true" />
-      <div className="min-w-0 flex-1 space-y-0.5" role="status">
-        {!pending ? (
-          <p>Link giao bài bị lỗi hoặc không đầy đủ. Em nhờ thầy cô gửi lại, hoặc tự chọn bài.</p>
-        ) : (
-          <>
-            <p>
-              <b>Bài được giao: </b>
-              {lesson ? <span className="font-semibold" {...lessonMark(lesson, lesson.shortTitle)}>{lesson.shortTitle}</span> : <span className="font-mono" {...NO_I18N}>{pending.pluginId}</span>}
-            </p>
-            <p className="text-xs text-slate-400">
-              <span>{`Lớp ${pending.classCode}`}</span>
-              {pending.due && <span> · </span>}
-              {pending.due && <span>{`Hạn nộp: ${formatDue(pending.due)}`}</span>}
-            </p>
-            {due === 'overdue' && <p className="text-xs font-semibold text-amber-300">Đã quá hạn, em vẫn làm và nộp được.</p>}
-            {due === 'today' && <p className="text-xs font-semibold text-amber-300">Hạn nộp là hôm nay.</p>}
-            {pending.note && (
-              <p className="break-words">
-                <b>Lời dặn: </b>
-                <span {...NO_I18N}>{pending.note}</span>
-              </p>
-            )}
-            {placement === 'lobby' && <p className="text-xs">Điền họ tên rồi bấm “Vào phòng thí nghiệm” là tới thẳng bài này.</p>}
-            {checked && step === 'unknown' && <p className="text-amber-300">Máy này không có bài được giao (có thể là bài thầy cô tự soạn trên máy khác). Em chọn bài khác hoặc hỏi lại thầy cô.</p>}
-            {placement === 'lab' && step === 'mismatch' && <p className="text-amber-300">{`Bài này giao cho lớp ${pending.classCode}, em đang đăng nhập lớp ${classCode}.`}</p>}
-          </>
-        )}
-        {placement === 'lab' && (
-          <div className="flex flex-wrap gap-2 empty:hidden">
-            {(broken || (checked && step === 'unknown')) && (
-              <button type="button" className="btn min-h-[40px]" onClick={() => st().openLessons(plugin.subject)}>Chọn bài khác</button>
-            )}
-            {(step === 'mismatch' || step === 'login') && (
-              <button type="button" className="btn-primary min-h-[40px]" onClick={() => st().openLobby('student')}>{step === 'login' ? 'Đăng nhập' : 'Đổi tài khoản'}</button>
-            )}
-            {pending && lesson && (step === 'mismatch' || (step === 'info' && !(lessonPicked && plugin.id === lesson.id))) && (
-              <button type="button" className="btn min-h-[40px]" onClick={() => void enterAssigned(pending.pluginId)}>Mở bài này</button>
-            )}
-          </div>
-        )}
-      </div>
-      <button type="button" className="btn min-h-[40px] min-w-[40px] shrink-0 px-2" onClick={dismiss} aria-label="Đóng thông tin bài được giao" title="Đóng">
-        <X size={16} aria-hidden="true" />
-      </button>
+      {icon}
+      {details}
+      {close}
     </section>
   );
 }

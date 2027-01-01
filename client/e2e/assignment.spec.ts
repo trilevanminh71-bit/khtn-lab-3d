@@ -4,7 +4,7 @@
  * tiếng Anh.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { hud, readTable } from './helpers';
+import { hud, primary, readTable, skipPretest, wearPpe } from './helpers';
 import { seedTitrationDraft } from './draftSeed';
 
 const TITRATION_ID = 'hh10-chuan-do-permanganate';
@@ -168,7 +168,10 @@ test.describe('Học sinh mở link', () => {
     await expect(pretest(page)).toHaveAttribute('aria-label', /Chuẩn độ/);
     await expect(chooser(page)).toHaveCount(0);
     await page.keyboard.press('Escape');
+    // Vào đúng bài rồi thì thẻ gọn lại; lời dặn mở khi bấm
+    await strip(page).getByRole('button', { name: 'Xem lời dặn' }).click();
     await expect(strip(page)).toContainText(NOTE);
+    await strip(page).getByRole('button', { name: 'Ẩn lời dặn' }).click();
     await expect(hud(page)).toContainText(TITRATION);
     // Bước an toàn vẫn giữ nguyên
     await expect(page.locator('[data-tour="ppe"]').getByRole('button', { name: 'Đeo kính', exact: true })).toBeVisible();
@@ -191,7 +194,7 @@ test.describe('Học sinh mở link', () => {
     await page.goto('/');
     await seedTitrationDraft(page);
     await page.goto(link({ b: 'vl10-gia-toc-roi-tu-do', h: '2020-01-05', n: '' }));
-    await expect(strip(page)).toContainText('Đã quá hạn, em vẫn làm và nộp được.', { timeout: 60_000 });
+    await expect(strip(page)).toContainText('Quá hạn', { timeout: 60_000 });
     await expect(pretest(page)).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('Escape');
     const drafts = await readTable<{ pluginId: string; trials: unknown[] }>(page, 'accountDrafts');
@@ -262,3 +265,39 @@ test.describe('Học sinh mở link', () => {
     await expect(page.locator('#lg-class')).toHaveValue('10A1');
   });
 });
+
+/** Lời dặn dài nhất giáo viên gõ được (200 kí tự) */
+const LONG_NOTE = 'Đo đủ ba lần, ghi số liệu cẩn thận, nhớ đeo kính và găng tay trong suốt buổi. '.repeat(3).slice(0, 199) + '.';
+
+// 660 px: điện thoại còn thanh địa chỉ của trình duyệt; 740 px: toàn màn hình
+for (const height of [660, 740]) {
+  test.describe(`Thẻ bài được giao trên điện thoại 360 × ${height}`, () => {
+    test.use({ viewport: { width: 360, height }, isMobile: true, hasTouch: true });
+
+    test('vào đúng bài thì thẻ gọn một dòng, nút chính nằm trong màn; lời dặn mở khi bấm', async ({ page }) => {
+      test.setTimeout(150_000);
+      await prepare(page);
+      await page.goto(link({ h: '2020-01-05', n: LONG_NOTE }));
+      await page.locator('#lg-name').fill('Lê Thị Hoa');
+      await page.locator('#lg-name').press('Enter');
+      await skipPretest(page);
+      await wearPpe(page);
+      const button = primary(page);
+      await expect(button).toHaveText(/Làm bước này/);
+      await expect(strip(page)).toContainText('Quá hạn');
+      await expect(strip(page)).not.toContainText(LONG_NOTE);
+      expect((await strip(page).boundingBox())?.height ?? 999).toBeLessThanOrEqual(56);
+      const box = (await button.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+      await shot(page, `soat-sau-the-gon-360x${height}`);
+
+      await strip(page).getByRole('button', { name: 'Xem lời dặn' }).click();
+      await expect(strip(page)).toContainText(LONG_NOTE);
+      await expect(strip(page)).toContainText('Đã quá hạn, em vẫn làm và nộp được.');
+      await shot(page, `soat-sau-the-mo-360x${height}`);
+      await strip(page).getByRole('button', { name: 'Ẩn lời dặn' }).click();
+      await expect(strip(page)).not.toContainText(LONG_NOTE);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  });
+}

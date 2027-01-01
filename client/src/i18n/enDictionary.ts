@@ -6085,5 +6085,10 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Em kiểm tra lại đơn vị (ô này tính bằng {0}) hoặc dấu phẩy thập phân.": "Check the unit (this box is in {0}) or the decimal point.",
   "Đặt chưa đúng nên chưa đo được. Chỉnh lại thông số.": "The setup is not right, so nothing was measured. Adjust the settings.",
   "Đây là bàn đã lưu của em. Bàn em xem lúc chưa đăng nhập được cất riêng, mở lại link là xem được.": "This is your saved bench. The bench you looked at before signing in is kept separately; open the link again to see it.",
-  "Bàn em đang bày ({0} món) sẽ được cất vào tủ và thay bằng bàn trong link. Muốn giữ thì bấm Hủy, vào Thí nghiệm tự do \"Lưu vào máy\" rồi mở lại link.": "Your bench ({0} items) will be put back in the cabinet and replaced by the one in the link. To keep it, press Cancel, go to Free Lab, “Save on device”, then open the link again."
+  "Bàn em đang bày ({0} món) sẽ được cất vào tủ và thay bằng bàn trong link. Muốn giữ thì bấm Hủy, vào Thí nghiệm tự do \"Lưu vào máy\" rồi mở lại link.": "Your bench ({0} items) will be put back in the cabinet and replaced by the one in the link. To keep it, press Cancel, go to Free Lab, “Save on device”, then open the link again.",
+  "Quá hạn": "Overdue",
+  "Hạn {0}": "Due {0}",
+  "Hạn hôm nay": "Due today",
+  "Xem lời dặn": "Show note",
+  "Ẩn lời dặn": "Hide note"
 };

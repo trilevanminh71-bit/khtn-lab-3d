@@ -63,6 +63,8 @@ export function removeAssignment(id: string): SavedAssignment[] {
 type Row = Pick<SubmissionRecord, 'pluginId' | 'classCode' | 'studentCode' | 'createdAt' | 'source' | 'serverRejected'>;
 
 export function submittedCount(a: SavedAssignment, rows: Row[]): number {
-  const students = rows.filter((r) => r.pluginId === a.pluginId && r.classCode === a.classCode && r.createdAt >= a.createdAt && r.source !== 'seed' && !r.serverRejected?.length);
+  // Phiếu QR chỉ chở giờ nộp đến phút (cắt xuống) → bài thu bằng QR so với mốc giao đã cắt cùng kiểu
+  const since = (r: Row): number => (r.source === 'qr' ? Math.floor(a.createdAt / 60_000) * 60_000 : a.createdAt);
+  const students = rows.filter((r) => r.pluginId === a.pluginId && r.classCode === a.classCode && r.createdAt >= since(r) && r.source !== 'seed' && !r.serverRejected?.length);
   return new Set(students.map((r) => r.studentCode)).size;
 }

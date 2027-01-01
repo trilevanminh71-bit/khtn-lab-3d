@@ -186,7 +186,7 @@ export function AssignView({ lessons, plugins, teacher, myId, rows }: Props) {
       <section>
         <h3 className="mb-1 font-bold">Bài đã giao trên máy này</h3>
         <p className="mb-2 text-xs text-slate-400">
-          Số học sinh đã nộp đếm từ bài nộp đang có trên máy này (nộp tại máy, quét QR, đồng bộ mạng LAN), không tính bài mẫu và bài bị từ chối. Bài làm ở máy khác chỉ được đếm sau khi thầy cô thu bài.
+          Số học sinh đã nộp đếm từ bài nộp đang có trên máy này (nộp tại máy, quét QR, đồng bộ mạng LAN), không tính bài mẫu và bài bị từ chối. Bài làm ở máy khác chỉ được đếm sau khi thầy cô thu bài, và có thể bị sót nếu đồng hồ máy đó chạy chậm hơn máy này.
         </p>
         {visible.length === 0 && <p className="text-sm text-slate-400">Chưa giao bài nào trên máy này.</p>}
         <ul className="space-y-2">

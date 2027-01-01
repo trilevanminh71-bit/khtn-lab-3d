@@ -45,6 +45,15 @@ describe('submittedCount — số học sinh của lớp đã nộp kể từ l�
     expect(submittedCount(saved, [row(), row({ createdAt: 3000 }), row({ studentCode: 'HS2', source: 'qr' }), row({ studentCode: 'HS3', source: 'lan' })])).toBe(3);
   });
 
+  it('bài thu bằng QR chỉ giữ giờ nộp đến phút: nộp ngay trong phút vừa giao vẫn được đếm', () => {
+    const given = { ...saved, createdAt: 8 * 3_600_000 + 30_000 };
+    const minute = 8 * 3_600_000;
+    expect(submittedCount(given, [row({ source: 'qr', createdAt: minute })])).toBe(1);
+    expect(submittedCount(given, [row({ source: 'qr', createdAt: minute - 60_000 })])).toBe(0);
+    // Bài nộp tại máy giữ giờ đầy đủ: trước lúc giao thì không tính
+    expect(submittedCount(given, [row({ createdAt: minute })])).toBe(0);
+  });
+
   it('không tính lớp khác, bài khác, nộp trước lúc giao, bài mẫu, bài bị từ chối', () => {
     expect(submittedCount(saved, [
       row({ classCode: '10A2' }),

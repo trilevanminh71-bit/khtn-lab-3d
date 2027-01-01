@@ -6048,7 +6048,7 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   "Tối đa 200 kí tự. Hạn nộp chỉ để nhắc: quá hạn học sinh vẫn làm và nộp được.": "Up to 200 characters. The due date is only a reminder: students can still do and submit the lesson after it.",
   "Tạo link giao bài": "Create assignment link",
   "Bài đã giao trên máy này": "Assignments on this device",
-  "Số học sinh đã nộp đếm từ bài nộp đang có trên máy này (nộp tại máy, quét QR, đồng bộ mạng LAN), không tính bài mẫu và bài bị từ chối. Bài làm ở máy khác chỉ được đếm sau khi thầy cô thu bài.": "Submission counts come from the submissions currently on this device (submitted here, scanned from QR codes, or synced over the LAN), excluding sample and rejected ones. Work done on other devices is counted only after you collect it.",
+  "Số học sinh đã nộp đếm từ bài nộp đang có trên máy này (nộp tại máy, quét QR, đồng bộ mạng LAN), không tính bài mẫu và bài bị từ chối. Bài làm ở máy khác chỉ được đếm sau khi thầy cô thu bài, và có thể bị sót nếu đồng hồ máy đó chạy chậm hơn máy này.": "Submission counts come from the submissions currently on this device (submitted here, scanned from QR codes, or synced over the LAN), excluding sample and rejected ones. Work done on other devices is counted only after you collect it. A lesson done on another device can be missed if that device's clock is behind this one.",
   "Chưa giao bài nào trên máy này.": "No lessons have been assigned on this device yet.",
   "Lớp {0} · giao ngày {1}": "Class {0} · assigned {1}",
   "(đã quá hạn)": "(past due)",

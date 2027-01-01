@@ -27,6 +27,8 @@ const arm = (): void => {
 export function useBackGuard(): void {
   useEffect(() => {
     const onPop = (): void => {
+      // Đổi phần # của địa chỉ (dán link vào tab đang mở) cũng bắn popstate; lùi thật về mục lính gác thì không có #
+      if (window.location.hash) return;
       const st = useLabStore.getState();
       const step = backStep({ dialog: hasOpenModal(), modal: st.modal !== null, tutor: st.tutorOpen, sheet: st.sandboxSheetOpen });
       arm();

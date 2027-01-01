@@ -4,7 +4,7 @@
  * tiếng Anh.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { hud, primary, readTable, skipPretest, wearPpe } from './helpers';
+import { enterLesson, hud, openAsStudent, primary, readTable, skipPretest, wearPpe } from './helpers';
 import { seedTitrationDraft } from './draftSeed';
 
 const TITRATION_ID = 'hh10-chuan-do-permanganate';
@@ -301,3 +301,38 @@ for (const height of [660, 740]) {
     });
   });
 }
+
+test('đổi phần # ngay trên tab đang làm bài: không bị coi là nút lùi', async ({ page }) => {
+  test.setTimeout(150_000);
+  await openAsStudent(page);
+  await enterLesson(page, 'Hóa học', TITRATION);
+  await skipPretest(page);
+  const ask = page.getByRole('dialog', { name: 'Ra sảnh?' });
+  const setHash = (hash: string): Promise<void> => page.evaluate((h) => { window.location.hash = h; }, hash);
+
+  // Hộp đang mở không bị đóng, cũng không có câu hỏi nào đè lên
+  await page.locator('header[data-tour="navbar"]').getByRole('button', { name: 'Trợ giúp', exact: true }).click();
+  const help = page.getByRole('dialog', { name: 'Trung tâm hướng dẫn' });
+  await expect(help).toBeVisible();
+  await setHash('muc-khong-lien-quan');
+  await page.waitForTimeout(500);
+  await expect(help).toBeVisible();
+  await expect(ask).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(help).toHaveCount(0);
+
+  // Dán link giao bài khác, rồi link kịch bản hỏng
+  await setHash(`giao=${code({ b: 'vl10-gia-toc-roi-tu-do' })}`);
+  await expect(strip(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(ask).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await setHash('sb=hong');
+  await page.waitForTimeout(500);
+  await expect(ask).toHaveCount(0);
+
+  // Nút lùi thật vẫn hỏi như cũ
+  await page.locator('header[data-tour="navbar"]').click({ position: { x: 5, y: 5 } });
+  await page.goBack();
+  await expect(ask).toBeVisible();
+});

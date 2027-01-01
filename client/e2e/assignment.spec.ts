@@ -266,6 +266,12 @@ test.describe('Học sinh mở link', () => {
     await expect(strip(page)).toContainText('Bài này giao cho lớp 10A1, em đang đăng nhập lớp 10A2.');
     await expect(chooser(page)).toHaveCount(0);
     await expect(pretest(page)).toHaveCount(0);
+    // Vẫn mở bài: thẻ thu gọn nhưng còn nhắc là bài của lớp khác
+    await strip(page).getByRole('button', { name: 'Mở bài này' }).click();
+    await expect(pretest(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press('Escape');
+    await expect(strip(page)).toContainText('Khác lớp');
+    await strip(page).getByRole('button', { name: 'Xem lời dặn' }).click();
     await strip(page).getByRole('button', { name: 'Đổi tài khoản' }).click();
     await expect(page.locator('#lg-class')).toHaveValue('10A1');
     // Không điền tên đang dùng: bấm "Vào" luôn thì không được thành tài khoản mới ở lớp khác

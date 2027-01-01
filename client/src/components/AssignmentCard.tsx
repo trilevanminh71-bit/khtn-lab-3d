@@ -183,6 +183,8 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
         <p className="min-w-[5rem] flex-1 truncate font-semibold" {...lessonMark(lesson, lesson.shortTitle)}>{lesson.shortTitle}</p>
         {broken ? (
           <span className="shrink-0 text-xs font-semibold text-amber-300">Link mới lỗi</span>
+        ) : step === 'mismatch' ? (
+          <span className="shrink-0 text-xs font-semibold text-amber-300">Khác lớp</span>
         ) : sent !== null ? (
           <span className="shrink-0 text-xs font-semibold text-emerald-500">Đã nộp</span>
         ) : (

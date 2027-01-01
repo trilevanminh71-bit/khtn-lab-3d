@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ASSIGNMENTS_KEY, addAssignment, loadAssignments, removeAssignment, submittedCount, type SavedAssignment } from '../assignmentList';
+import { ASSIGNMENTS_KEY, addAssignment, loadAssignments, removeAssignment, submittedCount, submittedSince, type SavedAssignment } from '../assignmentList';
 
 const BASE = { pluginId: 'hh10-chuan-do-permanganate', classCode: '10A1', due: '', note: '' };
 const saved: SavedAssignment = { ...BASE, id: 'a1', createdAt: 1000 };
@@ -62,5 +62,27 @@ describe('submittedCount — số học sinh của lớp đã nộp kể từ l�
       row({ source: 'seed' }),
       row({ serverRejected: ['x'] })
     ])).toBe(0);
+  });
+});
+
+describe('submittedSince — thẻ "Đã nộp" của học sinh', () => {
+  const given = { ...BASE, issued: 5 * 3_600_000 };
+  const mine = (over: Partial<{ pluginId: string; classCode: string; createdAt: number; source: 'seed' | 'qr' | 'lan' | 'local'; serverRejected: string[] }> = {}) => ({
+    pluginId: BASE.pluginId, classCode: '10A1', createdAt: 6 * 3_600_000, source: 'local' as const, ...over
+  });
+
+  it('bài nộp từ lúc giao trở đi thì báo lần gần nhất', () => {
+    expect(submittedSince(given, [mine({ createdAt: 6 * 3_600_000 }), mine({ createdAt: 7 * 3_600_000 })])).toBe(7 * 3_600_000);
+    expect(submittedSince(given, [mine({ createdAt: given.issued })])).toBe(given.issued);
+  });
+
+  it('bài nộp trước lúc giao, bài khác, lớp khác, bài mẫu, bài bị từ chối thì không tính', () => {
+    expect(submittedSince(given, [mine({ createdAt: given.issued - 1 })])).toBeNull();
+    expect(submittedSince(given, [mine({ pluginId: 'vl10-gia-toc-roi-tu-do' }), mine({ classCode: '10A2' }), mine({ source: 'seed' }), mine({ serverRejected: ['x'] })])).toBeNull();
+    expect(submittedSince(given, [])).toBeNull();
+  });
+
+  it('link không ghi mốc giao thì không khẳng định đã nộp, dù có bài nộp', () => {
+    expect(submittedSince(BASE, [mine()])).toBeNull();
   });
 });

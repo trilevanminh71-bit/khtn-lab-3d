@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
 import { Copy, Download, Link2, Printer, QrCode, Send, Trash2, TriangleAlert } from 'lucide-react';
 import { useLabStore } from '../../store/useLabStore';
-import { NOTE_MAX, assignmentUrl, cleanNote, dueState, formatDue, isDueDate, studentBaseUrl } from '../../utils/assignment';
+import { NOTE_MAX, assignmentUrl, cleanNote, dueState, formatDue, isDueDate, issuedAt, studentBaseUrl } from '../../utils/assignment';
 import { addAssignment, loadAssignments, removeAssignment, submittedCount, type SavedAssignment } from '../../utils/assignmentList';
 import { CLASS_SUGGESTIONS, normalizeClass, validateClass } from '../../utils/userProfile';
 import { groupBySubject, inTeacherScope, type TeacherAccount } from '../../utils/teachers';
@@ -20,7 +20,8 @@ const st = useLabStore.getState;
 
 /** Link và mã QR của một bài đã giao; phần nền trắng là thứ được in ra */
 function SharePanel({ item, lesson }: { item: SavedAssignment; lesson: LabPluginDef | undefined }) {
-  const url = assignmentUrl(item, studentBaseUrl(window.location.href));
+  // Link ghi mốc giao (cùng mốc với số bài nộp của giáo viên) để thẻ của học sinh chỉ tính bài nộp từ lúc giao
+  const url = assignmentUrl({ ...item, issued: issuedAt(item.createdAt) }, studentBaseUrl(window.location.href));
   const title = lesson?.shortTitle ?? item.pluginId;
   const [img, setImg] = useState('');
   const headRef = useRef<HTMLHeadingElement>(null);

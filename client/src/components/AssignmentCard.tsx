@@ -15,6 +15,7 @@ import { assignmentStep, useAssignmentStore } from '../store/useAssignmentStore'
 import { reloadPlugins } from '../services/appServices';
 import { listSubmissionsOf } from '../offline/db';
 import { openLesson } from '../utils/openLesson';
+import { submittedSince } from '../utils/assignmentList';
 import { dueState, formatDue } from '../utils/assignment';
 import { accountIdOf } from '../utils/accountKey';
 import { lessonMark, nameMark, NO_I18N } from '../i18n/userText';
@@ -87,14 +88,15 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
   // Lần nộp gần nhất bài này của em đang đăng nhập (đọc từ bài nộp trên máy, đọc lại khi vừa nộp)
   const submitted = useLabStore((s) => s.submitted);
   const [sentAt, setSentAt] = useState<{ key: string; at: number } | null>(null);
-  const sentKey = placement === 'lab' && pending && session ? `${accountIdOf(session)}::${pending.pluginId}` : '';
+  const sentKey = placement === 'lab' && pending && session && pending.issued !== undefined ? `${accountIdOf(session)}::${pending.pluginId}::${pending.issued}` : '';
   useEffect(() => {
     if (!sentKey || !pending || !session) return;
     let live = true;
     void listSubmissionsOf(session.studentCode)
       .then((rows) => {
-        const mine = rows.filter((r) => r.pluginId === pending.pluginId && r.classCode === session.classCode && r.source !== 'seed');
-        if (live && mine.length) setSentAt({ key: sentKey, at: Math.max(...mine.map((r) => r.createdAt)) });
+        // Chỉ bài nộp từ lúc giao trở đi; link không ghi mốc giao thì không báo "đã nộp"
+        const at = submittedSince(pending, rows);
+        if (live && at !== null) setSentAt({ key: sentKey, at });
       })
       .catch(() => undefined); // không đọc được bộ nhớ máy thì thẻ chỉ không ghi "đã nộp"
     return () => {

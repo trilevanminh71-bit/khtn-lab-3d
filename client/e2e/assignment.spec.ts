@@ -12,8 +12,10 @@ const TITRATION = 'Chuẩn độ Fe²⁺ bằng KMnO₄';
 const NOTE = 'Đo đủ 3 lần, nhớ đeo kính.';
 const PHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
 
+/** Mốc giao (phút) mặc định của link thử: 10 phút trước, nên bài nộp trong lúc chạy test đều tính là nộp sau khi giao */
+const ISSUED_MIN = Math.floor(Date.now() / 60_000) - 10;
 const code = (over: Record<string, unknown> = {}): string =>
-  Buffer.from(JSON.stringify({ v: 1, b: TITRATION_ID, l: '10A1', h: '2099-12-31', n: NOTE, ...over }), 'utf8').toString('base64url');
+  Buffer.from(JSON.stringify({ v: 1, b: TITRATION_ID, l: '10A1', h: '2099-12-31', n: NOTE, t: ISSUED_MIN, ...over }), 'utf8').toString('base64url');
 const link = (over: Record<string, unknown> = {}): string => `/#giao=${code(over)}`;
 
 const shot = async (page: Page, name: string): Promise<void> => {
@@ -58,7 +60,9 @@ test.describe('Giáo viên giao bài', () => {
     const url = await box.inputValue();
     expect(new URL(url).pathname).toBe('/');
     const wire = JSON.parse(Buffer.from(url.split('#giao=')[1], 'base64url').toString('utf8')) as Record<string, unknown>;
-    expect(wire).toEqual({ v: 1, b: TITRATION_ID, l: '10A1', h: '2099-12-31', n: NOTE });
+    expect(wire).toEqual({ v: 1, b: TITRATION_ID, l: '10A1', h: '2099-12-31', n: NOTE, t: expect.any(Number) });
+    // Mốc giao trong link = phút vừa tạo link
+    expect(Math.abs((wire.t as number) - Date.now() / 60_000)).toBeLessThan(3);
     await expect(page.getByRole('img', { name: 'Mã QR giao bài' })).toBeVisible();
     await expect(page.getByText(/localhost/).first()).toBeVisible();
 
@@ -434,4 +438,22 @@ test('nộp xong thẻ ghi "Đã nộp", tải lại và mở lại bài vẫn t
   await expect(strip(page)).toContainText('Đã nộp');
   await strip(page).getByRole('button', { name: 'Xem lời dặn' }).click();
   await expect(strip(page)).toContainText(/Em đã nộp bài này ngày \d\d\/\d\d/);
+
+  // Giao lại bài này với mốc giao SAU bài đã nộp: bài nộp cũ không tính, hạn nộp vẫn hiện
+  const setHash = (hash: string): Promise<void> => page.evaluate((h) => { window.location.hash = h; }, hash);
+  await setHash(`giao=${code({ t: Math.floor(Date.now() / 60_000) + 5 })}`);
+  await expect(strip(page)).toContainText('Hạn 31/12');
+  await expect(strip(page)).not.toContainText('Đã nộp');
+  // Link không ghi mốc giao: không khẳng định đã nộp, hạn vẫn hiện
+  await setHash(`giao=${code({ t: undefined, n: 'Link cũ không có mốc giao' })}`);
+  await expect(strip(page)).toContainText('Hạn 31/12');
+  await expect(strip(page)).not.toContainText('Đã nộp');
+  // Mốc giao lạ: bị coi là link hỏng, vẫn giữ bài đang chờ
+  await setHash(`giao=${code({ t: 'hom-qua' })}`);
+  await expect(strip(page)).toContainText('Link mới lỗi');
+  await setHash(`giao=${code({ t: 1e15 })}`);
+  await expect(strip(page)).toContainText('Link mới lỗi');
+  // Giao lại với mốc giao trước bài đã nộp: thẻ đọc lại được bài đã nộp
+  await setHash(`giao=${code({ t: ISSUED_MIN - 1 })}`);
+  await expect(strip(page)).toContainText('Đã nộp');
 });

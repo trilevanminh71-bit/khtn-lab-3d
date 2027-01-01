@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
 import {
-  NOTE_MAX, assignmentCodeFrom, assignmentUrl, cleanNote, decodeAssignment, dueState, encodeAssignment, formatDue, studentBaseUrl,
+  NOTE_MAX, assignmentCodeFrom, assignmentUrl, cleanNote, decodeAssignment, dueState, encodeAssignment, formatDue, issuedAt, studentBaseUrl,
   type Assignment
 } from '../assignment';
 import { BUILTIN_PLUGINS } from '../../plugins/pluginRegistry';
 
 const A: Assignment = { pluginId: 'hh10-chuan-do-permanganate', classCode: '10A1', due: '2027-01-05', note: 'Đo đủ 3 lần, nhớ đeo kính.' };
+/** Một mốc giao hợp lệ, đúng phút (2027-01-01 03:00 UTC) */
+const ISSUED = Date.UTC(2027, 0, 1, 3, 0);
 
 /** Gói tùy ý thành mã như link thật (để thử dữ liệu xấu) */
 const pack = (wire: unknown): string => Buffer.from(typeof wire === 'string' ? wire : JSON.stringify(wire), 'utf8').toString('base64url');
@@ -20,11 +22,20 @@ describe('link giao bài', () => {
     expect(decodeAssignment(encodeAssignment(bare))).toEqual(bare);
   });
 
-  it('nằm sau dấu # và chỉ chở mã bài, lớp, hạn, lời dặn', () => {
+  it('nằm sau dấu # và chỉ chở mã bài, lớp, hạn, lời dặn (và mốc giao nếu có)', () => {
     const url = assignmentUrl(A, 'https://lab.example/');
     expect(url.startsWith('https://lab.example/#giao=')).toBe(true);
     const code = assignmentCodeFrom(new URL(url).hash) ?? '';
     expect(Object.keys(JSON.parse(Buffer.from(code, 'base64url').toString('utf8')) as object).sort()).toEqual(['b', 'h', 'l', 'n', 'v']);
+    const stamped = assignmentCodeFrom(new URL(assignmentUrl({ ...A, issued: ISSUED }, 'https://lab.example/')).hash) ?? '';
+    expect(JSON.parse(Buffer.from(stamped, 'base64url').toString('utf8'))).toEqual({ ...wire(), t: ISSUED / 60_000 });
+  });
+
+  it('mốc giao đi theo link, làm tròn xuống phút; link không ghi mốc vẫn mở được (không có mốc)', () => {
+    expect(decodeAssignment(encodeAssignment({ ...A, issued: ISSUED }))).toEqual({ ...A, issued: ISSUED });
+    expect(issuedAt(ISSUED + 59_999)).toBe(ISSUED);
+    expect(decodeAssignment(pack(wire()))).toEqual(A);
+    expect(decodeAssignment(pack(wire()))).not.toHaveProperty('issued');
   });
 
   it('chỉ nhận phần #giao=', () => {
@@ -56,6 +67,14 @@ describe('link giao bài', () => {
     ['lời dặn quá dài', pack(wire({ n: 'a'.repeat(NOTE_MAX + 1) }))],
     ['lời dặn có kí tự điều khiển', pack(wire({ n: 'a\u0007b' }))],
     ['lời dặn có kí tự đảo chiều chữ', pack(wire({ n: 'a\u202Eb' }))],
+    ['mốc giao không phải số', pack(wire({ t: '29000000' }))],
+    ['mốc giao là null', pack(wire({ t: null }))],
+    ['mốc giao là mảng', pack(wire({ t: [29_000_000] }))],
+    ['mốc giao có phần lẻ', pack(wire({ t: 29_000_000.5 }))],
+    ['mốc giao âm', pack(wire({ t: -1 }))],
+    ['mốc giao bằng 0 (trước 2020)', pack(wire({ t: 0 }))],
+    ['mốc giao tính bằng mili giây (quá 2100)', pack(wire({ t: 1_800_000_000_000 }))],
+    ['mốc giao quá lớn', pack('{"v":1,"b":"hh10-chuan-do-permanganate","l":"10A1","h":"","n":"","t":1e999}')],
     ['mã dài bất thường', 'A'.repeat(5000)]
   ])('từ chối dữ liệu %s', (_name, code) => {
     expect(decodeAssignment(code)).toBeNull();

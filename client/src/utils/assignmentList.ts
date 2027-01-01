@@ -68,3 +68,16 @@ export function submittedCount(a: SavedAssignment, rows: Row[]): number {
   const students = rows.filter((r) => r.pluginId === a.pluginId && r.classCode === a.classCode && r.createdAt >= since(r) && r.source !== 'seed' && !r.serverRejected?.length);
   return new Set(students.map((r) => r.studentCode)).size;
 }
+
+type OwnRow = Pick<SubmissionRecord, 'pluginId' | 'classCode' | 'createdAt' | 'source' | 'serverRejected'>;
+
+/**
+ * Lần nộp gần nhất của MỘT học sinh cho bài được giao, chỉ tính bài nộp từ lúc giao trở đi (cùng cách đếm của giáo viên,
+ * không tính bài mẫu và bài bị từ chối). Link không ghi mốc giao → null: không đoán được thì không báo "đã nộp".
+ */
+export function submittedSince(a: Assignment, rows: OwnRow[]): number | null {
+  const since = a.issued;
+  if (since === undefined) return null;
+  const mine = rows.filter((r) => r.pluginId === a.pluginId && r.classCode === a.classCode && r.createdAt >= since && r.source !== 'seed' && !r.serverRejected?.length);
+  return mine.length ? Math.max(...mine.map((r) => r.createdAt)) : null;
+}

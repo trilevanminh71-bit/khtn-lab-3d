@@ -58,6 +58,12 @@ describe('bài được giao trong phiên của tab', () => {
     useAssignmentStore.getState().receive(encodeAssignment({ ...A, classCode: '10A2' }));
     expect(useAssignmentStore.getState()).toMatchObject({ opened: false, confirmed: null, pending: { classCode: '10A2' } });
   });
+
+  it('bấm đổi tài khoản ở máy dùng chung thì link giữ bài, học sinh mới phải nhập tên', () => {
+    useAssignmentStore.getState().receive(encodeAssignment(A));
+    useAssignmentStore.getState().switchAccount();
+    expect(useAssignmentStore.getState()).toMatchObject({ pending: A, switching: true, confirmed: null });
+  });
 });
 
 describe('assignmentStep — Phòng Lab nên làm gì', () => {

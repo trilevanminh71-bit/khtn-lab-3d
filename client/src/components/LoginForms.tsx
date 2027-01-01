@@ -39,8 +39,9 @@ export function StudentForm() {
   // Mở bằng link giao bài: ô Lớp điền sẵn lớp được giao (kể cả khi link tới lúc sảnh đang mở)
   const assignedCls = useAssignmentStore((s) => s.pending?.classCode);
   const switching = useAssignmentStore((s) => s.switching);
-  // Đổi tài khoản, hoặc lớp được giao khác lớp đang nhớ → không điền tên đang dùng, kẻo bấm "Vào" là thành bạn ấy ở lớp khác
-  const otherPerson = switching || (!!assignedCls && !!seedCls && assignedCls !== seedCls);
+  // Có bài được giao trên máy dùng chung: không tự điền tên người trước, dù cùng hoặc khác lớp.
+  // Nếu em vừa chọn đúng tài khoản ở thẻ bài giao thì quy trình xác nhận sẽ đưa thẳng vào bài.
+  const otherPerson = switching || (!!assignedCls && !!seedName);
   const [name, setName] = useState(otherPerson ? '' : seedName);
   const [cls, setCls] = useState(assignedCls ?? seedCls);
   const [code, setCode] = useState(otherPerson ? '' : seedCode);

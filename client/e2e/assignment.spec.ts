@@ -198,6 +198,8 @@ test.describe('Học sinh mở link', () => {
     await page.goto('/');
     await seedTitrationDraft(page);
     await page.goto(link({ b: 'vl10-gia-toc-roi-tu-do', h: '2020-01-05', n: '' }));
+    await expect(strip(page)).toContainText('Đang làm với tên:');
+    await expect(strip(page).getByText('Nguyễn Văn An')).toBeVisible();
     await strip(page).getByRole('button', { name: 'Đúng, vào bài' }).click({ timeout: 60_000 });
     await expect(strip(page)).toContainText('Quá hạn');
     await expect(pretest(page)).toBeVisible({ timeout: 60_000 });

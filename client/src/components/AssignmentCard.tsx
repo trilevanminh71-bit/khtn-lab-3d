@@ -50,13 +50,17 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
   const broken = useAssignmentStore((s) => s.broken);
   const opened = useAssignmentStore((s) => s.opened);
   const dismiss = useAssignmentStore((s) => s.dismiss);
+  const switching = useAssignmentStore((s) => s.switching);
   const plugins = useLabStore((s) => s.plugins);
   const plugin = useLabStore((s) => s.plugin);
   const lessonPicked = useLabStore((s) => s.lessonPicked);
+  const profile = useLabStore((s) => s.profile);
   const session = useLabStore((s) => s.session);
   const classCode = session?.classCode ?? null;
   const confirmed = useAssignmentStore((s) => s.confirmed);
   const lesson = plugins.find((p) => p.id === pending?.pluginId);
+  const lobbyStudent = placement === 'lobby' && profile?.role === 'student' && !switching ? profile : null;
+  const lobbyAccountId = lobbyStudent ? accountIdOf(lobbyStudent) : null;
   // Bài tự soạn nằm trong IndexedDB, nạp sau khi trang mở → nạp xong mới kết luận "máy không có bài này"
   const [checkedFor, setCheckedFor] = useState<typeof pending>(null);
   const checked = pending !== null && checkedFor === pending;
@@ -136,6 +140,32 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
               <button type="button" className="btn min-h-[40px]" onClick={switchAccount}>Không phải em? Đổi tài khoản</button>
             </div>
           )}
+          {placement === 'lobby' && lobbyStudent && pending && (
+            <div className="space-y-1.5 py-0.5">
+              <p className="break-words">
+                <span>Đang làm với tên: </span>
+                <b {...nameMark(lobbyStudent.name)}>{lobbyStudent.name}</b>
+                <span>{` · Lớp ${lobbyStudent.classCode}`}</span>
+              </p>
+              {lobbyStudent.classCode === pending.classCode ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn-primary min-h-[40px]"
+                    onClick={() => {
+                      if (lobbyAccountId) useAssignmentStore.getState().confirmAccount(lobbyAccountId);
+                      st().closeLobby();
+                    }}
+                  >
+                    Đúng, vào bài
+                  </button>
+                  <button type="button" className="btn min-h-[40px]" onClick={switchAccount}>Không phải em? Đổi tài khoản</button>
+                </div>
+              ) : (
+                <button type="button" className="btn min-h-[40px]" onClick={switchAccount}>Đổi tài khoản</button>
+              )}
+            </div>
+          )}
           <p className="text-xs text-slate-400">
             <span>{`Lớp ${pending.classCode}`}</span>
             {pending.due && <span> · </span>}
@@ -151,7 +181,7 @@ export function AssignmentCard({ placement }: { placement: 'lobby' | 'lab' }) {
               <span {...NO_I18N}>{pending.note}</span>
             </p>
           )}
-          {placement === 'lobby' && <p className="text-xs">Điền họ tên rồi bấm “Vào phòng thí nghiệm” là tới thẳng bài này.</p>}
+          {placement === 'lobby' && !lobbyStudent && <p className="text-xs">Điền họ tên rồi bấm “Vào phòng thí nghiệm” là tới thẳng bài này.</p>}
           {checked && step === 'unknown' && <p className="text-amber-300">Máy này không có bài được giao (có thể là bài thầy cô tự soạn trên máy khác). Em chọn bài khác hoặc hỏi lại thầy cô.</p>}
           {placement === 'lab' && step === 'mismatch' && <p className="text-amber-300">{`Bài này giao cho lớp ${pending.classCode}, em đang đăng nhập lớp ${classCode}.`}</p>}
         </>
